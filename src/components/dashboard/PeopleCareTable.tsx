@@ -38,32 +38,6 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     return date.toISOString().split('T')[0];
   };
 
-  if (isLoading) {
-    return (
-      <div className="bg-white rounded-lg border border-gray-200">
-        <div className="p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">People that I care for</h3>
-        </div>
-        <div className="p-8 text-center">
-          <p className="text-gray-500">Loading people...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-white rounded-lg border border-gray-200">
-        <div className="p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">People that I care for</h3>
-        </div>
-        <div className="p-8 text-center">
-          <p className="text-red-500">Error loading people: {error.message}</p>
-        </div>
-      </div>
-    );
-  }
-
   // Filter employees based on People Success Manager role using dedicated_people_developer field
   const getPeopleUnderCare = () => {
     if (!employees || !user) return [];
@@ -133,6 +107,32 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     return diffDays > 35; // More than 5 weeks (35 days)
   };
 
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">People that I care for</h3>
+        </div>
+        <div className="p-8 text-center">
+          <p className="text-gray-500">Loading people...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">People that I care for</h3>
+        </div>
+        <div className="p-8 text-center">
+          <p className="text-red-500">Error loading people: {error.message}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white rounded-lg border border-gray-200">
       <div className="p-6 border-b border-gray-200">
@@ -152,46 +152,54 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {peopleUnderCare.map((employee) => {
-            const mockLast1on1Date = generateMockLast1on1Date(employee.id);
-            const isOverdue = isOverdue1on1(mockLast1on1Date);
-            
-            return (
-              <TableRow key={employee.id} className={isOverdue ? "bg-red-50" : ""}>
-                <TableCell>
-                  <div className="flex items-center space-x-3">
-                    <Avatar className="h-8 w-8">
-                      <AvatarImage src={undefined} />
-                      <AvatarFallback className="bg-blue-500 text-white text-sm">
-                        {getInitials(employee.first_name, employee.last_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <div className="font-medium text-gray-900">
-                        {employee.first_name} {employee.last_name || ''}
+          {peopleUnderCare.length > 0 ? (
+            peopleUnderCare.map((employee) => {
+              const mockLast1on1Date = generateMockLast1on1Date(employee.id);
+              const isOverdue = isOverdue1on1(mockLast1on1Date);
+              
+              return (
+                <TableRow key={employee.id} className={isOverdue ? "bg-red-50" : ""}>
+                  <TableCell>
+                    <div className="flex items-center space-x-3">
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={undefined} />
+                        <AvatarFallback className="bg-blue-500 text-white text-sm">
+                          {getInitials(employee.first_name, employee.last_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="font-medium text-gray-900">
+                          {employee.first_name} {employee.last_name || ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button variant="default" size="sm">
-                    Record 1:1
-                  </Button>
-                </TableCell>
-              </TableRow>
-            );
-          })}
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="default" size="sm">
+                      Record 1:1
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          ) : (
+            <TableRow>
+              <TableCell colSpan={3} className="text-center py-8">
+                <div className="text-gray-500">
+                  <p className="mb-2">No people under your care found.</p>
+                  <p className="text-sm">
+                    Debug info: Role: {userRole}, User email: {user?.email || 'N/A'}, 
+                    Total employees: {employees?.length || 0}
+                  </p>
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
         </TableBody>
       </Table>
-
-      {peopleUnderCare.length === 0 && (
-        <div className="p-8 text-center">
-          <p className="text-gray-500">No people under your care found.</p>
-        </div>
-      )}
     </div>
   );
 };
