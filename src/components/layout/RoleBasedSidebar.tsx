@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
@@ -50,7 +49,6 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
         return [
           ...baseItems,
           { name: 'My Meetings', icon: Calendar, href: '/my-meetings', current: location.pathname === '/my-meetings' },
-          { name: 'My Profile', icon: User, href: '/profile', current: location.pathname === '/profile' },
         ];
 
       default:
