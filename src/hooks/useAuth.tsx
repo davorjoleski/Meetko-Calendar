@@ -9,6 +9,7 @@ interface AuthContextType {
   userRole: string | null;
   loading: boolean;
   switchUser: (user: any) => void;
+  users: any[] | undefined;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextType>({
   userRole: null,
   loading: true,
   switchUser: () => {},
+  users: undefined,
 });
 
 export const useAuth = () => {
@@ -30,14 +32,15 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<any | null>(null);
 
-  // Fetch users from Supabase
+  // Fetch users from Supabase - single query shared across the app
   const { data: users, isLoading } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
       console.log('Fetching users from Supabase...');
       const { data, error } = await supabase
         .from('users')
-        .select('*');
+        .select('*')
+        .order('full_name', { ascending: true });
       
       if (error) {
         console.error('Error fetching users:', error);
@@ -47,6 +50,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       console.log('Users fetched successfully:', data);
       return data;
     },
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes to prevent unnecessary refetches
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
 
   // Set default user to Borche Ilioski (General Manager) when users are loaded
@@ -56,7 +61,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setCurrentUser(defaultUser);
       console.log('Setting default user:', defaultUser);
     }
-  }, [users, currentUser]);
+  }, [users]); // Removed currentUser from dependencies to prevent loops
 
   const user = currentUser;
   const session = user ? { user } : null;
@@ -70,7 +75,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   console.log('Current auth state:', { user, userRole, loading: isLoading });
 
   return (
-    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser }}>
+    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser, users }}>
       {children}
     </AuthContext.Provider>
   );

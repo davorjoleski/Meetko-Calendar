@@ -1,8 +1,6 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../integrations/supabase/client';
 import {
   Select,
   SelectContent,
@@ -15,32 +13,12 @@ import { User, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from './ui/button';
 
 const UserSwitcher = () => {
-  const { user, switchUser } = useAuth();
+  const { user, switchUser, users, loading } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-
-  // Fetch all users from the database
-  const { data: users, isLoading } = useQuery({
-    queryKey: ['all-users'],
-    queryFn: async () => {
-      console.log('Fetching all users from Supabase...');
-      const { data, error } = await supabase
-        .from('users')
-        .select('*')
-        .order('full_name', { ascending: true });
-      
-      if (error) {
-        console.error('Error fetching users:', error);
-        throw error;
-      }
-      
-      console.log('All users fetched successfully:', data);
-      return data;
-    },
-  });
 
   const currentUser = user;
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="fixed top-4 right-4 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-3">
         <div className="flex items-center space-x-2">
