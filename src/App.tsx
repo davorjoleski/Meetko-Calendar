@@ -13,6 +13,24 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+// Add this at the top of your App.js
+const originalFetch = window.fetch;
+window.fetch = async (...args) => {
+  const [url, options] = args;
+  
+  if (url.includes('supabase.co') || url.includes('/rest/v1/')) {
+    console.log('🔍 Supabase API Call:', url);
+    console.log('📡 Method:', options?.method || 'GET');
+    
+    // Parse PostgREST query parameters
+    const urlObj = new URL(url);
+    console.log('🗃️ Table:', urlObj.pathname.split('/').pop());
+    console.log('🗃️ Query params:', Object.fromEntries(urlObj.searchParams));
+  }
+  
+  return originalFetch(...args);
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>

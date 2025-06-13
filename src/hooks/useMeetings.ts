@@ -1,4 +1,6 @@
 
+
+
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
@@ -69,7 +71,7 @@ export const useMeetings = () => {
         query = query.eq('employee_id', user.id);
       }
       // For general_manager, show all meetings (no filter)
-      console.log(query);
+      
       const { data: meetings, error } = await query;
       
       console.log('Optimized JOIN query result:', { data: meetings, error });
