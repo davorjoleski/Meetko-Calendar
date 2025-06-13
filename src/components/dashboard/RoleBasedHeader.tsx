@@ -2,6 +2,7 @@
 import React from 'react';
 import { Button } from '../ui/button';
 import { Plus, Users, Settings } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 
 interface RoleBasedHeaderProps {
   userRole: string;
@@ -9,12 +10,21 @@ interface RoleBasedHeaderProps {
 }
 
 const RoleBasedHeader: React.FC<RoleBasedHeaderProps> = ({ userRole, userName }) => {
+  const { user } = useAuth();
+
+  const formatRole = (role: string) => {
+    return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
+
   const getGreeting = () => {
+    const formattedRole = formatRole(userRole);
+    const roleInfo = user?.email ? `You are logged in as ${formattedRole} (${user.email})` : `You are logged in as ${formattedRole}`;
+
     switch (userRole) {
       case 'general_manager':
         return {
           title: `Welcome back, ${userName}`,
-          subtitle: 'Here\'s your company overview and key metrics',
+          subtitle: `${roleInfo}. Here's your company overview and key metrics`,
           actions: [
             { icon: Users, label: 'View All Employees', variant: 'outline' as const }
           ]
@@ -22,25 +32,25 @@ const RoleBasedHeader: React.FC<RoleBasedHeaderProps> = ({ userRole, userName })
       case 'people_success_manager':
         return {
           title: `Good day, ${userName}`,
-          subtitle: 'Monitor team well-being and meeting effectiveness across the organization',
+          subtitle: `${roleInfo}. Monitor team well-being and meeting effectiveness across the organization`,
           actions: []
         };
       case 'employee_direct_manager':
         return {
           title: `Hello, ${userName}`,
-          subtitle: 'Track your team\'s progress and schedule meaningful one-on-ones',
+          subtitle: `${roleInfo}. Track your team's progress and schedule meaningful one-on-ones`,
           actions: []
         };
       case 'employee':
         return {
           title: `Hi, ${userName}`,
-          subtitle: 'View your upcoming meetings and track your action items',
+          subtitle: `${roleInfo}. View your upcoming meetings and track your action items`,
           actions: []
         };
       default:
         return {
           title: `Welcome, ${userName}`,
-          subtitle: 'Welcome to HR Meeting Tracker',
+          subtitle: `${roleInfo}. Welcome to HR Meeting Tracker`,
           actions: []
         };
     }
