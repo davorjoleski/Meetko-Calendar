@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -69,16 +68,24 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     if (!employees || !user) return [];
     
     const currentPSMEmail = user.email;
+    console.log('Filtering employees for PSM email:', currentPSMEmail);
     
     if (userRole === 'people_success_manager') {
-      // People Success Manager sees employees who report to them
-      return employees.filter(employee => employee.manager_email === currentPSMEmail);
+      // People Success Manager sees employees who report to them via manager_email
+      const filteredEmployees = employees.filter(employee => {
+        const isUnderCare = employee.manager_email === currentPSMEmail;
+        console.log(`Employee ${employee.email} - manager_email: ${employee.manager_email}, matches PSM: ${isUnderCare}`);
+        return isUnderCare;
+      });
+      console.log('People Success Manager - filtered employees:', filteredEmployees);
+      return filteredEmployees;
     }
     
     return [];
   };
 
   const peopleUnderCare = getPeopleUnderCare();
+  console.log('Final people under care to display:', peopleUnderCare);
 
   const getInitials = (firstName: string, lastName?: string) => {
     const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');
