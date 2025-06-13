@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -116,6 +117,18 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
     }
   };
 
+  const isOverdue1on1 = (dateString: string) => {
+    if (!dateString) return false;
+    
+    const last1on1Date = new Date(dateString);
+    const currentDate = new Date();
+    
+    const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    return diffDays > 35; // More than 5 weeks (35 days)
+  };
+
   return (
     <div className="bg-white rounded-lg border border-gray-200">
       <div className="p-6 border-b border-gray-200">
@@ -137,9 +150,10 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
         <TableBody>
           {teamMembers.map((employee) => {
             const mockLast1on1Date = generateMockLast1on1Date(employee.id);
+            const isOverdue = isOverdue1on1(mockLast1on1Date);
             
             return (
-              <TableRow key={employee.id}>
+              <TableRow key={employee.id} className={isOverdue ? "bg-red-50" : ""}>
                 <TableCell>
                   <div className="flex items-center space-x-3">
                     <Avatar className="h-8 w-8">
