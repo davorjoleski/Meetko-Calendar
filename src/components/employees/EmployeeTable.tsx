@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
@@ -16,13 +17,11 @@ import { useEmployees } from '../../hooks/useEmployees';
 interface EmployeeTableProps {
   searchTerm: string;
   selectedDepartment: string;
-  selectedStatus: string;
 }
 
 const EmployeeTable: React.FC<EmployeeTableProps> = ({
   searchTerm,
   selectedDepartment,
-  selectedStatus,
 }) => {
   const { data: employees, isLoading, error } = useEmployees();
 
@@ -63,17 +62,9 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                          (employee.position && employee.position.toLowerCase().includes(searchTerm.toLowerCase()));
     
     const matchesDepartment = selectedDepartment === 'all' || employee.department === selectedDepartment;
-    const matchesStatus = selectedStatus === 'all' || employee.status === selectedStatus;
     
-    return matchesSearch && matchesDepartment && matchesStatus;
+    return matchesSearch && matchesDepartment;
   });
-
-  const getStatusBadge = (status: string) => {
-    if (status === 'active') {
-      return <Badge variant="default" className="bg-green-100 text-green-800">Active</Badge>;
-    }
-    return <Badge variant="secondary" className="bg-red-100 text-red-800">Inactive</Badge>;
-  };
 
   const getInitials = (firstName: string, lastName?: string) => {
     const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');
@@ -102,7 +93,6 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
             <TableHead>Position</TableHead>
             <TableHead>Department</TableHead>
             <TableHead>Contact</TableHead>
-            <TableHead>Status</TableHead>
             <TableHead>Hire Date</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
@@ -141,9 +131,6 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                     <span>{employee.email}</span>
                   </div>
                 )}
-              </TableCell>
-              <TableCell>
-                {getStatusBadge(employee.status || 'active')}
               </TableCell>
               <TableCell>
                 <div className="text-gray-900">{formatDate(employee.hire_date)}</div>

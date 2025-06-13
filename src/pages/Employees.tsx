@@ -12,7 +12,6 @@ const Employees = () => {
   const { userRole } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('all');
-  const [selectedStatus, setSelectedStatus] = useState('all');
 
   if (!userRole) {
     return <div>Loading...</div>;
@@ -47,9 +46,7 @@ const Employees = () => {
               </div>
               <EmployeeFilters
                 selectedDepartment={selectedDepartment}
-                selectedStatus={selectedStatus}
                 onDepartmentChange={setSelectedDepartment}
-                onStatusChange={setSelectedStatus}
               />
             </div>
           </div>
@@ -58,7 +55,6 @@ const Employees = () => {
           <EmployeeTable
             searchTerm={searchTerm}
             selectedDepartment={selectedDepartment}
-            selectedStatus={selectedStatus}
           />
         </div>
       </div>

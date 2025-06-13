@@ -10,9 +10,7 @@ import {
 
 interface EmployeeFiltersProps {
   selectedDepartment: string;
-  selectedStatus: string;
   onDepartmentChange: (value: string) => void;
-  onStatusChange: (value: string) => void;
 }
 
 const departments = [
@@ -25,17 +23,9 @@ const departments = [
   { value: 'Marketing', label: 'Marketing' },
 ];
 
-const statuses = [
-  { value: 'all', label: 'All Statuses' },
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
-];
-
 const EmployeeFilters: React.FC<EmployeeFiltersProps> = ({
   selectedDepartment,
-  selectedStatus,
   onDepartmentChange,
-  onStatusChange,
 }) => {
   return (
     <div className="flex space-x-4">
@@ -47,19 +37,6 @@ const EmployeeFilters: React.FC<EmployeeFiltersProps> = ({
           {departments.map((dept) => (
             <SelectItem key={dept.value} value={dept.value}>
               {dept.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select value={selectedStatus} onValueChange={onStatusChange}>
-        <SelectTrigger className="w-40">
-          <SelectValue placeholder="Select status" />
-        </SelectTrigger>
-        <SelectContent>
-          {statuses.map((status) => (
-            <SelectItem key={status.value} value={status.value}>
-              {status.label}
             </SelectItem>
           ))}
         </SelectContent>
