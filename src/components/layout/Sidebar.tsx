@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   User, 
@@ -9,11 +10,13 @@ import {
 } from 'lucide-react';
 
 const Sidebar = () => {
+  const location = useLocation();
+  
   const navigationItems = [
-    { name: 'Dashboard', icon: LayoutDashboard, href: '/', current: true },
-    { name: 'Employees', icon: User, href: '/employees', current: false },
-    { name: 'Meetings', icon: Calendar, href: '/meetings', current: false },
-    { name: 'Settings', icon: Settings, href: '/settings', current: false },
+    { name: 'Dashboard', icon: LayoutDashboard, href: '/', current: location.pathname === '/' },
+    { name: 'Employees', icon: User, href: '/employees', current: location.pathname === '/employees' },
+    { name: 'Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+    { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
   ];
 
   return (
@@ -46,8 +49,8 @@ const Sidebar = () => {
         <ul className="space-y-2">
           {navigationItems.map((item) => (
             <li key={item.name}>
-              <a
-                href={item.href}
+              <Link
+                to={item.href}
                 className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   item.current
                     ? 'bg-gray-100 text-gray-900'
@@ -56,7 +59,7 @@ const Sidebar = () => {
               >
                 <item.icon className="w-5 h-5" />
                 <span>{item.name}</span>
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
