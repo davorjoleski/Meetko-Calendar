@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Button } from '../ui/button';
-import { Plus, Calendar, Users, Settings } from 'lucide-react';
+import { Plus, Users, Settings } from 'lucide-react';
 
 interface RoleBasedHeaderProps {
   userRole: string;
@@ -16,27 +16,20 @@ const RoleBasedHeader: React.FC<RoleBasedHeaderProps> = ({ userRole, userName })
           title: `Welcome back, ${userName}`,
           subtitle: 'Here\'s your company overview and key metrics',
           actions: [
-            { icon: Users, label: 'View All Employees', variant: 'outline' as const },
-            { icon: Calendar, label: 'Schedule Leadership Meeting', variant: 'default' as const }
+            { icon: Users, label: 'View All Employees', variant: 'outline' as const }
           ]
         };
       case 'people_success_manager':
         return {
           title: `Good day, ${userName}`,
           subtitle: 'Monitor team well-being and meeting effectiveness across the organization',
-          actions: [
-            { icon: Calendar, label: 'Schedule Check-in', variant: 'outline' as const },
-            { icon: Plus, label: 'Create Wellness Initiative', variant: 'default' as const }
-          ]
+          actions: []
         };
       case 'employee_direct_manager':
         return {
           title: `Hello, ${userName}`,
           subtitle: 'Track your team\'s progress and schedule meaningful one-on-ones',
-          actions: [
-            { icon: Users, label: 'View My Team', variant: 'outline' as const },
-            { icon: Plus, label: 'Schedule Team Meeting', variant: 'default' as const }
-          ]
+          actions: []
         };
       case 'employee':
         return {

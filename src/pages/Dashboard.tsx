@@ -7,6 +7,7 @@ import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
 import MoodChart from '../components/dashboard/MoodChart';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
+import RoleSwitcher from '../components/RoleSwitcher';
 
 const Dashboard = () => {
   const { user, userRole, loading } = useAuth();
@@ -43,6 +44,7 @@ const Dashboard = () => {
 
   return (
     <div className="flex h-screen bg-gray-50">
+      <RoleSwitcher />
       <RoleBasedSidebar userRole={userRole} />
       
       <div className="flex-1 overflow-auto">
