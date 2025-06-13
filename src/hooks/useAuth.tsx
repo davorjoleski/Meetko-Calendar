@@ -1,13 +1,12 @@
 
 import { useState, useEffect, createContext, useContext } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
 
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+  user: any;
+  session: any;
   userRole: string | null;
   loading: boolean;
+  switchRole: (role: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -15,6 +14,7 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   userRole: null,
   loading: true,
+  switchRole: () => {},
 });
 
 export const useAuth = () => {
@@ -26,63 +26,45 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [userRole, setUserRole] = useState<string | null>('general_manager');
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          // Fetch user role
-          const { data, error } = await supabase
-            .from('users')
-            .select('role')
-            .eq('id', session.user.id)
-            .single();
-          
-          if (data && !error) {
-            setUserRole(data.role);
-          }
-        } else {
-          setUserRole(null);
-        }
-        setLoading(false);
+  // Mock user data based on role
+  const getMockUser = (role: string) => {
+    const users = {
+      general_manager: {
+        id: '1',
+        email: 'gm@company.com',
+        user_metadata: { full_name: 'General Manager' }
+      },
+      people_success_manager: {
+        id: '2',
+        email: 'psm@company.com',
+        user_metadata: { full_name: 'People Success Manager' }
+      },
+      employee_direct_manager: {
+        id: '3',
+        email: 'manager@company.com',
+        user_metadata: { full_name: 'Direct Manager' }
+      },
+      employee: {
+        id: '4',
+        email: 'employee@company.com',
+        user_metadata: { full_name: 'Employee' }
       }
-    );
+    };
+    return users[role as keyof typeof users];
+  };
 
-    // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        supabase
-          .from('users')
-          .select('role')
-          .eq('id', session.user.id)
-          .single()
-          .then(({ data, error }) => {
-            if (data && !error) {
-              setUserRole(data.role);
-            }
-            setLoading(false);
-          });
-      } else {
-        setLoading(false);
-      }
-    });
+  const user = userRole ? getMockUser(userRole) : null;
+  const session = user ? { user } : null;
 
-    return () => subscription.unsubscribe();
-  }, []);
+  const switchRole = (role: string) => {
+    setUserRole(role);
+  };
 
   return (
-    <AuthContext.Provider value={{ user, session, userRole, loading }}>
+    <AuthContext.Provider value={{ user, session, userRole, loading, switchRole }}>
       {children}
     </AuthContext.Provider>
   );

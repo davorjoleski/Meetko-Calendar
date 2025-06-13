@@ -7,6 +7,7 @@ import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
 import MoodChart from '../components/dashboard/MoodChart';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
+import RoleSwitcher from '../components/RoleSwitcher';
 
 const Dashboard = () => {
   const { user, userRole, loading } = useAuth();
@@ -22,21 +23,22 @@ const Dashboard = () => {
     );
   }
 
-  if (!user || !userRole) {
+  if (!userRole) {
     return (
       <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Please Sign In</h1>
-          <p className="text-gray-600">You need to be authenticated to access the dashboard.</p>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Please Select a Role</h1>
+          <p className="text-gray-600">Use the role switcher to select a user type.</p>
         </div>
       </div>
     );
   }
 
-  const userName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
+  const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
   return (
     <div className="flex h-screen bg-gray-50">
+      <RoleSwitcher />
       <RoleBasedSidebar userRole={userRole} />
       
       <div className="flex-1 overflow-auto">

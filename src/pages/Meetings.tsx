@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import MeetingTable from '../components/meetings/MeetingTable';
 import MeetingFilters from '../components/meetings/MeetingFilters';
+import RoleSwitcher from '../components/RoleSwitcher';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Search, Plus, Download } from 'lucide-react';
@@ -20,6 +21,7 @@ const Meetings = () => {
 
   return (
     <div className="flex h-screen bg-gray-50">
+      <RoleSwitcher />
       <RoleBasedSidebar userRole={userRole} />
       
       <div className="flex-1 overflow-auto">
