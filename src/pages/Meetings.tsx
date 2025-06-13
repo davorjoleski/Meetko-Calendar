@@ -7,7 +7,7 @@ import MeetingFilters from '../components/meetings/MeetingFilters';
 import RoleSwitcher from '../components/RoleSwitcher';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Search, Plus, Download } from 'lucide-react';
+import { Search, Download } from 'lucide-react';
 
 const Meetings = () => {
   const { userRole } = useAuth();
@@ -36,10 +36,6 @@ const Meetings = () => {
               <Button variant="outline" className="flex items-center space-x-2">
                 <Download className="w-4 h-4" />
                 <span>Export</span>
-              </Button>
-              <Button className="flex items-center space-x-2">
-                <Plus className="w-4 h-4" />
-                <span>Schedule Meeting</span>
               </Button>
             </div>
           </div>
