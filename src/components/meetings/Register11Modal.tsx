@@ -1,9 +1,9 @@
 
 import React, { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import {
@@ -42,6 +42,11 @@ import { useEmployees } from '@/hooks/useEmployees';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+const topicSchema = z.object({
+  topic: z.string().min(1, 'Topic is required'),
+  notes: z.string().optional(),
+});
+
 const formSchema = z.object({
   employee_id: z.string().min(1, 'Please select an employee'),
   meeting_date: z.date({
@@ -49,7 +54,7 @@ const formSchema = z.object({
   }),
   meeting_time: z.string().min(1, 'Please select a meeting time'),
   agenda: z.string().optional(),
-  topics: z.string().optional(),
+  topics: z.array(topicSchema).optional(),
   follow_up: z.string().optional(),
   mood_score: z.number().min(1).max(5),
   status: z.enum(['healthy', 'action_needed', 'critical']),
@@ -113,7 +118,13 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       mood_score: 3,
       status: 'healthy',
       meeting_time: '10:00',
+      topics: [{ topic: '', notes: '' }],
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'topics',
   });
 
   // Set pre-selected employee when modal opens
@@ -158,17 +169,23 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       console.log('Meeting created:', meetingData);
 
       // Create meeting topics if provided
-      if (data.topics) {
-        const { error: topicsError } = await supabase
-          .from('meeting_topics')
-          .insert({
+      if (data.topics && data.topics.length > 0) {
+        const validTopics = data.topics.filter(topic => topic.topic.trim() !== '');
+        
+        if (validTopics.length > 0) {
+          const topicsToInsert = validTopics.map(topic => ({
             meeting_id: meetingData.id,
-            topic: 'Discussion Topics',
-            notes: data.topics,
-          });
+            topic: topic.topic,
+            notes: topic.notes || '',
+          }));
 
-        if (topicsError) {
-          console.error('Error creating topics:', topicsError);
+          const { error: topicsError } = await supabase
+            .from('meeting_topics')
+            .insert(topicsToInsert);
+
+          if (topicsError) {
+            console.error('Error creating topics:', topicsError);
+          }
         }
       }
 
@@ -209,7 +226,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         description: 'One-on-one meeting has been successfully recorded.',
       });
 
-      form.reset();
+      form.reset({
+        mood_score: 3,
+        status: 'healthy',
+        meeting_time: '10:00',
+        topics: [{ topic: '', notes: '' }],
+      });
       onOpenChange(false);
     } catch (error) {
       console.error('Error registering meeting:', error);
@@ -224,8 +246,23 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   };
 
   const handleCancel = () => {
-    form.reset();
+    form.reset({
+      mood_score: 3,
+      status: 'healthy',
+      meeting_time: '10:00',
+      topics: [{ topic: '', notes: '' }],
+    });
     onOpenChange(false);
+  };
+
+  const addTopic = () => {
+    append({ topic: '', notes: '' });
+  };
+
+  const removeTopic = (index: number) => {
+    if (fields.length > 1) {
+      remove(index);
+    }
   };
 
   return (
@@ -352,23 +389,75 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="topics"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Topics/Action Points</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Discussion topics and key points covered..."
-                      className="min-h-[100px]"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <FormLabel>Action Points (Topics)</FormLabel>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={addTopic}
+                  className="flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Topic
+                </Button>
+              </div>
+              
+              {fields.map((field, index) => (
+                <div key={field.id} className="border rounded-lg p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <FormLabel className="text-sm font-medium">
+                      Topic {index + 1}
+                    </FormLabel>
+                    {fields.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeTopic(index)}
+                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </div>
+                  
+                  <FormField
+                    control={form.control}
+                    name={`topics.${index}.topic`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter topic title..."
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name={`topics.${index}.notes`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Notes and details for this topic..."
+                            className="min-h-[60px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              ))}
+            </div>
 
             <FormField
               control={form.control}
