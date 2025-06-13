@@ -39,6 +39,35 @@ const Meetings = () => {
     );
   }
 
+  // Get context-aware title and description based on user role
+  const getPageTitle = () => {
+    switch (userRole) {
+      case 'general_manager':
+        return 'All Meetings';
+      case 'people_developer':
+      case 'people_manager':
+        return 'My Meetings';
+      case 'employee':
+        return 'My Meetings';
+      default:
+        return 'Meetings';
+    }
+  };
+
+  const getPageDescription = () => {
+    switch (userRole) {
+      case 'general_manager':
+        return 'View and manage all one-on-one meetings across the organization';
+      case 'people_developer':
+      case 'people_manager':
+        return 'Track and manage your one-on-one meetings with your team members';
+      case 'employee':
+        return 'View your one-on-one meetings and follow up on action items';
+      default:
+        return 'Track and manage your one-on-one meetings';
+    }
+  };
+
   return (
     <div className="flex h-screen bg-gray-50">
       <UserSwitcher />
@@ -50,12 +79,14 @@ const Meetings = () => {
             {/* Header */}
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">Meetings</h1>
+                <h1 className="text-3xl font-bold text-gray-900">{getPageTitle()}</h1>
                 <p className="text-gray-600 mt-1">
-                  Track and manage your one-on-one meetings
+                  {getPageDescription()}
                 </p>
               </div>
-              <Register11Button />
+              {(userRole === 'people_developer' || userRole === 'people_manager') && (
+                <Register11Button />
+              )}
             </div>
 
             {/* Stats Cards */}
@@ -120,7 +151,12 @@ const Meetings = () => {
                   <div>
                     <CardTitle>Recent Meetings</CardTitle>
                     <CardDescription>
-                      View and manage your team's one-on-one meetings
+                      {userRole === 'general_manager' 
+                        ? 'View and manage all team one-on-one meetings'
+                        : userRole === 'employee'
+                        ? 'View your one-on-one meetings and action items'
+                        : 'View and manage your team\'s one-on-one meetings'
+                      }
                     </CardDescription>
                   </div>
                 </div>

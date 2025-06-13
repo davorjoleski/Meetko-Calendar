@@ -36,7 +36,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           ...baseItems,
           { name: 'Employee Wellness', icon: Heart, href: '/wellness', current: location.pathname === '/wellness' },
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
-          { name: 'Meeting Insights', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
           { name: 'Reports', icon: BarChart3, href: '/reports', current: location.pathname === '/reports' },
         ];
 
