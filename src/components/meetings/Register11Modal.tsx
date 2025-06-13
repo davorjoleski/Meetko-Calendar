@@ -1,0 +1,363 @@
+
+import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Calendar as CalendarIcon } from 'lucide-react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Textarea } from '@/components/ui/textarea';
+import { Slider } from '@/components/ui/slider';
+import { useEmployees } from '@/hooks/useEmployees';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+const formSchema = z.object({
+  employee_id: z.string().min(1, 'Please select an employee'),
+  meeting_date: z.date({
+    required_error: 'Please select a meeting date',
+  }),
+  agenda: z.string().optional(),
+  topics: z.string().optional(),
+  follow_up: z.string().optional(),
+  mood_score: z.number().min(1).max(5),
+});
+
+type FormData = z.infer<typeof formSchema>;
+
+interface Register11ModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+const moodData = {
+  1: { emoji: '😔', description: 'Very unhappy', color: 'text-red-500' },
+  2: { emoji: '😟', description: 'Unhappy', color: 'text-orange-500' },
+  3: { emoji: '😐', description: 'Neutral', color: 'text-yellow-500' },
+  4: { emoji: '😊', description: 'Happy', color: 'text-green-400' },
+  5: { emoji: '😄', description: 'Very happy', color: 'text-green-500' },
+};
+
+const Register11Modal: React.FC<Register11ModalProps> = ({
+  open,
+  onOpenChange,
+}) => {
+  const { data: employees = [], isLoading: employeesLoading } = useEmployees();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const form = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      mood_score: 3,
+    },
+  });
+
+  const moodScore = form.watch('mood_score');
+  const currentMood = moodData[moodScore as keyof typeof moodData];
+
+  const onSubmit = async (data: FormData) => {
+    setIsSubmitting(true);
+    console.log('Submitting meeting data:', data);
+
+    try {
+      // Create the meeting record
+      const { data: meetingData, error: meetingError } = await supabase
+        .from('meetings')
+        .insert({
+          employee_id: data.employee_id,
+          manager_id: '1', // Using mock manager ID since we don't have auth
+          date: data.meeting_date.toISOString(),
+          mood_score: data.mood_score,
+          summary: data.agenda || '',
+        })
+        .select()
+        .single();
+
+      if (meetingError) {
+        console.error('Error creating meeting:', meetingError);
+        throw meetingError;
+      }
+
+      console.log('Meeting created:', meetingData);
+
+      // Create meeting topics if provided
+      if (data.topics) {
+        const { error: topicsError } = await supabase
+          .from('meeting_topics')
+          .insert({
+            meeting_id: meetingData.id,
+            topic: 'Discussion Topics',
+            notes: data.topics,
+          });
+
+        if (topicsError) {
+          console.error('Error creating topics:', topicsError);
+        }
+      }
+
+      // Create follow-up action items if provided
+      if (data.follow_up) {
+        const { error: actionError } = await supabase
+          .from('action_items')
+          .insert({
+            meeting_id: meetingData.id,
+            description: data.follow_up,
+            assignee_id: data.employee_id,
+            status: 'pending',
+          });
+
+        if (actionError) {
+          console.error('Error creating action items:', actionError);
+        }
+      }
+
+      toast({
+        title: 'Meeting Registered',
+        description: 'One-on-one meeting has been successfully recorded.',
+      });
+
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      console.error('Error registering meeting:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to register the meeting. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCancel = () => {
+    form.reset();
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Register 1:1 Meeting</DialogTitle>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="employee_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Employee *</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    disabled={employeesLoading}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select an employee" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {employees.map((employee) => (
+                        <SelectItem key={employee.id} value={employee.id}>
+                          {employee.first_name} {employee.last_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="meeting_date"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Meeting Date *</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            'w-full pl-3 text-left font-normal',
+                            !field.value && 'text-muted-foreground'
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, 'PPP')
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) => date > new Date()}
+                        initialFocus
+                        className="pointer-events-auto"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="agenda"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Agenda</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Meeting agenda and objectives..."
+                      className="min-h-[80px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="topics"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Topics/Action Points</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Discussion topics and key points covered..."
+                      className="min-h-[100px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="follow_up"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Follow Up</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Follow-up items and next steps..."
+                      className="min-h-[80px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="mood_score"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Mood *</FormLabel>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-center space-x-4">
+                      <span className="text-4xl">{currentMood.emoji}</span>
+                      <div className="text-center">
+                        <div className={cn('font-medium', currentMood.color)}>
+                          {currentMood.description}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          Score: {moodScore}
+                        </div>
+                      </div>
+                    </div>
+                    <FormControl>
+                      <Slider
+                        min={1}
+                        max={5}
+                        step={1}
+                        value={[field.value]}
+                        onValueChange={(value) => field.onChange(value[0])}
+                        className="w-full"
+                      />
+                    </FormControl>
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>Very unhappy</span>
+                      <span>Very happy</span>
+                    </div>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex gap-3 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCancel}
+                className="flex-1"
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="flex-1"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? 'Registering...' : 'Register Meeting'}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default Register11Modal;

@@ -1,66 +1,112 @@
 
 import React, { useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
-import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
-import MeetingTable from '../components/meetings/MeetingTable';
-import MeetingFilters from '../components/meetings/MeetingFilters';
-import RoleSwitcher from '../components/RoleSwitcher';
-import { Input } from '../components/ui/input';
-import { Search } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Calendar, Users, TrendingUp, Clock } from 'lucide-react';
+import MeetingTable from '@/components/meetings/MeetingTable';
+import MeetingFilters from '@/components/meetings/MeetingFilters';
+import Register11Button from '@/components/meetings/Register11Button';
 
 const Meetings = () => {
-  const { userRole } = useAuth();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedEmployee, setSelectedEmployee] = useState('all');
+  const [selectedTimeframe, setSelectedTimeframe] = useState('this_month');
   const [selectedStatus, setSelectedStatus] = useState('all');
 
-  if (!userRole) {
-    return <div>Loading...</div>;
-  }
-
   return (
-    <div className="flex h-screen bg-gray-50">
-      <RoleSwitcher />
-      <RoleBasedSidebar userRole={userRole} />
-      
-      <div className="flex-1 overflow-auto">
-        <div className="p-8">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 mb-2">Meetings</h1>
-              <p className="text-gray-600">Track and manage one-on-one meetings</p>
-            </div>
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="mx-auto max-w-7xl space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Meetings</h1>
+            <p className="text-gray-600 mt-1">
+              Track and manage your one-on-one meetings
+            </p>
           </div>
+          <Register11Button />
+        </div>
 
-          {/* Search and Filters */}
-          <div className="bg-white rounded-lg border border-gray-200 p-6 mb-8">
-            <div className="flex flex-col lg:flex-row gap-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <Input
-                  placeholder="Search meetings..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">This Month</CardTitle>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">24</div>
+              <p className="text-xs text-muted-foreground">
+                +2 from last month
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Team Members</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">12</div>
+              <p className="text-xs text-muted-foreground">
+                Active direct reports
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Avg Mood</CardTitle>
+              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">4.2</div>
+              <p className="text-xs text-muted-foreground">
+                +0.3 from last month
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Action Items</CardTitle>
+              <Clock className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">18</div>
+              <p className="text-xs text-muted-foreground">
+                6 overdue items
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Filters and Table */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Recent Meetings</CardTitle>
+                <CardDescription>
+                  View and manage your team's one-on-one meetings
+                </CardDescription>
               </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
               <MeetingFilters
-                selectedEmployee={selectedEmployee}
+                selectedTimeframe={selectedTimeframe}
+                onTimeframeChange={setSelectedTimeframe}
                 selectedStatus={selectedStatus}
-                onEmployeeChange={setSelectedEmployee}
                 onStatusChange={setSelectedStatus}
               />
+              <MeetingTable
+                timeframe={selectedTimeframe}
+                status={selectedStatus}
+              />
             </div>
-          </div>
-
-          {/* Meeting Table */}
-          <MeetingTable
-            searchTerm={searchTerm}
-            selectedEmployee={selectedEmployee}
-            selectedStatus={selectedStatus}
-          />
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
