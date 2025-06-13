@@ -12,26 +12,34 @@ export const useMeetings = () => {
       console.log('Fetching meetings with details...');
       console.log('Current user:', user);
       console.log('Current user role:', userRole);
+      console.log('Current user ID:', user?.id);
       
       if (!user) {
         console.log('No user found, returning empty array');
         return [];
       }
 
+      // For now, let's query the meetings table directly using user IDs
       let query = supabase
-        .from('meeting_details')
-        .select('*')
+        .from('meetings')
+        .select(`
+          *,
+          manager:manager_id(full_name, email, role),
+          employee:employee_id(full_name, email, role, position),
+          meeting_topics(topic, notes),
+          action_items(id, description, status, due_date)
+        `)
         .order('date', { ascending: false });
 
-      // Filter based on user role
+      // Filter based on user role and ID
       if (userRole === 'people_developer' || userRole === 'people_manager') {
         // For people developers and managers, show meetings where they are the manager
-        console.log('Filtering meetings for manager email:', user.email);
-        query = query.eq('manager_email', user.email);
+        console.log('Filtering meetings for manager ID:', user.id);
+        query = query.eq('manager_id', user.id);
       } else if (userRole === 'employee') {
         // For employees, show meetings where they are the employee
-        console.log('Filtering meetings for employee email:', user.email);
-        query = query.eq('employee_email', user.email);
+        console.log('Filtering meetings for employee ID:', user.id);
+        query = query.eq('employee_id', user.id);
       }
       // For general_manager, show all meetings (no filter)
       
@@ -45,7 +53,27 @@ export const useMeetings = () => {
         throw error;
       }
       
-      return data || [];
+      // Transform the data to match the expected format
+      const transformedData = data?.map(meeting => ({
+        id: meeting.id,
+        date: meeting.date,
+        summary: meeting.summary,
+        mood_score: meeting.mood_score,
+        manager_name: meeting.manager?.full_name,
+        manager_email: meeting.manager?.email,
+        employee_name: meeting.employee?.full_name,
+        employee_email: meeting.employee?.email,
+        position: meeting.employee?.position,
+        department: meeting.employee?.department,
+        topic_count: meeting.meeting_topics?.length || 0,
+        action_item_count: meeting.action_items?.length || 0,
+        completed_action_items: meeting.action_items?.filter(item => item.status === 'completed').length || 0,
+        pending_action_items: meeting.action_items?.filter(item => item.status === 'pending').length || 0,
+        overdue_action_items: meeting.action_items?.filter(item => item.status === 'overdue').length || 0,
+      })) || [];
+      
+      console.log('Transformed meetings data:', transformedData);
+      return transformedData;
     },
     enabled: !!user, // Only run query when user is available
   });
