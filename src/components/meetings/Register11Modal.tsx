@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -62,6 +62,7 @@ type FormData = z.infer<typeof formSchema>;
 interface Register11ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  preSelectedEmployeeId?: string;
 }
 
 const moodData = {
@@ -100,6 +101,7 @@ const timeOptions = generateTimeOptions();
 const Register11Modal: React.FC<Register11ModalProps> = ({
   open,
   onOpenChange,
+  preSelectedEmployeeId,
 }) => {
   const { data: employees = [], isLoading: employeesLoading } = useEmployees();
   const { toast } = useToast();
@@ -113,6 +115,13 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       meeting_time: '10:00',
     },
   });
+
+  // Set pre-selected employee when modal opens
+  useEffect(() => {
+    if (preSelectedEmployeeId && open) {
+      form.setValue('employee_id', preSelectedEmployeeId);
+    }
+  }, [preSelectedEmployeeId, open, form]);
 
   const moodScore = form.watch('mood_score');
   const selectedStatus = form.watch('status');
@@ -236,7 +245,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                   <FormLabel>Employee *</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                     disabled={employeesLoading}
                   >
                     <FormControl>
@@ -426,7 +435,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                       className="flex flex-col space-y-2"
                     >
                       {statusOptions.map((option) => (

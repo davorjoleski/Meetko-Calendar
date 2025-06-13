@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -13,6 +12,7 @@ import {
 import { Mail } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 import { useAuth } from '../../hooks/useAuth';
+import Register11Button from '../meetings/Register11Button';
 
 interface MyTeamTableProps {
   userRole: string;
@@ -173,9 +173,11 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
                   <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="default" size="sm">
-                    Record 1:1
-                  </Button>
+                  <Register11Button 
+                    variant="default" 
+                    size="sm" 
+                    preSelectedEmployeeId={employee.id}
+                  />
                 </TableCell>
               </TableRow>
             );

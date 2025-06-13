@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
@@ -13,6 +12,7 @@ import {
 } from '../ui/table';
 import { Mail } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
+import Register11Button from '../meetings/Register11Button';
 
 interface EmployeeTableProps {
   searchTerm: string;
@@ -207,9 +207,11 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="default" size="sm">
-                    Record 1:1
-                  </Button>
+                  <Register11Button 
+                    variant="default" 
+                    size="sm" 
+                    preSelectedEmployeeId={employee.id}
+                  />
                 </TableCell>
               </TableRow>
             );
