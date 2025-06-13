@@ -37,6 +37,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Input } from '@/components/ui/input';
 import { useEmployees } from '@/hooks/useEmployees';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -46,6 +47,7 @@ const formSchema = z.object({
   meeting_date: z.date({
     required_error: 'Please select a meeting date',
   }),
+  meeting_time: z.string().min(1, 'Please select a meeting time'),
   agenda: z.string().optional(),
   topics: z.string().optional(),
   follow_up: z.string().optional(),
@@ -76,6 +78,25 @@ const statusOptions = [
   { value: 'critical', label: 'Critical', color: 'text-red-600' },
 ];
 
+// Generate time options in 15-minute intervals
+const generateTimeOptions = () => {
+  const times = [];
+  for (let hour = 0; hour < 24; hour++) {
+    for (let minute = 0; minute < 60; minute += 15) {
+      const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+      const displayTime = new Date(0, 0, 0, hour, minute).toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+      times.push({ value: timeString, label: displayTime });
+    }
+  }
+  return times;
+};
+
+const timeOptions = generateTimeOptions();
+
 const Register11Modal: React.FC<Register11ModalProps> = ({
   open,
   onOpenChange,
@@ -89,6 +110,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     defaultValues: {
       mood_score: 3,
       status: 'healthy',
+      meeting_time: '10:00',
     },
   });
 
@@ -101,13 +123,18 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     console.log('Submitting meeting data:', data);
 
     try {
+      // Combine date and time into a single datetime
+      const [hours, minutes] = data.meeting_time.split(':').map(Number);
+      const meetingDateTime = new Date(data.meeting_date);
+      meetingDateTime.setHours(hours, minutes, 0, 0);
+
       // Create the meeting record
       const { data: meetingData, error: meetingError } = await supabase
         .from('meetings')
         .insert({
           employee_id: data.employee_id,
           manager_id: '1', // Using mock manager ID since we don't have auth
-          date: data.meeting_date.toISOString(),
+          date: meetingDateTime.toISOString(),
           mood_score: data.mood_score,
           summary: data.agenda || '',
         })
@@ -230,116 +257,73 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="meeting_date"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Meeting Date *</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            'w-full pl-3 text-left font-normal',
-                            !field.value && 'text-muted-foreground'
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, 'PPP')
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) => date > new Date()}
-                        initialFocus
-                        className="pointer-events-auto"
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel>Status *</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className="flex flex-col space-y-2"
-                    >
-                      {statusOptions.map((option) => (
-                        <div key={option.value} className="flex items-center space-x-2">
-                          <RadioGroupItem value={option.value} id={option.value} />
-                          <label
-                            htmlFor={option.value}
-                            className={cn('text-sm font-medium cursor-pointer', option.color)}
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="meeting_date"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Meeting Date *</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              'w-full pl-3 text-left font-normal',
+                              !field.value && 'text-muted-foreground'
+                            )}
                           >
-                            {option.label}
-                          </label>
-                        </div>
-                      ))}
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {selectedStatus !== 'healthy' && (
-              <FormField
-                control={form.control}
-                name="status_reason"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Reason for Status</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Explain why the status is not healthy..."
-                        className="min-h-[80px]"
-                        {...field}
-                      />
-                    </FormControl>
+                            {field.value ? (
+                              format(field.value, 'PPP')
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={field.onChange}
+                          disabled={(date) => date > new Date()}
+                          initialFocus
+                          className="pointer-events-auto"
+                        />
+                      </PopoverContent>
+                    </Popover>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            )}
 
-            {selectedStatus === 'action_needed' && (
               <FormField
                 control={form.control}
-                name="action_items"
+                name="meeting_time"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Action Items</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Define specific action items needed..."
-                        className="min-h-[80px]"
-                        {...field}
-                      />
-                    </FormControl>
+                    <FormLabel>Meeting Time *</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select time" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="max-h-60">
+                        {timeOptions.map((time) => (
+                          <SelectItem key={time.value} value={time.value}>
+                            {time.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            )}
+            </div>
 
             <FormField
               control={form.control}
@@ -432,6 +416,76 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>Status *</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex flex-col space-y-2"
+                    >
+                      {statusOptions.map((option) => (
+                        <div key={option.value} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option.value} id={option.value} />
+                          <label
+                            htmlFor={option.value}
+                            className={cn('text-sm font-medium cursor-pointer', option.color)}
+                          >
+                            {option.label}
+                          </label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {selectedStatus !== 'healthy' && (
+              <FormField
+                control={form.control}
+                name="status_reason"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reason for Status</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Explain why the status is not healthy..."
+                        className="min-h-[80px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {selectedStatus === 'action_needed' && (
+              <FormField
+                control={form.control}
+                name="action_items"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Action Items</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Define specific action items needed..."
+                        className="min-h-[80px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <div className="flex gap-3 pt-4">
               <Button
