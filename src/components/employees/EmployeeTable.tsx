@@ -12,6 +12,7 @@ import {
   TableRow,
 } from '../ui/table';
 import { MoreHorizontal, Mail, Phone } from 'lucide-react';
+import { useEmployees } from '../../hooks/useEmployees';
 
 interface EmployeeTableProps {
   searchTerm: string;
@@ -19,78 +20,48 @@ interface EmployeeTableProps {
   selectedStatus: string;
 }
 
-const employeeData = [
-  {
-    id: '1',
-    name: 'Sarah Johnson',
-    email: 'sarah.johnson@company.com',
-    phone: '+1 (555) 123-4567',
-    position: 'Senior Developer',
-    department: 'Engineering',
-    status: 'active',
-    avatar: null,
-    hireDate: '2022-01-15',
-    location: 'New York, NY'
-  },
-  {
-    id: '2',
-    name: 'Mike Chen',
-    email: 'mike.chen@company.com',
-    phone: '+1 (555) 234-5678',
-    position: 'Product Manager',
-    department: 'Product',
-    status: 'active',
-    avatar: null,
-    hireDate: '2021-08-22',
-    location: 'San Francisco, CA'
-  },
-  {
-    id: '3',
-    name: 'Emily Davis',
-    email: 'emily.davis@company.com',
-    phone: '+1 (555) 345-6789',
-    position: 'UX Designer',
-    department: 'Design',
-    status: 'active',
-    avatar: null,
-    hireDate: '2023-03-10',
-    location: 'Austin, TX'
-  },
-  {
-    id: '4',
-    name: 'John Smith',
-    email: 'john.smith@company.com',
-    phone: '+1 (555) 456-7890',
-    position: 'Sales Manager',
-    department: 'Sales',
-    status: 'inactive',
-    avatar: null,
-    hireDate: '2020-11-05',
-    location: 'Chicago, IL'
-  },
-  {
-    id: '5',
-    name: 'Lisa Brown',
-    email: 'lisa.brown@company.com',
-    phone: '+1 (555) 567-8901',
-    position: 'HR Specialist',
-    department: 'HR',
-    status: 'active',
-    avatar: null,
-    hireDate: '2022-06-18',
-    location: 'Boston, MA'
-  },
-];
-
 const EmployeeTable: React.FC<EmployeeTableProps> = ({
   searchTerm,
   selectedDepartment,
   selectedStatus,
 }) => {
-  const filteredEmployees = employeeData.filter((employee) => {
-    const matchesSearch = employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         employee.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         employee.position.toLowerCase().includes(searchTerm.toLowerCase());
+  const { data: employees, isLoading, error } = useEmployees();
+
+  console.log('EmployeeTable - employees data:', employees);
+  console.log('EmployeeTable - isLoading:', isLoading);
+  console.log('EmployeeTable - error:', error);
+
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">Loading...</h3>
+        </div>
+        <div className="p-8 text-center">
+          <p className="text-gray-500">Loading employees...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">Error</h3>
+        </div>
+        <div className="p-8 text-center">
+          <p className="text-red-500">Error loading employees: {error.message}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const filteredEmployees = (employees || []).filter((employee) => {
+    const fullName = `${employee.first_name} ${employee.last_name || ''}`.trim();
+    const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (employee.email && employee.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                         (employee.position && employee.position.toLowerCase().includes(searchTerm.toLowerCase()));
     
     const matchesDepartment = selectedDepartment === 'all' || employee.department === selectedDepartment;
     const matchesStatus = selectedStatus === 'all' || employee.status === selectedStatus;
@@ -105,8 +76,14 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     return <Badge variant="secondary" className="bg-red-100 text-red-800">Inactive</Badge>;
   };
 
-  const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase();
+  const getInitials = (firstName: string, lastName?: string) => {
+    const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');
+    return initials.toUpperCase();
+  };
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString();
   };
 
   return (
@@ -137,40 +114,46 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
               <TableCell>
                 <div className="flex items-center space-x-3">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={employee.avatar || undefined} />
+                    <AvatarImage src={undefined} />
                     <AvatarFallback className="bg-blue-500 text-white text-sm">
-                      {getInitials(employee.name)}
+                      {getInitials(employee.first_name, employee.last_name)}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <div className="font-medium text-gray-900">{employee.name}</div>
-                    <div className="text-sm text-gray-500">{employee.location}</div>
+                    <div className="font-medium text-gray-900">
+                      {employee.first_name} {employee.last_name || ''}
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      {employee.city && employee.country ? `${employee.city}, ${employee.country}` : 'Location not specified'}
+                    </div>
                   </div>
                 </div>
               </TableCell>
               <TableCell>
-                <div className="font-medium text-gray-900">{employee.position}</div>
+                <div className="font-medium text-gray-900">{employee.position || 'N/A'}</div>
               </TableCell>
               <TableCell>
-                <div className="text-gray-900">{employee.department}</div>
+                <div className="text-gray-900">{employee.department || 'N/A'}</div>
               </TableCell>
               <TableCell>
                 <div className="space-y-1">
-                  <div className="flex items-center space-x-2 text-sm text-gray-600">
-                    <Mail className="w-3 h-3" />
-                    <span>{employee.email}</span>
-                  </div>
+                  {employee.email && (
+                    <div className="flex items-center space-x-2 text-sm text-gray-600">
+                      <Mail className="w-3 h-3" />
+                      <span>{employee.email}</span>
+                    </div>
+                  )}
                   <div className="flex items-center space-x-2 text-sm text-gray-600">
                     <Phone className="w-3 h-3" />
-                    <span>{employee.phone}</span>
+                    <span>N/A</span>
                   </div>
                 </div>
               </TableCell>
               <TableCell>
-                {getStatusBadge(employee.status)}
+                {getStatusBadge(employee.status || 'active')}
               </TableCell>
               <TableCell>
-                <div className="text-gray-900">{employee.hireDate}</div>
+                <div className="text-gray-900">{formatDate(employee.hire_date)}</div>
               </TableCell>
               <TableCell className="text-right">
                 <Button variant="ghost" size="sm">

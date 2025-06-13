@@ -11,7 +11,7 @@ export const useEmployees = () => {
       const { data, error } = await supabase
         .from('employees')
         .select('*')
-        .eq('status', 'active');
+        .order('first_name', { ascending: true });
       
       console.log('Employee query result:', { data, error });
       console.log('Number of employees found:', data?.length || 0);
