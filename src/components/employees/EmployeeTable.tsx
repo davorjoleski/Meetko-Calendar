@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
@@ -11,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { MoreHorizontal, Mail, Phone } from 'lucide-react';
+import { MoreHorizontal, Mail } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 
 interface EmployeeTableProps {
@@ -136,18 +135,12 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 <div className="text-gray-900">{employee.department || 'N/A'}</div>
               </TableCell>
               <TableCell>
-                <div className="space-y-1">
-                  {employee.email && (
-                    <div className="flex items-center space-x-2 text-sm text-gray-600">
-                      <Mail className="w-3 h-3" />
-                      <span>{employee.email}</span>
-                    </div>
-                  )}
+                {employee.email && (
                   <div className="flex items-center space-x-2 text-sm text-gray-600">
-                    <Phone className="w-3 h-3" />
-                    <span>N/A</span>
+                    <Mail className="w-3 h-3" />
+                    <span>{employee.email}</span>
                   </div>
-                </div>
+                )}
               </TableCell>
               <TableCell>
                 {getStatusBadge(employee.status || 'active')}
