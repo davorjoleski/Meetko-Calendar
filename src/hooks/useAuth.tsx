@@ -33,24 +33,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<any | null>(null);
 
   // Fetch users from Supabase - single query shared across the app
-  const { data: users, isLoading } = useQuery({
+  const { data: users, isLoading, error } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
       console.log('Fetching users from Supabase...');
       
-      // First try to get from users table
-      const { data: usersData, error: usersError } = await supabase
-        .from('users')
-        .select('*')
-        .order('full_name', { ascending: true });
-      
-      if (usersError) {
-        console.error('Error fetching users:', usersError);
-        throw usersError;
-      }
+      try {
+        // First try to get from users table
+        const { data: usersData, error: usersError } = await supabase
+          .from('users')
+          .select('*')
+          .order('full_name', { ascending: true });
+        
+        if (usersError) {
+          console.error('Error fetching users:', usersError);
+          // Don't throw here, try employees table instead
+        }
 
-      // If users table is empty, try to get from employees table
-      if (!usersData || usersData.length === 0) {
+        console.log('Users data from users table:', usersData);
+
+        // If users table has data, use it
+        if (usersData && usersData.length > 0) {
+          console.log('Using users from users table:', usersData);
+          return usersData;
+        }
+
+        // If users table is empty, try to get from employees table
         console.log('Users table is empty, trying employees table...');
         const { data: employeesData, error: employeesError } = await supabase
           .from('employees')
@@ -61,6 +69,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           console.error('Error fetching employees:', employeesError);
           throw employeesError;
         }
+
+        console.log('Employees data:', employeesData);
 
         // Transform employees data to user format
         const transformedUsers = employeesData?.map(emp => ({
@@ -74,14 +84,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         console.log('Transformed employees to users:', transformedUsers);
         return transformedUsers;
+      } catch (err) {
+        console.error('Error in users query:', err);
+        throw err;
       }
-      
-      console.log('Users fetched successfully:', usersData);
-      return usersData;
     },
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes to prevent unnecessary refetches
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
+
+  // Log any query errors
+  useEffect(() => {
+    if (error) {
+      console.error('Users query error:', error);
+    }
+  }, [error]);
 
   // Set default user when users are loaded
   useEffect(() => {
@@ -106,7 +123,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setCurrentUser(user);
   };
 
-  console.log('Current auth state:', { user, userRole, loading: isLoading, usersCount: users?.length });
+  console.log('Current auth state:', { 
+    user, 
+    userRole, 
+    loading: isLoading, 
+    usersCount: users?.length, 
+    error: error?.message 
+  });
 
   return (
     <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser, users }}>
