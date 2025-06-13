@@ -9,7 +9,7 @@ export const useMeetings = () => {
   return useQuery({
     queryKey: ['meetings', user?.id, userRole],
     queryFn: async () => {
-      console.log('Fetching meetings with JOIN query...');
+      console.log('Fetching meetings with optimized JOIN query...');
       console.log('Current user:', user);
       console.log('Current user role:', userRole);
       console.log('Current user ID:', user?.id);
@@ -19,7 +19,7 @@ export const useMeetings = () => {
         return [];
       }
 
-      // Use a single query with proper joins
+      // Use the optimized SQL query with proper joins
       let query = supabase
         .from('meetings')
         .select(`
@@ -27,21 +27,33 @@ export const useMeetings = () => {
           date,
           summary,
           mood_score,
-          manager_id,
-          employee_id,
           created_at,
           updated_at,
-          manager:users!meetings_manager_id_fkey(
-            full_name,
+          manager_id,
+          employee_id,
+          users!meetings_manager_id_fkey (
+            id,
             email,
-            role
+            full_name,
+            role,
+            department,
+            position
           ),
-          employee:employees!meetings_employee_id_fkey(
+          employees!meetings_employee_id_fkey (
+            id,
             first_name,
             last_name,
             email,
+            department,
             position,
-            department
+            hire_date,
+            birth_date,
+            gender,
+            city,
+            country,
+            status,
+            manager_email,
+            dedicated_people_developer
           )
         `)
         .order('date', { ascending: false });
@@ -60,11 +72,11 @@ export const useMeetings = () => {
       
       const { data: meetings, error } = await query;
       
-      console.log('JOIN query result:', { data: meetings, error });
+      console.log('Optimized JOIN query result:', { data: meetings, error });
       console.log('Number of meetings found:', meetings?.length || 0);
       
       if (error) {
-        console.error('Error fetching meetings with JOIN:', error);
+        console.error('Error fetching meetings with optimized JOIN:', error);
         throw error;
       }
 
@@ -73,7 +85,7 @@ export const useMeetings = () => {
         return [];
       }
 
-      // Now get additional data (topics and action items) for each meeting
+      // Now get additional data (topics and action items) for each meeting asynchronously
       const enrichedMeetings = await Promise.all(
         meetings.map(async (meeting) => {
           // Get meeting topics count
@@ -88,17 +100,21 @@ export const useMeetings = () => {
             .select('id, status')
             .eq('meeting_id', meeting.id);
 
+          // Extract manager and employee data from the joined results
+          const manager = meeting.users;
+          const employee = meeting.employees;
+
           return {
             id: meeting.id,
             date: meeting.date,
             summary: meeting.summary,
             mood_score: meeting.mood_score,
-            manager_name: meeting.manager?.full_name || 'Unknown Manager',
-            manager_email: meeting.manager?.email || '',
-            employee_name: meeting.employee ? `${meeting.employee.first_name} ${meeting.employee.last_name || ''}`.trim() : 'Unknown Employee',
-            employee_email: meeting.employee?.email || '',
-            position: meeting.employee?.position || '',
-            department: meeting.employee?.department || '',
+            manager_name: manager?.full_name || 'Unknown Manager',
+            manager_email: manager?.email || '',
+            employee_name: employee ? `${employee.first_name} ${employee.last_name || ''}`.trim() : 'Unknown Employee',
+            employee_email: employee?.email || '',
+            position: employee?.position || '',
+            department: employee?.department || '',
             topic_count: topics?.length || 0,
             action_item_count: actionItems?.length || 0,
             completed_action_items: actionItems?.filter(item => item.status === 'completed').length || 0,
