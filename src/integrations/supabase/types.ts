@@ -66,6 +66,7 @@ export type Database = {
           city: string | null
           country: string | null
           created_at: string | null
+          dedicated_people_developer: string | null
           department: string | null
           email: string | null
           first_name: string
@@ -83,6 +84,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string | null
+          dedicated_people_developer?: string | null
           department?: string | null
           email?: string | null
           first_name: string
@@ -100,6 +102,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string | null
+          dedicated_people_developer?: string | null
           department?: string | null
           email?: string | null
           first_name?: string
