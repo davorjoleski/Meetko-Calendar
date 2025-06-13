@@ -1,3 +1,4 @@
+
 import React from 'react';
 import MetricCard from './MetricCard';
 import { useEmployees } from '../../hooks/useEmployees';
@@ -68,22 +69,22 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
         </div>
       );
 
-    case 'people_success_manager':
+    case 'people_developer':
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <MetricCard
-            title="Total Employees"
+            title="People Under Care"
             value={employeeCount}
-            subtitle="Under your oversight"
+            subtitle="Your assigned people"
             trend="up"
-            trendValue="+12%"
+            trendValue="+2"
           />
           <MetricCard
-            title="Meeting Compliance"
-            value="89%"
-            subtitle="On-time meetings"
+            title="1:1 Meetings"
+            value="24"
+            subtitle="This month"
             trend="up"
-            trendValue="+5%"
+            trendValue="+5"
           />
           <MetricCard
             title="Low Mood Alerts"
@@ -94,27 +95,27 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
           />
           <MetricCard
             title="Action Items"
-            value="23"
+            value="18"
             subtitle="Pending completion"
             trend="down"
-            trendValue="-5"
+            trendValue="-3"
           />
         </div>
       );
 
-    case 'employee_direct_manager':
+    case 'people_manager':
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <MetricCard
             title="Team Members"
-            value="8"
+            value="12"
             subtitle="Direct reports"
             trend="neutral"
             trendValue="0"
           />
           <MetricCard
             title="Team Meetings"
-            value="12"
+            value="15"
             subtitle="This month"
             trend="up"
             trendValue="+3"
@@ -128,7 +129,7 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
           />
           <MetricCard
             title="Team Action Items"
-            value="6"
+            value="8"
             subtitle="Pending"
             trend="down"
             trendValue="-2"

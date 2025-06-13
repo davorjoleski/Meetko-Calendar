@@ -29,13 +29,13 @@ const RoleBasedHeader: React.FC<RoleBasedHeaderProps> = ({ userRole, userName })
             { icon: Users, label: 'View All Employees', variant: 'outline' as const }
           ]
         };
-      case 'people_success_manager':
+      case 'people_developer':
         return {
           title: `Good day, ${userName}`,
-          subtitle: `${roleInfo}. Monitor team well-being and meeting effectiveness across the organization`,
+          subtitle: `${roleInfo}. Monitor employee well-being and development across the organization`,
           actions: []
         };
-      case 'employee_direct_manager':
+      case 'people_manager':
         return {
           title: `Hello, ${userName}`,
           subtitle: `${roleInfo}. Track your team's progress and schedule meaningful one-on-ones`,
@@ -50,7 +50,7 @@ const RoleBasedHeader: React.FC<RoleBasedHeaderProps> = ({ userRole, userName })
       default:
         return {
           title: `Welcome, ${userName}`,
-          subtitle: `${roleInfo}. Welcome to HR Meeting Tracker`,
+          subtitle: `${roleInfo}. Welcome to MeetKo`,
           actions: []
         };
     }

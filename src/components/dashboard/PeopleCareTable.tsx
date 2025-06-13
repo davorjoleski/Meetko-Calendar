@@ -38,21 +38,21 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     return date.toISOString().split('T')[0];
   };
 
-  // Filter employees based on People Success Manager role using dedicated_people_developer field
+  // Filter employees based on People Developer role using dedicated_people_developer field
   const getPeopleUnderCare = () => {
     if (!employees || !user) return [];
     
-    const currentPSMEmail = user.email;
-    console.log('Filtering employees for PSM email:', currentPSMEmail);
+    const currentPeopleDevEmail = user.email;
+    console.log('Filtering employees for People Developer email:', currentPeopleDevEmail);
     
-    if (userRole === 'people_success_manager') {
-      // People Success Manager sees employees who have them assigned as dedicated_people_developer
+    if (userRole === 'people_developer') {
+      // People Developer sees employees who have them assigned as dedicated_people_developer
       const filteredEmployees = employees.filter(employee => {
-        const isUnderCare = employee.dedicated_people_developer === currentPSMEmail;
-        console.log(`Employee ${employee.email} - dedicated_people_developer: ${employee.dedicated_people_developer}, matches PSM: ${isUnderCare}`);
+        const isUnderCare = employee.dedicated_people_developer === currentPeopleDevEmail;
+        console.log(`Employee ${employee.email} - dedicated_people_developer: ${employee.dedicated_people_developer}, matches People Developer: ${isUnderCare}`);
         return isUnderCare;
       });
-      console.log('People Success Manager - filtered employees:', filteredEmployees);
+      console.log('People Developer - filtered employees:', filteredEmployees);
       return filteredEmployees;
     }
     
@@ -193,6 +193,9 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                   <p className="text-sm">
                     Debug info: Role: {userRole}, User email: {user?.email || 'N/A'}, 
                     Total employees: {employees?.length || 0}
+                  </p>
+                  <p className="text-sm mt-2">
+                    Expected role: "people_developer" | Actual role: "{userRole}"
                   </p>
                 </div>
               </TableCell>

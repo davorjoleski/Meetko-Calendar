@@ -44,20 +44,20 @@ const Dashboard = () => {
 
   const userName = user?.full_name || user?.email?.split('@')[0] || 'User';
 
-  // Check if user role should see team mood chart
-  const shouldShowMoodChart = userRole === 'general_manager' || userRole === 'employee_direct_manager';
+  // Check if user role should see team mood chart (General Manager and People Manager)
+  const shouldShowMoodChart = userRole === 'general_manager' || userRole === 'people_manager';
   
-  // Check if user role should see people mood chart (People Success Manager)
-  const shouldShowPeopleMoodChart = userRole === 'people_success_manager';
+  // Check if user role should see people mood chart (People Developer)
+  const shouldShowPeopleMoodChart = userRole === 'people_developer';
   
   // Check if user role should see meeting compliance (only General Manager)
   const shouldShowMeetingCompliance = userRole === 'general_manager';
 
-  // Check if user role should see team table
-  const shouldShowTeamTable = userRole === 'general_manager' || userRole === 'employee_direct_manager';
+  // Check if user role should see team table (General Manager and People Manager)
+  const shouldShowTeamTable = userRole === 'general_manager' || userRole === 'people_manager';
 
-  // TEMPORARILY show PeopleCareTable for all users to debug the issue
-  const shouldShowPeopleCareTable = true; // Changed from: userRole === 'people_success_manager';
+  // Check if user role should see people care table (People Developer)
+  const shouldShowPeopleCareTable = userRole === 'people_developer';
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -79,22 +79,16 @@ const Dashboard = () => {
             </div>
           )}
 
-          {/* Team Table - Show for General Manager and Direct Manager */}
+          {/* Team Table - Show for General Manager and People Manager */}
           {shouldShowTeamTable && (
             <div className="mb-8">
               <MyTeamTable userRole={userRole} />
             </div>
           )}
 
-          {/* People Care Table - TEMPORARILY showing for all users */}
+          {/* People Care Table - Show for People Developer */}
           {shouldShowPeopleCareTable && (
             <div className="mb-8">
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
-                <p className="text-yellow-800 text-sm">
-                  <strong>DEBUG MODE:</strong> Showing PeopleCareTable for all users. 
-                  Current role: "{userRole}" | Expected role: "people_success_manager"
-                </p>
-              </div>
               <PeopleCareTable userRole={userRole} />
             </div>
           )}

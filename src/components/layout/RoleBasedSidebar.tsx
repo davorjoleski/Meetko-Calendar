@@ -32,7 +32,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           { name: 'All Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
         ];
 
-      case 'people_success_manager':
+      case 'people_developer':
         return [
           ...baseItems,
           { name: 'Employee Wellness', icon: Heart, href: '/wellness', current: location.pathname === '/wellness' },
@@ -41,7 +41,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           { name: 'Reports', icon: BarChart3, href: '/reports', current: location.pathname === '/reports' },
         ];
 
-      case 'employee_direct_manager':
+      case 'people_manager':
         return [
           ...baseItems,
           { name: 'My Team', icon: Users, href: '/team', current: location.pathname === '/team' },

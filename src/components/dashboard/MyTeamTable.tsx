@@ -72,8 +72,8 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
     const currentManagerEmail = user.email;
     console.log('Filtering employees for manager email:', currentManagerEmail);
     
-    if (userRole === 'general_manager' || userRole === 'employee_direct_manager') {
-      // Both General Manager and Direct Manager see only employees who report to them
+    if (userRole === 'general_manager' || userRole === 'people_manager') {
+      // Both General Manager and People Manager see only employees who report to them
       const filteredEmployees = employees.filter(employee => {
         const isDirectReport = employee.manager_email === currentManagerEmail;
         console.log(`Employee ${employee.email} - manager_email: ${employee.manager_email}, matches current user: ${isDirectReport}`);
