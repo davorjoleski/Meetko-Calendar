@@ -9,7 +9,7 @@ export const useMeetings = () => {
   return useQuery({
     queryKey: ['meetings', user?.id, userRole],
     queryFn: async () => {
-      console.log('Fetching meetings with details...');
+      console.log('Fetching meetings with JOIN query...');
       console.log('Current user:', user);
       console.log('Current user role:', userRole);
       console.log('Current user ID:', user?.id);
@@ -19,10 +19,31 @@ export const useMeetings = () => {
         return [];
       }
 
-      // First, let's try a simpler query to see if we can get basic meeting data
+      // Use a single query with proper joins
       let query = supabase
         .from('meetings')
-        .select('*')
+        .select(`
+          id,
+          date,
+          summary,
+          mood_score,
+          manager_id,
+          employee_id,
+          created_at,
+          updated_at,
+          manager:users!meetings_manager_id_fkey(
+            full_name,
+            email,
+            role
+          ),
+          employee:employees!meetings_employee_id_fkey(
+            first_name,
+            last_name,
+            email,
+            position,
+            department
+          )
+        `)
         .order('date', { ascending: false });
 
       // Filter based on user role and ID
@@ -39,11 +60,11 @@ export const useMeetings = () => {
       
       const { data: meetings, error } = await query;
       
-      console.log('Basic meeting query result:', { data: meetings, error });
+      console.log('JOIN query result:', { data: meetings, error });
       console.log('Number of meetings found:', meetings?.length || 0);
       
       if (error) {
-        console.error('Error fetching meetings:', error);
+        console.error('Error fetching meetings with JOIN:', error);
         throw error;
       }
 
@@ -52,23 +73,9 @@ export const useMeetings = () => {
         return [];
       }
 
-      // Now let's get additional data for each meeting
+      // Now get additional data (topics and action items) for each meeting
       const enrichedMeetings = await Promise.all(
         meetings.map(async (meeting) => {
-          // Get manager details
-          const { data: manager } = await supabase
-            .from('users')
-            .select('full_name, email, role')
-            .eq('id', meeting.manager_id)
-            .single();
-
-          // Get employee details  
-          const { data: employee } = await supabase
-            .from('employees')
-            .select('first_name, last_name, email, position, department')
-            .eq('id', meeting.employee_id)
-            .single();
-
           // Get meeting topics count
           const { data: topics } = await supabase
             .from('meeting_topics')
@@ -86,12 +93,12 @@ export const useMeetings = () => {
             date: meeting.date,
             summary: meeting.summary,
             mood_score: meeting.mood_score,
-            manager_name: manager?.full_name || 'Unknown Manager',
-            manager_email: manager?.email || '',
-            employee_name: employee ? `${employee.first_name} ${employee.last_name || ''}`.trim() : 'Unknown Employee',
-            employee_email: employee?.email || '',
-            position: employee?.position || '',
-            department: employee?.department || '',
+            manager_name: meeting.manager?.full_name || 'Unknown Manager',
+            manager_email: meeting.manager?.email || '',
+            employee_name: meeting.employee ? `${meeting.employee.first_name} ${meeting.employee.last_name || ''}`.trim() : 'Unknown Employee',
+            employee_email: meeting.employee?.email || '',
+            position: meeting.employee?.position || '',
+            department: meeting.employee?.department || '',
             topic_count: topics?.length || 0,
             action_item_count: actionItems?.length || 0,
             completed_action_items: actionItems?.filter(item => item.status === 'completed').length || 0,
