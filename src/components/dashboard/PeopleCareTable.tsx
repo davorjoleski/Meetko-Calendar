@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -63,7 +64,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     );
   }
 
-  // Filter employees based on People Success Manager role
+  // Filter employees based on People Success Manager role using dedicated_people_developer field
   const getPeopleUnderCare = () => {
     if (!employees || !user) return [];
     
@@ -71,10 +72,10 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     console.log('Filtering employees for PSM email:', currentPSMEmail);
     
     if (userRole === 'people_success_manager') {
-      // People Success Manager sees employees who report to them via manager_email
+      // People Success Manager sees employees who have them assigned as dedicated_people_developer
       const filteredEmployees = employees.filter(employee => {
-        const isUnderCare = employee.manager_email === currentPSMEmail;
-        console.log(`Employee ${employee.email} - manager_email: ${employee.manager_email}, matches PSM: ${isUnderCare}`);
+        const isUnderCare = employee.dedicated_people_developer === currentPSMEmail;
+        console.log(`Employee ${employee.email} - dedicated_people_developer: ${employee.dedicated_people_developer}, matches PSM: ${isUnderCare}`);
         return isUnderCare;
       });
       console.log('People Success Manager - filtered employees:', filteredEmployees);
