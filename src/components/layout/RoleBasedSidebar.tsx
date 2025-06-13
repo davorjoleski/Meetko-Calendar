@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
@@ -8,6 +9,7 @@ import {
   Users,
   Heart
 } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 
 interface RoleBasedSidebarProps {
   userRole: string;
@@ -15,6 +17,7 @@ interface RoleBasedSidebarProps {
 
 const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
   const location = useLocation();
+  const { user } = useAuth();
   
   const getNavigationItems = () => {
     const baseItems = [
@@ -58,6 +61,21 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
 
   const navigationItems = getNavigationItems();
 
+  // Get user initials for avatar
+  const getUserInitials = () => {
+    if (!user?.full_name) return 'U';
+    const names = user.full_name.split(' ');
+    if (names.length >= 2) {
+      return `${names[0].charAt(0)}${names[1].charAt(0)}`.toUpperCase();
+    }
+    return user.full_name.charAt(0).toUpperCase();
+  };
+
+  // Format role for display
+  const formatRole = (role: string) => {
+    return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
+
   return (
     <div className="w-64 bg-white border-r border-gray-200 h-screen flex flex-col">
       {/* Logo */}
@@ -94,12 +112,16 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
       {/* User Profile */}
       <div className="p-4 border-t border-gray-200">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-            <User className="w-4 h-4 text-gray-600" />
+          <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+            <span className="text-white text-sm font-medium">{getUserInitials()}</span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">John Doe</p>
-            <p className="text-xs text-gray-500 truncate capitalize">{userRole.replace('_', ' ')}</p>
+            <p className="text-sm font-medium text-gray-900 truncate">
+              {user?.full_name || 'Unknown User'}
+            </p>
+            <p className="text-xs text-gray-500 truncate">
+              {formatRole(userRole)}
+            </p>
           </div>
         </div>
       </div>
