@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -131,9 +130,6 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
         <TableHeader>
           <TableRow>
             <TableHead>Employee</TableHead>
-            <TableHead>Position</TableHead>
-            <TableHead>Department</TableHead>
-            <TableHead>Contact</TableHead>
             <TableHead>Last 1:1</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
@@ -156,25 +152,8 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
                       <div className="font-medium text-gray-900">
                         {employee.first_name} {employee.last_name || ''}
                       </div>
-                      <div className="text-sm text-gray-500">
-                        {employee.city && employee.country ? `${employee.city}, ${employee.country}` : 'Location not specified'}
-                      </div>
                     </div>
                   </div>
-                </TableCell>
-                <TableCell>
-                  <div className="font-medium text-gray-900">{employee.position || 'N/A'}</div>
-                </TableCell>
-                <TableCell>
-                  <div className="text-gray-900">{employee.department || 'N/A'}</div>
-                </TableCell>
-                <TableCell>
-                  {employee.email && (
-                    <div className="flex items-center space-x-2 text-sm text-gray-600">
-                      <Mail className="w-3 h-3" />
-                      <span>{employee.email}</span>
-                    </div>
-                  )}
                 </TableCell>
                 <TableCell>
                   <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
