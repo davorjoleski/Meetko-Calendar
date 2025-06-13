@@ -5,6 +5,7 @@ import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import RoleBasedHeader from '../components/dashboard/RoleBasedHeader';
 import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
 import MoodChart from '../components/dashboard/MoodChart';
+import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
 import RoleSwitcher from '../components/RoleSwitcher';
@@ -39,6 +40,9 @@ const Dashboard = () => {
   // Check if user role should see team mood chart
   const shouldShowMoodChart = userRole === 'general_manager' || userRole === 'employee_direct_manager';
   
+  // Check if user role should see people mood chart (People Success Manager)
+  const shouldShowPeopleMoodChart = userRole === 'people_success_manager';
+  
   // Check if user role should see meeting compliance (only General Manager)
   const shouldShowMeetingCompliance = userRole === 'general_manager';
 
@@ -54,9 +58,10 @@ const Dashboard = () => {
           <RoleBasedMetrics userRole={userRole} />
 
           {/* Charts and Data Grid - Show different combinations based on role */}
-          {(shouldShowMoodChart || shouldShowMeetingCompliance) && (
-            <div className={`grid gap-8 mb-8 ${shouldShowMoodChart && shouldShowMeetingCompliance ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+          {(shouldShowMoodChart || shouldShowPeopleMoodChart || shouldShowMeetingCompliance) && (
+            <div className={`grid gap-8 mb-8 ${(shouldShowMoodChart && shouldShowMeetingCompliance) || (shouldShowPeopleMoodChart && shouldShowMeetingCompliance) ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
               {shouldShowMoodChart && <MoodChart />}
+              {shouldShowPeopleMoodChart && <PeopleMoodChart />}
               {shouldShowMeetingCompliance && <MeetingCompliance />}
             </div>
           )}
