@@ -36,6 +36,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useEmployees } from '@/hooks/useEmployees';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -49,6 +50,9 @@ const formSchema = z.object({
   topics: z.string().optional(),
   follow_up: z.string().optional(),
   mood_score: z.number().min(1).max(5),
+  status: z.enum(['healthy', 'action_needed', 'critical']),
+  status_reason: z.string().optional(),
+  action_items: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -66,6 +70,12 @@ const moodData = {
   5: { emoji: '😄', description: 'Very happy', color: 'text-green-500' },
 };
 
+const statusOptions = [
+  { value: 'healthy', label: 'Healthy', color: 'text-green-600' },
+  { value: 'action_needed', label: 'Action Needed', color: 'text-yellow-600' },
+  { value: 'critical', label: 'Critical', color: 'text-red-600' },
+];
+
 const Register11Modal: React.FC<Register11ModalProps> = ({
   open,
   onOpenChange,
@@ -78,10 +88,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     resolver: zodResolver(formSchema),
     defaultValues: {
       mood_score: 3,
+      status: 'healthy',
     },
   });
 
   const moodScore = form.watch('mood_score');
+  const selectedStatus = form.watch('status');
   const currentMood = moodData[moodScore as keyof typeof moodData];
 
   const onSubmit = async (data: FormData) => {
@@ -137,6 +149,22 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
         if (actionError) {
           console.error('Error creating action items:', actionError);
+        }
+      }
+
+      // Create status-specific action items if needed
+      if (selectedStatus === 'action_needed' && data.action_items) {
+        const { error: statusActionError } = await supabase
+          .from('action_items')
+          .insert({
+            meeting_id: meetingData.id,
+            description: data.action_items,
+            assignee_id: data.employee_id,
+            status: 'pending',
+          });
+
+        if (statusActionError) {
+          console.error('Error creating status action items:', statusActionError);
         }
       }
 
@@ -242,6 +270,76 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>Status *</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex flex-col space-y-2"
+                    >
+                      {statusOptions.map((option) => (
+                        <div key={option.value} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option.value} id={option.value} />
+                          <label
+                            htmlFor={option.value}
+                            className={cn('text-sm font-medium cursor-pointer', option.color)}
+                          >
+                            {option.label}
+                          </label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {selectedStatus !== 'healthy' && (
+              <FormField
+                control={form.control}
+                name="status_reason"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reason for Status</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Explain why the status is not healthy..."
+                        className="min-h-[80px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {selectedStatus === 'action_needed' && (
+              <FormField
+                control={form.control}
+                name="action_items"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Action Items</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Define specific action items needed..."
+                        className="min-h-[80px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}
