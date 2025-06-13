@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
-import Sidebar from '../components/layout/Sidebar';
+import { useAuth } from '../hooks/useAuth';
+import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import EmployeeTable from '../components/employees/EmployeeTable';
 import EmployeeFilters from '../components/employees/EmployeeFilters';
 import { Button } from '../components/ui/button';
@@ -8,13 +9,18 @@ import { Input } from '../components/ui/input';
 import { Search, Plus, Download } from 'lucide-react';
 
 const Employees = () => {
+  const { userRole } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
 
+  if (!userRole) {
+    return <div>Loading...</div>;
+  }
+
   return (
     <div className="flex h-screen bg-gray-50">
-      <Sidebar />
+      <RoleBasedSidebar userRole={userRole} />
       
       <div className="flex-1 overflow-auto">
         <div className="p-8">

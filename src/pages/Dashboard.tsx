@@ -1,57 +1,51 @@
 
 import React from 'react';
-import Sidebar from '../components/layout/Sidebar';
-import MetricCard from '../components/dashboard/MetricCard';
+import { useAuth } from '../hooks/useAuth';
+import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
+import RoleBasedHeader from '../components/dashboard/RoleBasedHeader';
+import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
 import MoodChart from '../components/dashboard/MoodChart';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
 
 const Dashboard = () => {
+  const { user, userRole, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex h-screen bg-gray-50 items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || !userRole) {
+    return (
+      <div className="flex h-screen bg-gray-50 items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Please Sign In</h1>
+          <p className="text-gray-600">You need to be authenticated to access the dashboard.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const userName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
+
   return (
     <div className="flex h-screen bg-gray-50">
-      <Sidebar />
+      <RoleBasedSidebar userRole={userRole} />
       
       <div className="flex-1 overflow-auto">
         <div className="p-8">
-          {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Welcome to HR Meeting Tracker</h1>
-            <p className="text-gray-600">Monitor team well-being and meeting effectiveness</p>
-          </div>
+          <RoleBasedHeader userRole={userRole} userName={userName} />
+          
+          <RoleBasedMetrics userRole={userRole} />
 
-          {/* Metrics Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <MetricCard
-              title="Total Employees"
-              value="124"
-              subtitle="Active team members"
-              trend="up"
-              trendValue="+12%"
-            />
-            <MetricCard
-              title="Meetings This Month"
-              value="87"
-              subtitle="1:1 sessions completed"
-              trend="up"
-              trendValue="+8%"
-            />
-            <MetricCard
-              title="Average Mood"
-              value="4.2"
-              subtitle="Out of 5.0"
-              trend="up"
-              trendValue="+0.3"
-            />
-            <MetricCard
-              title="Action Items"
-              value="23"
-              subtitle="Pending completion"
-              trend="down"
-              trendValue="-5"
-            />
-          </div>
-
-          {/* Charts and Data Grid */}
+          {/* Charts and Data Grid - Show different combinations based on role */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
             <MoodChart />
             <MeetingCompliance />
