@@ -1,4 +1,3 @@
-
 import React from 'react';
 import MetricCard from './MetricCard';
 import { useEmployees } from '../../hooks/useEmployees';
@@ -26,7 +25,16 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
     return employees.filter(employee => employee.manager_email === currentManagerEmail).length;
   };
 
+  // Calculate people under care for current people developer
+  const getPeopleUnderCareCount = () => {
+    if (!employees || !user) return 0;
+    
+    const currentDeveloperEmail = user.email;
+    return employees.filter(employee => employee.dedicated_people_developer === currentDeveloperEmail).length;
+  };
+
   const teamMembersCount = getTeamMembersCount();
+  const peopleUnderCareCount = getPeopleUnderCareCount();
 
   if (isLoading) {
     return (
@@ -86,7 +94,7 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <MetricCard
             title="People Under Care"
-            value={employeeCount}
+            value={peopleUnderCareCount}
             subtitle="Your assigned people"
             trend="up"
             trendValue="+2"
