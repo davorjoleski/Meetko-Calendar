@@ -8,6 +8,7 @@ import MoodChart from '../components/dashboard/MoodChart';
 import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
+import MyTeamTable from '../components/dashboard/MyTeamTable';
 import RoleSwitcher from '../components/RoleSwitcher';
 
 const Dashboard = () => {
@@ -46,6 +47,9 @@ const Dashboard = () => {
   // Check if user role should see meeting compliance (only General Manager)
   const shouldShowMeetingCompliance = userRole === 'general_manager';
 
+  // Check if user role should see team table
+  const shouldShowTeamTable = userRole === 'general_manager' || userRole === 'employee_direct_manager';
+
   return (
     <div className="flex h-screen bg-gray-50">
       <RoleSwitcher />
@@ -63,6 +67,13 @@ const Dashboard = () => {
               {shouldShowMoodChart && <MoodChart />}
               {shouldShowPeopleMoodChart && <PeopleMoodChart />}
               {shouldShowMeetingCompliance && <MeetingCompliance />}
+            </div>
+          )}
+
+          {/* Team Table - Show for General Manager and Direct Manager */}
+          {shouldShowTeamTable && (
+            <div className="mb-8">
+              <MyTeamTable userRole={userRole} />
             </div>
           )}
 
