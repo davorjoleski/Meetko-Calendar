@@ -5,9 +5,8 @@ import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import MeetingTable from '../components/meetings/MeetingTable';
 import MeetingFilters from '../components/meetings/MeetingFilters';
 import RoleSwitcher from '../components/RoleSwitcher';
-import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Search, Download } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 const Meetings = () => {
   const { userRole } = useAuth();
@@ -31,12 +30,6 @@ const Meetings = () => {
             <div>
               <h1 className="text-2xl font-bold text-gray-900 mb-2">Meetings</h1>
               <p className="text-gray-600">Track and manage one-on-one meetings</p>
-            </div>
-            <div className="flex space-x-3">
-              <Button variant="outline" className="flex items-center space-x-2">
-                <Download className="w-4 h-4" />
-                <span>Export</span>
-              </Button>
             </div>
           </div>
 
