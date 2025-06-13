@@ -411,7 +411,11 @@ export type Database = {
     Enums: {
       action_item_status: "pending" | "completed" | "overdue"
       relationship_type: "direct_manager" | "people_developer"
-      user_role: "people_developer" | "manager" | "general_manager"
+      user_role:
+        | "people_developer"
+        | "people_manager"
+        | "general_manager"
+        | "employee"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -529,7 +533,12 @@ export const Constants = {
     Enums: {
       action_item_status: ["pending", "completed", "overdue"],
       relationship_type: ["direct_manager", "people_developer"],
-      user_role: ["people_developer", "manager", "general_manager"],
+      user_role: [
+        "people_developer",
+        "people_manager",
+        "general_manager",
+        "employee",
+      ],
     },
   },
 } as const
