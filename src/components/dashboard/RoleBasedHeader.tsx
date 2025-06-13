@@ -42,10 +42,7 @@ const RoleBasedHeader: React.FC<RoleBasedHeaderProps> = ({ userRole, userName })
         return {
           title: `Hi, ${userName}`,
           subtitle: 'View your upcoming meetings and track your action items',
-          actions: [
-            { icon: Calendar, label: 'View My Schedule', variant: 'outline' as const },
-            { icon: Settings, label: 'Update Preferences', variant: 'default' as const }
-          ]
+          actions: []
         };
       default:
         return {
