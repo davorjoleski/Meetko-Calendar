@@ -12,6 +12,7 @@ import {
 } from '../ui/table';
 import { Mail } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
+import { useAuth } from '../../hooks/useAuth';
 
 interface MyTeamTableProps {
   userRole: string;
@@ -19,9 +20,11 @@ interface MyTeamTableProps {
 
 const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
   const { data: employees, isLoading, error } = useEmployees();
+  const { user } = useAuth();
 
   console.log('MyTeamTable - employees data:', employees);
   console.log('MyTeamTable - userRole:', userRole);
+  console.log('MyTeamTable - current user:', user);
 
   // Mock data for last 1:1 meetings
   const generateMockLast1on1Date = (employeeId: string) => {
@@ -62,16 +65,18 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
     );
   }
 
-  // Filter employees based on role
+  // Filter employees based on role and current manager
   const getTeamMembers = () => {
-    if (!employees) return [];
+    if (!employees || !user) return [];
+    
+    const currentManagerEmail = user.email;
     
     if (userRole === 'general_manager') {
       // General Manager sees all employees
       return employees;
     } else if (userRole === 'employee_direct_manager') {
-      // Direct Manager sees a subset (mock implementation - first 8 employees)
-      return employees.slice(0, 8);
+      // Direct Manager sees only employees who report to them
+      return employees.filter(employee => employee.manager_email === currentManagerEmail);
     }
     
     return [];
@@ -112,21 +117,12 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
     }
   };
 
-  const getTitle = () => {
-    if (userRole === 'general_manager') {
-      return `All Employees (${teamMembers.length})`;
-    } else if (userRole === 'employee_direct_manager') {
-      return `My Team (${teamMembers.length})`;
-    }
-    return 'My Team';
-  };
-
   return (
     <div className="bg-white rounded-lg border border-gray-200">
       <div className="p-6 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">
-            {getTitle()}
+            My Team ({teamMembers.length})
           </h3>
         </div>
       </div>
