@@ -36,6 +36,9 @@ const Dashboard = () => {
 
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
+  // Check if user role should see team mood chart
+  const shouldShowMoodChart = userRole === 'general_manager' || userRole === 'employee_direct_manager';
+
   return (
     <div className="flex h-screen bg-gray-50">
       <RoleSwitcher />
@@ -48,8 +51,8 @@ const Dashboard = () => {
           <RoleBasedMetrics userRole={userRole} />
 
           {/* Charts and Data Grid - Show different combinations based on role */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-            <MoodChart />
+          <div className={`grid gap-8 mb-8 ${shouldShowMoodChart ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+            {shouldShowMoodChart && <MoodChart />}
             <MeetingCompliance />
           </div>
 
