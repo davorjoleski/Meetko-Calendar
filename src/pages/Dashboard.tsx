@@ -15,6 +15,10 @@ import UserSwitcher from '../components/UserSwitcher';
 const Dashboard = () => {
   const { user, userRole, loading } = useAuth();
 
+  console.log('Dashboard - Current user:', user);
+  console.log('Dashboard - Current userRole:', userRole);
+  console.log('Dashboard - User role type:', typeof userRole);
+
   if (loading) {
     return (
       <div className="flex h-screen bg-gray-50 items-center justify-center">
@@ -52,8 +56,8 @@ const Dashboard = () => {
   // Check if user role should see team table
   const shouldShowTeamTable = userRole === 'general_manager' || userRole === 'employee_direct_manager';
 
-  // Check if user role should see people care table
-  const shouldShowPeopleCareTable = userRole === 'people_success_manager';
+  // TEMPORARILY show PeopleCareTable for all users to debug the issue
+  const shouldShowPeopleCareTable = true; // Changed from: userRole === 'people_success_manager';
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -82,9 +86,15 @@ const Dashboard = () => {
             </div>
           )}
 
-          {/* People Care Table - Show for People Success Manager */}
+          {/* People Care Table - TEMPORARILY showing for all users */}
           {shouldShowPeopleCareTable && (
             <div className="mb-8">
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                <p className="text-yellow-800 text-sm">
+                  <strong>DEBUG MODE:</strong> Showing PeopleCareTable for all users. 
+                  Current role: "{userRole}" | Expected role: "people_success_manager"
+                </p>
+              </div>
               <PeopleCareTable userRole={userRole} />
             </div>
           )}
