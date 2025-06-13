@@ -1,19 +1,37 @@
 
 import React from 'react';
 import MetricCard from './MetricCard';
+import { useEmployees } from '../../hooks/useEmployees';
 
 interface RoleBasedMetricsProps {
   userRole: string;
 }
 
 const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
+  const { data: employees, isLoading } = useEmployees();
+  const employeeCount = employees?.length || 0;
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="bg-white rounded-lg border border-gray-200 p-6 animate-pulse">
+            <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+            <div className="h-8 bg-gray-200 rounded w-1/2 mb-1"></div>
+            <div className="h-3 bg-gray-200 rounded w-2/3"></div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   switch (userRole) {
     case 'general_manager':
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <MetricCard
             title="Total Employees"
-            value="124"
+            value={employeeCount}
             subtitle="Across all departments"
             trend="up"
             trendValue="+12%"
@@ -47,7 +65,7 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <MetricCard
             title="Total Employees"
-            value="124"
+            value={employeeCount}
             subtitle="Under your oversight"
             trend="up"
             trendValue="+12%"
