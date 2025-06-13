@@ -12,6 +12,7 @@ import {
   TableRow,
 } from '../ui/table';
 import { MoreHorizontal, Calendar, Clock, User } from 'lucide-react';
+import { useMeetings } from '../../hooks/useMeetings';
 
 interface MeetingTableProps {
   searchTerm: string;
@@ -19,140 +20,46 @@ interface MeetingTableProps {
   selectedStatus: string;
 }
 
-const meetingData = [
-  {
-    id: '1',
-    date: '2024-06-12',
-    time: '10:00 AM',
-    employee: {
-      name: 'Sarah Johnson',
-      email: 'sarah.johnson@company.com',
-      avatar: null,
-      position: 'Senior Developer',
-      department: 'Engineering'
-    },
-    manager: {
-      name: 'John Doe',
-      email: 'john.doe@company.com'
-    },
-    status: 'completed',
-    duration: '45 min',
-    actionItems: 3,
-    moodScore: 8,
-    summary: 'Discussed project progress and upcoming deadlines'
-  },
-  {
-    id: '2',
-    date: '2024-06-13',
-    time: '2:00 PM',
-    employee: {
-      name: 'Mike Chen',
-      email: 'mike.chen@company.com',
-      avatar: null,
-      position: 'Product Manager',
-      department: 'Product'
-    },
-    manager: {
-      name: 'John Doe',
-      email: 'john.doe@company.com'
-    },
-    status: 'scheduled',
-    duration: '30 min',
-    actionItems: 0,
-    moodScore: null,
-    summary: null
-  },
-  {
-    id: '3',
-    date: '2024-06-10',
-    time: '3:30 PM',
-    employee: {
-      name: 'Emily Davis',
-      email: 'emily.davis@company.com',
-      avatar: null,
-      position: 'UX Designer',
-      department: 'Design'
-    },
-    manager: {
-      name: 'John Doe',
-      email: 'john.doe@company.com'
-    },
-    status: 'completed',
-    duration: '60 min',
-    actionItems: 5,
-    moodScore: 9,
-    summary: 'Career development discussion and feedback session'
-  },
-  {
-    id: '4',
-    date: '2024-06-08',
-    time: '11:00 AM',
-    employee: {
-      name: 'John Smith',
-      email: 'john.smith@company.com',
-      avatar: null,
-      position: 'Sales Manager',
-      department: 'Sales'
-    },
-    manager: {
-      name: 'John Doe',
-      email: 'john.doe@company.com'
-    },
-    status: 'overdue',
-    duration: '30 min',
-    actionItems: 2,
-    moodScore: null,
-    summary: null
-  },
-  {
-    id: '5',
-    date: '2024-06-15',
-    time: '9:00 AM',
-    employee: {
-      name: 'Lisa Brown',
-      email: 'lisa.brown@company.com',
-      avatar: null,
-      position: 'HR Specialist',
-      department: 'HR'
-    },
-    manager: {
-      name: 'John Doe',
-      email: 'john.doe@company.com'
-    },
-    status: 'scheduled',
-    duration: '45 min',
-    actionItems: 0,
-    moodScore: null,
-    summary: null
-  },
-];
-
 const MeetingTable: React.FC<MeetingTableProps> = ({
   searchTerm,
   selectedEmployee,
   selectedStatus,
 }) => {
-  const filteredMeetings = meetingData.filter((meeting) => {
-    const matchesSearch = meeting.employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         meeting.employee.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  const { data: meetings = [], isLoading, error } = useMeetings();
+
+  const filteredMeetings = meetings.filter((meeting) => {
+    const matchesSearch = meeting.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         meeting.employee_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (meeting.summary || '').toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesEmployee = selectedEmployee === 'all' || meeting.employee.email === selectedEmployee;
-    const matchesStatus = selectedStatus === 'all' || meeting.status === selectedStatus;
+    const matchesEmployee = selectedEmployee === 'all' || meeting.employee_email === selectedEmployee;
+    
+    // Determine status based on meeting data
+    const now = new Date();
+    const meetingDate = new Date(meeting.date || '');
+    let status = 'scheduled';
+    
+    if (meetingDate < now && meeting.summary) {
+      status = 'completed';
+    } else if (meetingDate < now && !meeting.summary) {
+      status = 'overdue';
+    }
+    
+    const matchesStatus = selectedStatus === 'all' || status === selectedStatus;
     
     return matchesSearch && matchesEmployee && matchesStatus;
   });
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return <Badge variant="default" className="bg-green-100 text-green-800">Completed</Badge>;
-      case 'scheduled':
-        return <Badge variant="default" className="bg-blue-100 text-blue-800">Scheduled</Badge>;
-      case 'overdue':
-        return <Badge variant="secondary" className="bg-red-100 text-red-800">Overdue</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
+  const getStatusBadge = (meeting: any) => {
+    const now = new Date();
+    const meetingDate = new Date(meeting.date || '');
+    
+    if (meetingDate < now && meeting.summary) {
+      return <Badge variant="default" className="bg-green-100 text-green-800">Completed</Badge>;
+    } else if (meetingDate < now && !meeting.summary) {
+      return <Badge variant="secondary" className="bg-red-100 text-red-800">Overdue</Badge>;
+    } else {
+      return <Badge variant="default" className="bg-blue-100 text-blue-800">Scheduled</Badge>;
     }
   };
 
@@ -164,6 +71,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
   };
 
   const getInitials = (name: string) => {
+    if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   };
 
@@ -175,6 +83,36 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
       year: 'numeric'
     });
   };
+
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleTimeString('en-US', { 
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 p-8">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading meetings...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 p-8">
+        <div className="text-center">
+          <p className="text-red-600">Error loading meetings. Please try again.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-lg border border-gray-200">
@@ -205,14 +143,13 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
               <TableCell>
                 <div className="flex items-center space-x-3">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={meeting.employee.avatar || undefined} />
                     <AvatarFallback className="bg-blue-500 text-white text-sm">
-                      {getInitials(meeting.employee.name)}
+                      {getInitials(meeting.employee_name || '')}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <div className="font-medium text-gray-900">{meeting.employee.name}</div>
-                    <div className="text-sm text-gray-500">{meeting.employee.position}</div>
+                    <div className="font-medium text-gray-900">{meeting.employee_name}</div>
+                    <div className="text-sm text-gray-500">{meeting.position}</div>
                   </div>
                 </div>
               </TableCell>
@@ -220,28 +157,28 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center space-x-2 text-sm">
                     <Calendar className="w-3 h-3 text-gray-400" />
-                    <span className="text-gray-900">{formatDate(meeting.date)}</span>
+                    <span className="text-gray-900">{formatDate(meeting.date || '')}</span>
                   </div>
                   <div className="flex items-center space-x-2 text-sm">
                     <Clock className="w-3 h-3 text-gray-400" />
-                    <span className="text-gray-600">{meeting.time}</span>
+                    <span className="text-gray-600">{formatTime(meeting.date || '')}</span>
                   </div>
                 </div>
               </TableCell>
               <TableCell>
-                <div className="text-gray-900">{meeting.duration}</div>
+                <div className="text-gray-900">60 min</div>
               </TableCell>
               <TableCell>
-                {getStatusBadge(meeting.status)}
+                {getStatusBadge(meeting)}
               </TableCell>
               <TableCell>
-                <div className="text-gray-900">{meeting.actionItems}</div>
+                <div className="text-gray-900">{meeting.action_item_count || 0}</div>
               </TableCell>
               <TableCell>
                 <div className="flex items-center space-x-2">
-                  <span className="text-lg">{getMoodEmoji(meeting.moodScore)}</span>
-                  {meeting.moodScore && (
-                    <span className="text-sm text-gray-600">{meeting.moodScore}/10</span>
+                  <span className="text-lg">{getMoodEmoji(meeting.mood_score)}</span>
+                  {meeting.mood_score && (
+                    <span className="text-sm text-gray-600">{meeting.mood_score}/10</span>
                   )}
                 </div>
               </TableCell>

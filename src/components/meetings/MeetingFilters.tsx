@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
+import { useEmployees } from '../../hooks/useEmployees';
 
 interface MeetingFiltersProps {
   selectedEmployee: string;
@@ -14,15 +15,6 @@ interface MeetingFiltersProps {
   onEmployeeChange: (value: string) => void;
   onStatusChange: (value: string) => void;
 }
-
-const employees = [
-  { value: 'all', label: 'All Employees' },
-  { value: 'sarah.johnson@company.com', label: 'Sarah Johnson' },
-  { value: 'mike.chen@company.com', label: 'Mike Chen' },
-  { value: 'emily.davis@company.com', label: 'Emily Davis' },
-  { value: 'john.smith@company.com', label: 'John Smith' },
-  { value: 'lisa.brown@company.com', label: 'Lisa Brown' },
-];
 
 const statuses = [
   { value: 'all', label: 'All Status' },
@@ -37,6 +29,16 @@ const MeetingFilters: React.FC<MeetingFiltersProps> = ({
   onEmployeeChange,
   onStatusChange,
 }) => {
+  const { data: employees = [], isLoading } = useEmployees();
+
+  const employeeOptions = [
+    { value: 'all', label: 'All Employees' },
+    ...employees.map((employee) => ({
+      value: employee.email || '',
+      label: `${employee.first_name} ${employee.last_name || ''}`.trim(),
+    })),
+  ];
+
   return (
     <div className="flex space-x-4">
       <Select value={selectedEmployee} onValueChange={onEmployeeChange}>
@@ -44,7 +46,7 @@ const MeetingFilters: React.FC<MeetingFiltersProps> = ({
           <SelectValue placeholder="Select employee" />
         </SelectTrigger>
         <SelectContent>
-          {employees.map((employee) => (
+          {employeeOptions.map((employee) => (
             <SelectItem key={employee.value} value={employee.value}>
               {employee.label}
             </SelectItem>
