@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -70,19 +71,28 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
     if (!employees || !user) return [];
     
     const currentManagerEmail = user.email;
+    console.log('Filtering employees for manager email:', currentManagerEmail);
     
     if (userRole === 'general_manager') {
       // General Manager sees all employees
+      console.log('General manager - showing all employees');
       return employees;
     } else if (userRole === 'employee_direct_manager') {
       // Direct Manager sees only employees who report to them
-      return employees.filter(employee => employee.manager_email === currentManagerEmail);
+      const filteredEmployees = employees.filter(employee => {
+        const isDirectReport = employee.manager_email === currentManagerEmail;
+        console.log(`Employee ${employee.email} - manager_email: ${employee.manager_email}, matches current user: ${isDirectReport}`);
+        return isDirectReport;
+      });
+      console.log('Direct manager - filtered employees:', filteredEmployees);
+      return filteredEmployees;
     }
     
     return [];
   };
 
   const teamMembers = getTeamMembers();
+  console.log('Final team members to display:', teamMembers);
 
   const getInitials = (firstName: string, lastName?: string) => {
     const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');
