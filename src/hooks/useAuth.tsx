@@ -1,5 +1,7 @@
 
 import { useState, useEffect, createContext, useContext } from 'react';
+import { supabase } from '../integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
 
 interface AuthContextType {
   user: any;
@@ -27,44 +29,58 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [userRole, setUserRole] = useState<string | null>('general_manager');
-  const [loading, setLoading] = useState(false);
 
-  // Mock user data based on role
-  const getMockUser = (role: string) => {
-    const users = {
-      general_manager: {
-        id: '1',
-        email: 'gm@company.com',
-        user_metadata: { full_name: 'General Manager' }
-      },
-      people_success_manager: {
-        id: '2',
-        email: 'psm@company.com',
-        user_metadata: { full_name: 'People Success Manager' }
-      },
-      employee_direct_manager: {
-        id: '3',
-        email: 'manager@company.com',
-        user_metadata: { full_name: 'Direct Manager' }
-      },
-      employee: {
-        id: '4',
-        email: 'employee@company.com',
-        user_metadata: { full_name: 'Employee' }
+  // Fetch users from Supabase
+  const { data: users, isLoading } = useQuery({
+    queryKey: ['users'],
+    queryFn: async () => {
+      console.log('Fetching users from Supabase...');
+      const { data, error } = await supabase
+        .from('users')
+        .select('*');
+      
+      if (error) {
+        console.error('Error fetching users:', error);
+        throw error;
       }
+      
+      console.log('Users fetched successfully:', data);
+      return data;
+    },
+  });
+
+  // Get current user based on selected role
+  const getCurrentUser = (role: string) => {
+    if (!users || users.length === 0) return null;
+
+    const roleToEmailMap = {
+      general_manager: 'borche.ilioski@intertec.io',
+      people_success_manager: 'nikolina.spirovska@intertec.io',
+      employee_direct_manager: 'darko.cvetkovski@intertec.io',
+      employee: 'bojana.milanova@intertec.io'
     };
-    return users[role as keyof typeof users];
+
+    const targetEmail = roleToEmailMap[role as keyof typeof roleToEmailMap];
+    const foundUser = users.find(user => user.email === targetEmail);
+    
+    console.log('Looking for user with email:', targetEmail);
+    console.log('Found user:', foundUser);
+    
+    return foundUser || users[0]; // Fallback to first user if not found
   };
 
-  const user = userRole ? getMockUser(userRole) : null;
+  const user = userRole ? getCurrentUser(userRole) : null;
   const session = user ? { user } : null;
 
   const switchRole = (role: string) => {
+    console.log('Switching to role:', role);
     setUserRole(role);
   };
 
+  console.log('Current auth state:', { user, userRole, loading: isLoading });
+
   return (
-    <AuthContext.Provider value={{ user, session, userRole, loading, switchRole }}>
+    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchRole }}>
       {children}
     </AuthContext.Provider>
   );
