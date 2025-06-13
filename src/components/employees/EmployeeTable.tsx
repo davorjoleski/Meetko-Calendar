@@ -29,6 +29,20 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
   console.log('EmployeeTable - isLoading:', isLoading);
   console.log('EmployeeTable - error:', error);
 
+  // Mock data for last 1:1 meetings
+  const generateMockLast1on1Date = (employeeId: string) => {
+    // Generate a pseudo-random date within the last 6 months based on employee ID
+    const hash = employeeId.split('').reduce((a, b) => {
+      a = ((a << 5) - a) + b.charCodeAt(0);
+      return a & a;
+    }, 0);
+    
+    const daysAgo = Math.abs(hash % 180) + 1; // 1-180 days ago
+    const date = new Date();
+    date.setDate(date.getDate() - daysAgo);
+    return date.toISOString().split('T')[0];
+  };
+
   if (isLoading) {
     return (
       <div className="bg-white rounded-lg border border-gray-200">
@@ -99,6 +113,29 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     }
   };
 
+  const calculateTimeSinceLast1on1 = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    
+    const last1on1Date = new Date(dateString);
+    const currentDate = new Date();
+    
+    const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays < 30) {
+      return `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
+    } else {
+      const months = Math.floor(diffDays / 30);
+      const remainingDays = diffDays % 30;
+      
+      if (remainingDays === 0) {
+        return `${months} ${months === 1 ? 'month' : 'months'} ago`;
+      } else {
+        return `${months} ${months === 1 ? 'month' : 'months'}, ${remainingDays} ${remainingDays === 1 ? 'day' : 'days'} ago`;
+      }
+    }
+  };
+
   return (
     <div className="bg-white rounded-lg border border-gray-200">
       <div className="p-6 border-b border-gray-200">
@@ -118,57 +155,65 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
             <TableHead>Contact</TableHead>
             <TableHead>Hire Date</TableHead>
             <TableHead>Tenure</TableHead>
+            <TableHead>Last 1:1</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filteredEmployees.map((employee) => (
-            <TableRow key={employee.id}>
-              <TableCell>
-                <div className="flex items-center space-x-3">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={undefined} />
-                    <AvatarFallback className="bg-blue-500 text-white text-sm">
-                      {getInitials(employee.first_name, employee.last_name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div className="font-medium text-gray-900">
-                      {employee.first_name} {employee.last_name || ''}
-                    </div>
-                    <div className="text-sm text-gray-500">
-                      {employee.city && employee.country ? `${employee.city}, ${employee.country}` : 'Location not specified'}
+          {filteredEmployees.map((employee) => {
+            const mockLast1on1Date = generateMockLast1on1Date(employee.id);
+            
+            return (
+              <TableRow key={employee.id}>
+                <TableCell>
+                  <div className="flex items-center space-x-3">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={undefined} />
+                      <AvatarFallback className="bg-blue-500 text-white text-sm">
+                        {getInitials(employee.first_name, employee.last_name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <div className="font-medium text-gray-900">
+                        {employee.first_name} {employee.last_name || ''}
+                      </div>
+                      <div className="text-sm text-gray-500">
+                        {employee.city && employee.country ? `${employee.city}, ${employee.country}` : 'Location not specified'}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="font-medium text-gray-900">{employee.position || 'N/A'}</div>
-              </TableCell>
-              <TableCell>
-                <div className="text-gray-900">{employee.department || 'N/A'}</div>
-              </TableCell>
-              <TableCell>
-                {employee.email && (
-                  <div className="flex items-center space-x-2 text-sm text-gray-600">
-                    <Mail className="w-3 h-3" />
-                    <span>{employee.email}</span>
-                  </div>
-                )}
-              </TableCell>
-              <TableCell>
-                <div className="text-gray-900">{formatDate(employee.hire_date)}</div>
-              </TableCell>
-              <TableCell>
-                <div className="text-gray-900">{calculateTenure(employee.hire_date)}</div>
-              </TableCell>
-              <TableCell className="text-right">
-                <Button variant="default" size="sm">
-                  Record 1:1
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
+                </TableCell>
+                <TableCell>
+                  <div className="font-medium text-gray-900">{employee.position || 'N/A'}</div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-gray-900">{employee.department || 'N/A'}</div>
+                </TableCell>
+                <TableCell>
+                  {employee.email && (
+                    <div className="flex items-center space-x-2 text-sm text-gray-600">
+                      <Mail className="w-3 h-3" />
+                      <span>{employee.email}</span>
+                    </div>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div className="text-gray-900">{formatDate(employee.hire_date)}</div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-gray-900">{calculateTenure(employee.hire_date)}</div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button variant="default" size="sm">
+                    Record 1:1
+                  </Button>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
 
