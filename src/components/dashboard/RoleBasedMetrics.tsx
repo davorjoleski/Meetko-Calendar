@@ -2,6 +2,7 @@
 import React from 'react';
 import MetricCard from './MetricCard';
 import { useEmployees } from '../../hooks/useEmployees';
+import { useAuth } from '../../hooks/useAuth';
 
 interface RoleBasedMetricsProps {
   userRole: string;
@@ -9,12 +10,23 @@ interface RoleBasedMetricsProps {
 
 const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
   const { data: employees, isLoading, error } = useEmployees();
+  const { user } = useAuth();
   const employeeCount = employees?.length || 0;
 
   console.log('RoleBasedMetrics - employees data:', employees);
   console.log('RoleBasedMetrics - employeeCount:', employeeCount);
   console.log('RoleBasedMetrics - isLoading:', isLoading);
   console.log('RoleBasedMetrics - error:', error);
+
+  // Calculate team members for current manager
+  const getTeamMembersCount = () => {
+    if (!employees || !user) return 0;
+    
+    const currentManagerEmail = user.email;
+    return employees.filter(employee => employee.manager_email === currentManagerEmail).length;
+  };
+
+  const teamMembersCount = getTeamMembersCount();
 
   if (isLoading) {
     return (
@@ -108,7 +120,7 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <MetricCard
             title="Team Members"
-            value="12"
+            value={teamMembersCount}
             subtitle="Direct reports"
             trend="neutral"
             trendValue="0"
