@@ -8,6 +8,7 @@ import { AuthProvider } from "./hooks/useAuth";
 import Index from "./pages/Index";
 import Employees from "./pages/Employees";
 import Meetings from "./pages/Meetings";
+import SelectUser from "./pages/SelectUser";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -23,6 +24,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/employees" element={<Employees />} />
             <Route path="/meetings" element={<Meetings />} />
+            <Route path="/select-user" element={<SelectUser />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

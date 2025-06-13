@@ -1,22 +1,13 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useAuth } from '../hooks/useAuth';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
-import { User, ChevronDown, ChevronUp } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from './ui/button';
+import { User, ChevronDown } from 'lucide-react';
 
 const UserSwitcher = () => {
-  const { user, switchUser, users, loading } = useAuth();
-  const [isOpen, setIsOpen] = useState(false);
-
-  const currentUser = user;
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
 
   if (loading) {
     return (
@@ -30,62 +21,25 @@ const UserSwitcher = () => {
   }
 
   return (
-    <div className="fixed top-4 right-4 z-50 bg-white border border-gray-200 rounded-lg shadow-lg">
-      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CollapsibleTrigger asChild>
-          <Button
-            variant="ghost"
-            className="flex items-center justify-between w-full p-3 text-left hover:bg-gray-50"
-          >
-            <div className="flex items-center space-x-2">
-              <User className="w-4 h-4 text-gray-600" />
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-gray-700">
-                  {currentUser?.full_name || 'Select User'}
-                </span>
-                {currentUser?.role && (
-                  <span className="text-xs text-gray-500 capitalize">
-                    {currentUser.role.replace('_', ' ')}
-                  </span>
-                )}
-              </div>
-            </div>
-            {isOpen ? (
-              <ChevronUp className="w-4 h-4 text-gray-600" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-gray-600" />
-            )}
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="p-3 pt-0">
-          <Select 
-            value={currentUser?.id || ''} 
-            onValueChange={(userId) => {
-              const selectedUser = users?.find(u => u.id === userId);
-              if (selectedUser) {
-                switchUser(selectedUser);
-              }
-            }}
-          >
-            <SelectTrigger className="w-64">
-              <SelectValue placeholder="Select user" />
-            </SelectTrigger>
-            <SelectContent>
-              {users?.map((user) => (
-                <SelectItem key={user.id} value={user.id}>
-                  <div className="flex flex-col">
-                    <span className="font-medium">{user.full_name}</span>
-                    <span className="text-xs text-gray-500">{user.email}</span>
-                    <span className="text-xs text-blue-600 capitalize">
-                      {user.role?.replace('_', ' ')}
-                    </span>
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </CollapsibleContent>
-      </Collapsible>
+    <div className="fixed top-4 right-4 z-50">
+      <Button
+        variant="outline"
+        onClick={() => navigate('/select-user')}
+        className="flex items-center space-x-2 bg-white border border-gray-200 shadow-lg hover:bg-gray-50"
+      >
+        <User className="w-4 h-4 text-gray-600" />
+        <div className="flex flex-col items-start">
+          <span className="text-sm font-medium text-gray-700">
+            {user?.full_name || 'Select User'}
+          </span>
+          {user?.role && (
+            <span className="text-xs text-gray-500 capitalize">
+              {user.role.replace('_', ' ')}
+            </span>
+          )}
+        </div>
+        <ChevronDown className="w-4 h-4 text-gray-600" />
+      </Button>
     </div>
   );
 };
