@@ -6,16 +6,22 @@ export const useEmployees = () => {
   return useQuery({
     queryKey: ['employees'],
     queryFn: async () => {
+      console.log('Fetching employees...');
+      
       const { data, error } = await supabase
         .from('employees')
         .select('*')
         .eq('status', 'active');
       
+      console.log('Employee query result:', { data, error });
+      console.log('Number of employees found:', data?.length || 0);
+      
       if (error) {
+        console.error('Error fetching employees:', error);
         throw error;
       }
       
-      return data;
+      return data || [];
     },
   });
 };

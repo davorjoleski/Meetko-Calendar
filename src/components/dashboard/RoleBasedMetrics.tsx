@@ -1,4 +1,3 @@
-
 import React from 'react';
 import MetricCard from './MetricCard';
 import { useEmployees } from '../../hooks/useEmployees';
@@ -8,8 +7,13 @@ interface RoleBasedMetricsProps {
 }
 
 const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
-  const { data: employees, isLoading } = useEmployees();
+  const { data: employees, isLoading, error } = useEmployees();
   const employeeCount = employees?.length || 0;
+
+  console.log('RoleBasedMetrics - employees data:', employees);
+  console.log('RoleBasedMetrics - employeeCount:', employeeCount);
+  console.log('RoleBasedMetrics - isLoading:', isLoading);
+  console.log('RoleBasedMetrics - error:', error);
 
   if (isLoading) {
     return (
@@ -23,6 +27,10 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
         ))}
       </div>
     );
+  }
+
+  if (error) {
+    console.error('Error in RoleBasedMetrics:', error);
   }
 
   switch (userRole) {
