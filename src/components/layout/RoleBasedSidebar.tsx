@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
@@ -44,7 +43,6 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
       case 'people_manager':
         return [
           ...baseItems,
-          { name: 'My Team', icon: Users, href: '/team', current: location.pathname === '/team' },
           { name: 'Team Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
         ];
 
