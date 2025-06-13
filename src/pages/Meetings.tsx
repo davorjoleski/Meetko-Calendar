@@ -12,7 +12,9 @@ import UserSwitcher from '../components/UserSwitcher';
 const Meetings = () => {
   const { user, userRole, loading } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedEmployee, setSelectedEmployee] = useState('all');
+  const [selectedMood, setSelectedMood] = useState('all');
+  const [selectedActions, setSelectedActions] = useState('all');
+  const [selectedDateRange, setSelectedDateRange] = useState('all');
 
   if (loading) {
     return (
@@ -162,12 +164,18 @@ const Meetings = () => {
               <CardContent>
                 <div className="space-y-4">
                   <MeetingFilters
-                    selectedEmployee={selectedEmployee}
-                    onEmployeeChange={setSelectedEmployee}
+                    selectedMood={selectedMood}
+                    selectedActions={selectedActions}
+                    selectedDateRange={selectedDateRange}
+                    onMoodChange={setSelectedMood}
+                    onActionsChange={setSelectedActions}
+                    onDateRangeChange={setSelectedDateRange}
                   />
                   <MeetingTable
                     searchTerm={searchTerm}
-                    selectedEmployee={selectedEmployee}
+                    selectedMood={selectedMood}
+                    selectedActions={selectedActions}
+                    selectedDateRange={selectedDateRange}
                   />
                 </div>
               </CardContent>

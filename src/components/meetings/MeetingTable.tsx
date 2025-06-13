@@ -15,12 +15,16 @@ import { useMeetings } from '../../hooks/useMeetings';
 
 interface MeetingTableProps {
   searchTerm: string;
-  selectedEmployee: string;
+  selectedMood: string;
+  selectedActions: string;
+  selectedDateRange: string;
 }
 
 const MeetingTable: React.FC<MeetingTableProps> = ({
   searchTerm,
-  selectedEmployee,
+  selectedMood,
+  selectedActions,
+  selectedDateRange,
 }) => {
   const { data: meetings = [], isLoading, error } = useMeetings();
 
@@ -29,9 +33,45 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                          meeting.employee_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (meeting.summary || '').toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesEmployee = selectedEmployee === 'all' || meeting.employee_email === selectedEmployee;
+    // Mood filter
+    const matchesMood = selectedMood === 'all' || 
+      (meeting.mood_score && meeting.mood_score.toString() === selectedMood);
     
-    return matchesSearch && matchesEmployee;
+    // Actions filter based on action items count
+    let matchesActions = true;
+    if (selectedActions !== 'all') {
+      const actionItemCount = meeting.action_item_count || 0;
+      if (selectedActions === 'healthy') {
+        matchesActions = actionItemCount === 0;
+      } else if (selectedActions === 'action-needed') {
+        matchesActions = actionItemCount >= 1 && actionItemCount <= 3;
+      } else if (selectedActions === 'critical') {
+        matchesActions = actionItemCount > 3;
+      }
+    }
+    
+    // Date range filter
+    let matchesDateRange = true;
+    if (selectedDateRange !== 'all' && meeting.date) {
+      const meetingDate = new Date(meeting.date);
+      const now = new Date();
+      
+      if (selectedDateRange === 'this-week') {
+        const weekStart = new Date(now.setDate(now.getDate() - now.getDay()));
+        matchesDateRange = meetingDate >= weekStart;
+      } else if (selectedDateRange === 'this-month') {
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        matchesDateRange = meetingDate >= monthStart;
+      } else if (selectedDateRange === 'last-30-days') {
+        const thirtyDaysAgo = new Date(now.setDate(now.getDate() - 30));
+        matchesDateRange = meetingDate >= thirtyDaysAgo;
+      } else if (selectedDateRange === 'last-60-days') {
+        const sixtyDaysAgo = new Date(now.setDate(now.getDate() - 60));
+        matchesDateRange = meetingDate >= sixtyDaysAgo;
+      }
+    }
+    
+    return matchesSearch && matchesMood && matchesActions && matchesDateRange;
   });
 
   const getStatusBadge = (meeting: any) => {
