@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
@@ -17,13 +16,11 @@ import { useMeetings } from '../../hooks/useMeetings';
 interface MeetingTableProps {
   searchTerm: string;
   selectedEmployee: string;
-  selectedStatus: string;
 }
 
 const MeetingTable: React.FC<MeetingTableProps> = ({
   searchTerm,
   selectedEmployee,
-  selectedStatus,
 }) => {
   const { data: meetings = [], isLoading, error } = useMeetings();
 
@@ -34,20 +31,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     
     const matchesEmployee = selectedEmployee === 'all' || meeting.employee_email === selectedEmployee;
     
-    // Determine status based on meeting data
-    const now = new Date();
-    const meetingDate = new Date(meeting.date || '');
-    let status = 'scheduled';
-    
-    if (meetingDate < now && meeting.summary) {
-      status = 'completed';
-    } else if (meetingDate < now && !meeting.summary) {
-      status = 'overdue';
-    }
-    
-    const matchesStatus = selectedStatus === 'all' || status === selectedStatus;
-    
-    return matchesSearch && matchesEmployee && matchesStatus;
+    return matchesSearch && matchesEmployee;
   });
 
   const getStatusBadge = (meeting: any) => {

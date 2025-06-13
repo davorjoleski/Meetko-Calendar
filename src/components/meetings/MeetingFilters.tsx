@@ -11,23 +11,12 @@ import { useEmployees } from '../../hooks/useEmployees';
 
 interface MeetingFiltersProps {
   selectedEmployee: string;
-  selectedStatus: string;
   onEmployeeChange: (value: string) => void;
-  onStatusChange: (value: string) => void;
 }
-
-const statuses = [
-  { value: 'all', label: 'All Status' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'scheduled', label: 'Scheduled' },
-  { value: 'overdue', label: 'Overdue' },
-];
 
 const MeetingFilters: React.FC<MeetingFiltersProps> = ({
   selectedEmployee,
-  selectedStatus,
   onEmployeeChange,
-  onStatusChange,
 }) => {
   const { data: employees = [], isLoading } = useEmployees();
 
@@ -49,19 +38,6 @@ const MeetingFilters: React.FC<MeetingFiltersProps> = ({
           {employeeOptions.map((employee) => (
             <SelectItem key={employee.value} value={employee.value}>
               {employee.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select value={selectedStatus} onValueChange={onStatusChange}>
-        <SelectTrigger className="w-40">
-          <SelectValue placeholder="Select status" />
-        </SelectTrigger>
-        <SelectContent>
-          {statuses.map((status) => (
-            <SelectItem key={status.value} value={status.value}>
-              {status.label}
             </SelectItem>
           ))}
         </SelectContent>

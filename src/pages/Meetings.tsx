@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,7 +13,6 @@ const Meetings = () => {
   const { user, userRole, loading } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEmployee, setSelectedEmployee] = useState('all');
-  const [selectedStatus, setSelectedStatus] = useState('all');
 
   if (loading) {
     return (
@@ -166,13 +164,10 @@ const Meetings = () => {
                   <MeetingFilters
                     selectedEmployee={selectedEmployee}
                     onEmployeeChange={setSelectedEmployee}
-                    selectedStatus={selectedStatus}
-                    onStatusChange={setSelectedStatus}
                   />
                   <MeetingTable
                     searchTerm={searchTerm}
                     selectedEmployee={selectedEmployee}
-                    selectedStatus={selectedStatus}
                   />
                 </div>
               </CardContent>
