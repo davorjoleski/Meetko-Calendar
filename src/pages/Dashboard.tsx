@@ -10,7 +10,7 @@ import RecentMeetings from '../components/dashboard/RecentMeetings';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
 import MyTeamTable from '../components/dashboard/MyTeamTable';
 import PeopleCareTable from '../components/dashboard/PeopleCareTable';
-import RoleSwitcher from '../components/RoleSwitcher';
+import UserSwitcher from '../components/UserSwitcher';
 
 const Dashboard = () => {
   const { user, userRole, loading } = useAuth();
@@ -26,18 +26,19 @@ const Dashboard = () => {
     );
   }
 
-  if (!userRole) {
+  if (!userRole || !user) {
     return (
       <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Please Select a Role</h1>
-          <p className="text-gray-600">Use the role switcher to select a user type.</p>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Please Select a User</h1>
+          <p className="text-gray-600">Use the user switcher to select a user.</p>
+          <UserSwitcher />
         </div>
       </div>
     );
   }
 
-  const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
+  const userName = user?.full_name || user?.email?.split('@')[0] || 'User';
 
   // Check if user role should see team mood chart
   const shouldShowMoodChart = userRole === 'general_manager' || userRole === 'employee_direct_manager';
@@ -56,7 +57,7 @@ const Dashboard = () => {
 
   return (
     <div className="flex h-screen bg-gray-50">
-      <RoleSwitcher />
+      <UserSwitcher />
       <RoleBasedSidebar userRole={userRole} />
       
       <div className="flex-1 overflow-auto">

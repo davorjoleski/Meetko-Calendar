@@ -8,7 +8,7 @@ interface AuthContextType {
   session: any;
   userRole: string | null;
   loading: boolean;
-  switchRole: (role: string) => void;
+  switchUser: (user: any) => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -16,7 +16,7 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   userRole: null,
   loading: true,
-  switchRole: () => {},
+  switchUser: () => {},
 });
 
 export const useAuth = () => {
@@ -28,7 +28,7 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [userRole, setUserRole] = useState<string | null>('general_manager');
+  const [currentUser, setCurrentUser] = useState<any | null>(null);
 
   // Fetch users from Supabase
   const { data: users, isLoading } = useQuery({
@@ -49,38 +49,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     },
   });
 
-  // Get current user based on selected role
-  const getCurrentUser = (role: string) => {
-    if (!users || users.length === 0) return null;
+  // Set default user to Borche Ilioski (General Manager) when users are loaded
+  useEffect(() => {
+    if (users && users.length > 0 && !currentUser) {
+      const defaultUser = users.find(user => user.email === 'borche.ilioski@intertec.io') || users[0];
+      setCurrentUser(defaultUser);
+      console.log('Setting default user:', defaultUser);
+    }
+  }, [users, currentUser]);
 
-    const roleToEmailMap = {
-      general_manager: 'borche.ilioski@intertec.io',
-      people_success_manager: 'nikolina.spirovska@intertec.io',
-      employee_direct_manager: 'darko.cvetkovski@intertec.io',
-      employee: 'bojana.milanova@intertec.io'
-    };
-
-    const targetEmail = roleToEmailMap[role as keyof typeof roleToEmailMap];
-    const foundUser = users.find(user => user.email === targetEmail);
-    
-    console.log('Looking for user with email:', targetEmail);
-    console.log('Found user:', foundUser);
-    
-    return foundUser || users[0]; // Fallback to first user if not found
-  };
-
-  const user = userRole ? getCurrentUser(userRole) : null;
+  const user = currentUser;
   const session = user ? { user } : null;
+  const userRole = user?.role || null;
 
-  const switchRole = (role: string) => {
-    console.log('Switching to role:', role);
-    setUserRole(role);
+  const switchUser = (user: any) => {
+    console.log('Switching to user:', user);
+    setCurrentUser(user);
   };
 
   console.log('Current auth state:', { user, userRole, loading: isLoading });
 
   return (
-    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchRole }}>
+    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser }}>
       {children}
     </AuthContext.Provider>
   );
