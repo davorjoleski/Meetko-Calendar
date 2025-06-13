@@ -5,9 +5,8 @@ import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import EmployeeTable from '../components/employees/EmployeeTable';
 import EmployeeFilters from '../components/employees/EmployeeFilters';
 import RoleSwitcher from '../components/RoleSwitcher';
-import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Search, Plus } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 const Employees = () => {
   const { userRole } = useAuth();
@@ -31,12 +30,6 @@ const Employees = () => {
             <div>
               <h1 className="text-2xl font-bold text-gray-900 mb-2">Employees</h1>
               <p className="text-gray-600">Manage your team members and their information</p>
-            </div>
-            <div className="flex space-x-3">
-              <Button className="flex items-center space-x-2">
-                <Plus className="w-4 h-4" />
-                <span>Add Employee</span>
-              </Button>
             </div>
           </div>
 
