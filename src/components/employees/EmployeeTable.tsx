@@ -76,6 +76,29 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     return new Date(dateString).toLocaleDateString();
   };
 
+  const calculateTenure = (hireDateString: string) => {
+    if (!hireDateString) return 'N/A';
+    
+    const hireDate = new Date(hireDateString);
+    const currentDate = new Date();
+    
+    let years = currentDate.getFullYear() - hireDate.getFullYear();
+    let months = currentDate.getMonth() - hireDate.getMonth();
+    
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+    
+    if (years === 0) {
+      return `${months} ${months === 1 ? 'month' : 'months'}`;
+    } else if (months === 0) {
+      return `${years} ${years === 1 ? 'year' : 'years'}`;
+    } else {
+      return `${years} ${years === 1 ? 'year' : 'years'}, ${months} ${months === 1 ? 'month' : 'months'}`;
+    }
+  };
+
   return (
     <div className="bg-white rounded-lg border border-gray-200">
       <div className="p-6 border-b border-gray-200">
@@ -94,6 +117,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
             <TableHead>Department</TableHead>
             <TableHead>Contact</TableHead>
             <TableHead>Hire Date</TableHead>
+            <TableHead>Tenure</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -134,6 +158,9 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
               </TableCell>
               <TableCell>
                 <div className="text-gray-900">{formatDate(employee.hire_date)}</div>
+              </TableCell>
+              <TableCell>
+                <div className="text-gray-900">{calculateTenure(employee.hire_date)}</div>
               </TableCell>
               <TableCell className="text-right">
                 <Button variant="ghost" size="sm">
