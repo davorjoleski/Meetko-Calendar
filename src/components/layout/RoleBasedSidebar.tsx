@@ -4,8 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   User, 
-  Calendar, 
-  Settings,
+  Calendar,
   BarChart3,
   Users,
   Heart
@@ -29,8 +28,6 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           ...baseItems,
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'All Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
-          { name: 'Analytics', icon: BarChart3, href: '/analytics', current: location.pathname === '/analytics' },
-          { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
         ];
 
       case 'people_success_manager':
@@ -40,7 +37,6 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'Meeting Insights', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
           { name: 'Reports', icon: BarChart3, href: '/reports', current: location.pathname === '/reports' },
-          { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
         ];
 
       case 'employee_direct_manager':
@@ -48,7 +44,6 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           ...baseItems,
           { name: 'My Team', icon: Users, href: '/team', current: location.pathname === '/team' },
           { name: 'Team Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
-          { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
         ];
 
       case 'employee':
@@ -56,7 +51,6 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           ...baseItems,
           { name: 'My Meetings', icon: Calendar, href: '/my-meetings', current: location.pathname === '/my-meetings' },
           { name: 'My Profile', icon: User, href: '/profile', current: location.pathname === '/profile' },
-          { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
         ];
 
       default:
