@@ -1,4 +1,3 @@
-
 import { useState, useEffect, createContext, useContext } from 'react';
 import { supabase } from '../integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
@@ -9,6 +8,7 @@ interface AuthContextType {
   userRole: string | null;
   loading: boolean;
   switchUser: (user: any) => void;
+  clearUser: () => void;
   users: any[] | undefined;
 }
 
@@ -18,6 +18,7 @@ const AuthContext = createContext<AuthContextType>({
   userRole: null,
   loading: true,
   switchUser: () => {},
+  clearUser: () => {},
   users: undefined,
 });
 
@@ -29,15 +30,37 @@ export const useAuth = () => {
   return context;
 };
 
+// Helper functions for localStorage
+const STORAGE_KEY = 'meetwell_current_user';
+
+const saveUserToStorage = (user: any) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+  } catch (error) {
+    console.error('Failed to save user to localStorage:', error);
+  }
+};
+
+const getUserFromStorage = () => {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored ? JSON.parse(stored) : null;
+  } catch (error) {
+    console.error('Failed to get user from localStorage:', error);
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [currentUser, setCurrentUser] = useState<any | null>(null);
+  const [currentUser, setCurrentUser] = useState<any | null>(() => {
+    // Initialize from localStorage on first load
+    return getUserFromStorage();
+  });
 
   // Fetch users from Supabase - single query shared across the app
   const { data: users, isLoading, error } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
-      console.log('Fetching users from Supabase...');
-      
       try {
         // First try to get from users table
         const { data: usersData, error: usersError } = await supabase
@@ -50,16 +73,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           // Don't throw here, try employees table instead
         }
 
-        console.log('Users data from users table:', usersData);
-
         // If users table has data, use it
         if (usersData && usersData.length > 0) {
-          console.log('Using users from users table:', usersData);
           return usersData;
         }
 
         // If users table is empty, try to get from employees table
-        console.log('Users table is empty, trying employees table...');
         const { data: employeesData, error: employeesError } = await supabase
           .from('employees')
           .select('*')
@@ -69,8 +88,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           console.error('Error fetching employees:', employeesError);
           throw employeesError;
         }
-
-        console.log('Employees data:', employeesData);
 
         // Transform employees data to user format
         const transformedUsers = employeesData?.map(emp => ({
@@ -82,7 +99,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           position: emp.position
         })) || [];
 
-        console.log('Transformed employees to users:', transformedUsers);
         return transformedUsers;
       } catch (err) {
         console.error('Error in users query:', err);
@@ -100,17 +116,30 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [error]);
 
-  // Set default user when users are loaded
+  // Validate stored user against fetched users and set default if needed
   useEffect(() => {
-    if (users && users.length > 0 && !currentUser) {
-      // Try to find Borche Ilioski first, then fall back to first user
+    if (users && users.length > 0) {
+      // If we have a stored user, validate it still exists in the users list
+      if (currentUser) {
+        const userStillExists = users.find(user => user.id === currentUser.id);
+        if (userStillExists) {
+          // Update the current user with fresh data from the database
+          setCurrentUser(userStillExists);
+          saveUserToStorage(userStillExists);
+          return;
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
+
+      // If no valid stored user, set default user
       const defaultUser = users.find(user => 
         user.email === 'borche.ilioski@intertec.io' || 
         user.full_name?.toLowerCase().includes('borche ilioski')
       ) || users[0];
       
       setCurrentUser(defaultUser);
-      console.log('Setting default user:', defaultUser);
+      saveUserToStorage(defaultUser);
     }
   }, [users, currentUser]);
 
@@ -119,20 +148,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const userRole = user?.role || null;
 
   const switchUser = (user: any) => {
-    console.log('Switching to user:', user);
     setCurrentUser(user);
+    saveUserToStorage(user);
   };
 
-  console.log('Current auth state:', { 
-    user, 
-    userRole, 
-    loading: isLoading, 
-    usersCount: users?.length, 
-    error: error?.message 
-  });
+  const clearUser = () => {
+    setCurrentUser(null);
+    localStorage.removeItem(STORAGE_KEY);
+  };
 
   return (
-    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser, users }}>
+    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser, clearUser, users }}>
       {children}
     </AuthContext.Provider>
   );

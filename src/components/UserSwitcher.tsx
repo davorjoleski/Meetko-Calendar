@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -26,6 +25,7 @@ const UserSwitcher = () => {
         variant="outline"
         onClick={() => navigate('/select-user')}
         className="flex items-center space-x-2 bg-white border border-gray-200 shadow-lg hover:bg-gray-50"
+        title="Current user (persists across page refreshes) - Click to switch"
       >
         <User className="w-4 h-4 text-gray-600" />
         <div className="flex flex-col items-start">
@@ -38,7 +38,10 @@ const UserSwitcher = () => {
             </span>
           )}
         </div>
-        <ChevronDown className="w-4 h-4 text-gray-600" />
+        <div className="flex flex-col items-center">
+          <ChevronDown className="w-4 h-4 text-gray-600" />
+          <div className="w-1 h-1 bg-green-500 rounded-full mt-1" title="State persisted"></div>
+        </div>
       </Button>
     </div>
   );

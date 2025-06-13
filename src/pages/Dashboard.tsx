@@ -13,11 +13,7 @@ import PeopleCareTable from '../components/dashboard/PeopleCareTable';
 import UserSwitcher from '../components/UserSwitcher';
 
 const Dashboard = () => {
-  const { user, userRole, loading } = useAuth();
-
-  console.log('Dashboard - Current user:', user);
-  console.log('Dashboard - Current userRole:', userRole);
-  console.log('Dashboard - User role type:', typeof userRole);
+    const { user, userRole, loading } = useAuth();
 
   if (loading) {
     return (

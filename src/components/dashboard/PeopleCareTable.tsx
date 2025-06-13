@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -21,9 +20,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const { data: employees, isLoading, error } = useEmployees();
   const { user } = useAuth();
 
-  console.log('PeopleCareTable - employees data:', employees);
-  console.log('PeopleCareTable - userRole:', userRole);
-  console.log('PeopleCareTable - current user:', user);
+
 
   // Mock data for last 1:1 meetings
   const generateMockLast1on1Date = (employeeId: string) => {
@@ -42,17 +39,14 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const getPeopleUnderCare = () => {
     if (!employees || !user) return [];
     
-    const currentPeopleDevEmail = user.email;
-    console.log('Filtering employees for People Developer email:', currentPeopleDevEmail);
+    const currentPeopleDevId = user.id;
     
     if (userRole === 'people_developer') {
       // People Developer sees employees who have them assigned as dedicated_people_developer
       const filteredEmployees = employees.filter(employee => {
-        const isUnderCare = employee.dedicated_people_developer === currentPeopleDevEmail;
-        console.log(`Employee ${employee.email} - dedicated_people_developer: ${employee.dedicated_people_developer}, matches People Developer: ${isUnderCare}`);
+        const isUnderCare = employee.dedicated_people_developer === currentPeopleDevId;
         return isUnderCare;
       });
-      console.log('People Developer - filtered employees:', filteredEmployees);
       return filteredEmployees;
     }
     
@@ -60,7 +54,6 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   };
 
   const peopleUnderCare = getPeopleUnderCare();
-  console.log('Final people under care to display:', peopleUnderCare);
 
   const getInitials = (firstName: string, lastName?: string) => {
     const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');

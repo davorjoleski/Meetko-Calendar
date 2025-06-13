@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Calendar, Users, TrendingUp, Clock } from 'lucide-react';
 import MeetingTable from '@/components/meetings/MeetingTable';
 import MeetingFilters from '@/components/meetings/MeetingFilters';
 import Register11Button from '@/components/meetings/Register11Button';
 import { useAuth } from '../hooks/useAuth';
+import { useMeetingStats } from '../hooks/useMeetingStats';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import UserSwitcher from '../components/UserSwitcher';
 
 const Meetings = () => {
   const { user, userRole, loading } = useAuth();
+  const { data: stats, isLoading: statsLoading, error: statsError } = useMeetingStats();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMood, setSelectedMood] = useState('all');
   const [selectedActions, setSelectedActions] = useState('all');
@@ -39,7 +40,6 @@ const Meetings = () => {
     );
   }
 
-  // Get context-aware title and description based on user role
   const getPageTitle = () => {
     switch (userRole) {
       case 'general_manager':
@@ -97,22 +97,46 @@ const Meetings = () => {
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">24</div>
+                  {statsLoading ? (
+                    <div className="text-2xl font-bold animate-pulse bg-gray-200 h-8 w-12 rounded"></div>
+                  ) : statsError ? (
+                    <div className="text-2xl font-bold text-red-500">--</div>
+                  ) : (
+                    <div className="text-2xl font-bold">{stats?.thisMonth || 0}</div>
+                  )}
                   <p className="text-xs text-muted-foreground">
-                    +2 from last month
+                    {statsLoading ? (
+                      <span className="animate-pulse bg-gray-200 h-3 w-20 rounded inline-block"></span>
+                    ) : stats && stats.lastMonth !== undefined ? (
+                      stats.thisMonth > stats.lastMonth 
+                        ? `+${stats.thisMonth - stats.lastMonth} from last month`
+                        : stats.thisMonth < stats.lastMonth
+                        ? `${stats.thisMonth - stats.lastMonth} from last month`
+                        : 'Same as last month'
+                    ) : (
+                      'No comparison data'
+                    )}
                   </p>
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Team Members</CardTitle>
+                  <CardTitle className="text-sm font-medium">
+                    {userRole === 'general_manager' ? 'Total Employees' : 'Team Members'}
+                  </CardTitle>
                   <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">12</div>
+                  {statsLoading ? (
+                    <div className="text-2xl font-bold animate-pulse bg-gray-200 h-8 w-12 rounded"></div>
+                  ) : statsError ? (
+                    <div className="text-2xl font-bold text-red-500">--</div>
+                  ) : (
+                    <div className="text-2xl font-bold">{stats?.teamMembers || 0}</div>
+                  )}
                   <p className="text-xs text-muted-foreground">
-                    Active direct reports
+                    {userRole === 'general_manager' ? 'Total employees' : 'Active direct reports'}
                   </p>
                 </CardContent>
               </Card>
@@ -123,9 +147,17 @@ const Meetings = () => {
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">4.2</div>
+                  {statsLoading ? (
+                    <div className="text-2xl font-bold animate-pulse bg-gray-200 h-8 w-12 rounded"></div>
+                  ) : statsError ? (
+                    <div className="text-2xl font-bold text-red-500">--</div>
+                  ) : (
+                    <div className="text-2xl font-bold">
+                      {stats?.avgMood ? stats.avgMood.toFixed(1) : '--'}
+                    </div>
+                  )}
                   <p className="text-xs text-muted-foreground">
-                    +0.3 from last month
+                    This month average
                   </p>
                 </CardContent>
               </Card>
@@ -136,9 +168,19 @@ const Meetings = () => {
                   <Clock className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">18</div>
+                  {statsLoading ? (
+                    <div className="text-2xl font-bold animate-pulse bg-gray-200 h-8 w-12 rounded"></div>
+                  ) : statsError ? (
+                    <div className="text-2xl font-bold text-red-500">--</div>
+                  ) : (
+                    <div className="text-2xl font-bold">{stats?.actionItems || 0}</div>
+                  )}
                   <p className="text-xs text-muted-foreground">
-                    6 overdue items
+                    {statsLoading ? (
+                      <span className="animate-pulse bg-gray-200 h-3 w-16 rounded inline-block"></span>
+                    ) : (
+                      `${stats?.overdueActionItems || 0} overdue items`
+                    )}
                   </p>
                 </CardContent>
               </Card>

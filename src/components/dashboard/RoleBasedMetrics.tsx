@@ -12,25 +12,20 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
   const { user } = useAuth();
   const employeeCount = employees?.length || 0;
 
-  console.log('RoleBasedMetrics - employees data:', employees);
-  console.log('RoleBasedMetrics - employeeCount:', employeeCount);
-  console.log('RoleBasedMetrics - isLoading:', isLoading);
-  console.log('RoleBasedMetrics - error:', error);
-
   // Calculate team members for current manager
   const getTeamMembersCount = () => {
     if (!employees || !user) return 0;
     
-    const currentManagerEmail = user.email;
-    return employees.filter(employee => employee.manager_email === currentManagerEmail).length;
+    const currentManagerId = user.id;
+    return employees.filter(employee => employee.manager_user_id === currentManagerId).length;
   };
 
   // Calculate people under care for current people developer
   const getPeopleUnderCareCount = () => {
     if (!employees || !user) return 0;
     
-    const currentDeveloperEmail = user.email;
-    return employees.filter(employee => employee.dedicated_people_developer === currentDeveloperEmail).length;
+    const currentDeveloperId = user.id;
+    return employees.filter(employee => employee.dedicated_people_developer === currentDeveloperId).length;
   };
 
   const teamMembersCount = getTeamMembersCount();

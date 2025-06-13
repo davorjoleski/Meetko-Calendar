@@ -22,9 +22,7 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
   const { data: employees, isLoading, error } = useEmployees();
   const { user } = useAuth();
 
-  console.log('MyTeamTable - employees data:', employees);
-  console.log('MyTeamTable - userRole:', userRole);
-  console.log('MyTeamTable - current user:', user);
+
 
   // Mock data for last 1:1 meetings
   const generateMockLast1on1Date = (employeeId: string) => {
@@ -65,21 +63,18 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
     );
   }
 
-  // Filter employees based on manager email for both roles
+  // Filter employees based on manager user ID for both roles
   const getTeamMembers = () => {
     if (!employees || !user) return [];
     
-    const currentManagerEmail = user.email;
-    console.log('Filtering employees for manager email:', currentManagerEmail);
+    const currentManagerId = user.id;
     
     if (userRole === 'general_manager' || userRole === 'people_manager') {
       // Both General Manager and People Manager see only employees who report to them
       const filteredEmployees = employees.filter(employee => {
-        const isDirectReport = employee.manager_email === currentManagerEmail;
-        console.log(`Employee ${employee.email} - manager_email: ${employee.manager_email}, matches current user: ${isDirectReport}`);
+        const isDirectReport = employee.manager_user_id === currentManagerId;
         return isDirectReport;
       });
-      console.log(`${userRole} - filtered employees:`, filteredEmployees);
       return filteredEmployees;
     }
     
@@ -87,7 +82,6 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
   };
 
   const teamMembers = getTeamMembers();
-  console.log('Final team members to display:', teamMembers);
 
   const getInitials = (firstName: string, lastName?: string) => {
     const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');

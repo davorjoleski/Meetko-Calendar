@@ -23,11 +23,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
   searchTerm,
   selectedDepartment,
 }) => {
-  const { data: employees, isLoading, error } = useEmployees();
-
-  console.log('EmployeeTable - employees data:', employees);
-  console.log('EmployeeTable - isLoading:', isLoading);
-  console.log('EmployeeTable - error:', error);
+    const { data: employees, isLoading, error } = useEmployees();
 
   // Mock data for last 1:1 meetings
   const generateMockLast1on1Date = (employeeId: string) => {

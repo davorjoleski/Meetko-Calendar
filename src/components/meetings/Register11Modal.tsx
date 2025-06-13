@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,6 +38,7 @@ import { Slider } from '@/components/ui/slider';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
 import { useEmployees } from '@/hooks/useEmployees';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -109,6 +109,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   preSelectedEmployeeId,
 }) => {
   const { data: employees = [], isLoading: employeesLoading } = useEmployees();
+  const { user } = useAuth();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -139,8 +140,16 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const currentMood = moodData[moodScore as keyof typeof moodData];
 
   const onSubmit = async (data: FormData) => {
+    if (!user?.id) {
+      toast({
+        title: 'Error',
+        description: 'You must be logged in to register a meeting.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
-    console.log('Submitting meeting data:', data);
 
     try {
       // Combine date and time into a single datetime
@@ -148,16 +157,67 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       const meetingDateTime = new Date(data.meeting_date);
       meetingDateTime.setHours(hours, minutes, 0, 0);
 
-      // Create the meeting record
-      const { data: meetingData, error: meetingError } = await supabase
+      // Create action points from topics and other inputs
+      const actionPoints = [];
+      
+      // Add topics as action points
+      if (data.topics && data.topics.length > 0) {
+        const validTopics = data.topics.filter(topic => topic.topic.trim() !== '');
+        
+        validTopics.forEach((topic, index) => {
+          actionPoints.push({
+            id: `topic-${Date.now()}-${index}`,
+            type: 'topic',
+            description: topic.topic,
+            notes: topic.notes || '',
+            status: 'pending',
+            priority: 'medium',
+            created_at: new Date().toISOString()
+          });
+        });
+      }
+
+      // Add follow-up items
+      const followups = [];
+      if (data.follow_up && data.follow_up.trim()) {
+        followups.push({
+          id: `followup-${Date.now()}`,
+          description: data.follow_up,
+          status: 'pending',
+          created_at: new Date().toISOString()
+        });
+      }
+
+      // Add action items if status requires action
+      if (selectedStatus === 'action_needed' && data.action_items && data.action_items.trim()) {
+        actionPoints.push({
+          id: `action-${Date.now()}`,
+          type: 'action_item',
+          description: data.action_items,
+          status: 'pending',
+          priority: 'high',
+          created_at: new Date().toISOString(),
+          notes: 'Action needed item'
+        });
+      }
+
+      // Create the meeting record with all data
+      const meetingData = {
+        employee_id: data.employee_id,
+        manager_id: user.id,
+        date: meetingDateTime.toISOString(),
+        mood_score: data.mood_score,
+        status: data.status,
+        status_reason: data.status_reason || null,
+        agenda: data.agenda || null,
+        summary: '', // Will be filled later when meeting is completed
+        action_points: actionPoints,
+        followups: followups,
+      };
+
+      const { data: createdMeeting, error: meetingError } = await supabase
         .from('meetings')
-        .insert({
-          employee_id: data.employee_id,
-          manager_id: '1', // Using mock manager ID since we don't have auth
-          date: meetingDateTime.toISOString(),
-          mood_score: data.mood_score,
-          summary: data.agenda || '',
-        })
+        .insert(meetingData)
         .select()
         .single();
 
@@ -166,66 +226,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         throw meetingError;
       }
 
-      console.log('Meeting created:', meetingData);
-
-      // Create meeting topics if provided
-      if (data.topics && data.topics.length > 0) {
-        const validTopics = data.topics.filter(topic => topic.topic.trim() !== '');
-        
-        if (validTopics.length > 0) {
-          const topicsToInsert = validTopics.map(topic => ({
-            meeting_id: meetingData.id,
-            topic: topic.topic,
-            notes: topic.notes || '',
-          }));
-
-          const { error: topicsError } = await supabase
-            .from('meeting_topics')
-            .insert(topicsToInsert);
-
-          if (topicsError) {
-            console.error('Error creating topics:', topicsError);
-          }
-        }
-      }
-
-      // Create follow-up action items if provided
-      if (data.follow_up) {
-        const { error: actionError } = await supabase
-          .from('action_items')
-          .insert({
-            meeting_id: meetingData.id,
-            description: data.follow_up,
-            assignee_id: data.employee_id,
-            status: 'pending',
-          });
-
-        if (actionError) {
-          console.error('Error creating action items:', actionError);
-        }
-      }
-
-      // Create status-specific action items if needed
-      if (selectedStatus === 'action_needed' && data.action_items) {
-        const { error: statusActionError } = await supabase
-          .from('action_items')
-          .insert({
-            meeting_id: meetingData.id,
-            description: data.action_items,
-            assignee_id: data.employee_id,
-            status: 'pending',
-          });
-
-        if (statusActionError) {
-          console.error('Error creating status action items:', statusActionError);
-        }
-      }
-
       toast({
         title: 'Meeting Registered',
-        description: 'One-on-one meeting has been successfully recorded.',
+        description: `One-on-one meeting has been successfully scheduled for ${format(meetingDateTime, 'PPP')} at ${format(meetingDateTime, 'p')}.`,
       });
 
+      // Reset form
       form.reset({
         mood_score: 3,
         status: 'healthy',
@@ -233,6 +239,10 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         topics: [{ topic: '', notes: '' }],
       });
       onOpenChange(false);
+
+      // Refresh the page to show the new meeting
+      window.location.reload();
+
     } catch (error) {
       console.error('Error registering meeting:', error);
       toast({
@@ -265,6 +275,16 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     }
   };
 
+  // Filter employees based on user role
+  const getAvailableEmployees = () => {
+    if (!user) return [];
+    
+    // For now, return all employees - we can add role-based filtering later
+    return employees;
+  };
+
+  const availableEmployees = getAvailableEmployees();
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -291,7 +311,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {employees.map((employee) => (
+                      {availableEmployees.map((employee) => (
                         <SelectItem key={employee.id} value={employee.id}>
                           {employee.first_name} {employee.last_name}
                         </SelectItem>
@@ -334,7 +354,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                           mode="single"
                           selected={field.value}
                           onSelect={field.onChange}
-                          disabled={(date) => date > new Date()}
+                          disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
                           initialFocus
                           className="pointer-events-auto"
                         />

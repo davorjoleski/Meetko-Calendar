@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -64,15 +63,11 @@ const SelectUser = () => {
             <p className="text-blue-800 font-medium">Currently viewing as:</p>
             <p className="text-blue-900 text-lg">{currentUser.full_name}</p>
             <p className="text-blue-700 text-sm">{currentUser.email}</p>
+            <p className="text-blue-600 text-xs mt-2">✓ User selection persists across page refreshes</p>
           </div>
         )}
 
-        {/* Debug Info */}
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-          <p className="text-yellow-800 font-medium">Debug Info:</p>
-          <p className="text-yellow-700 text-sm">Users found: {users?.length || 0}</p>
-          <p className="text-yellow-700 text-sm">Loading: {loading ? 'Yes' : 'No'}</p>
-        </div>
+
 
         {/* Users Grid */}
         {users && users.length > 0 ? (

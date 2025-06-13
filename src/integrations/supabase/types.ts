@@ -9,57 +9,6 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      action_items: {
-        Row: {
-          assignee_id: string | null
-          completed_at: string | null
-          created_at: string | null
-          description: string
-          due_date: string | null
-          id: string
-          meeting_id: string
-          status: Database["public"]["Enums"]["action_item_status"] | null
-          updated_at: string | null
-        }
-        Insert: {
-          assignee_id?: string | null
-          completed_at?: string | null
-          created_at?: string | null
-          description: string
-          due_date?: string | null
-          id?: string
-          meeting_id: string
-          status?: Database["public"]["Enums"]["action_item_status"] | null
-          updated_at?: string | null
-        }
-        Update: {
-          assignee_id?: string | null
-          completed_at?: string | null
-          created_at?: string | null
-          description?: string
-          due_date?: string | null
-          id?: string
-          meeting_id?: string
-          status?: Database["public"]["Enums"]["action_item_status"] | null
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "action_items_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "meeting_details"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "action_items_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "meetings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       employees: {
         Row: {
           birth_date: string | null
@@ -74,7 +23,7 @@ export type Database = {
           hire_date: string | null
           id: string
           last_name: string | null
-          manager_email: string | null
+          manager_user_id: string | null
           position: string | null
           status: string | null
           updated_at: string | null
@@ -92,7 +41,7 @@ export type Database = {
           hire_date?: string | null
           id?: string
           last_name?: string | null
-          manager_email?: string | null
+          manager_user_id?: string | null
           position?: string | null
           status?: string | null
           updated_at?: string | null
@@ -110,125 +59,71 @@ export type Database = {
           hire_date?: string | null
           id?: string
           last_name?: string | null
-          manager_email?: string | null
+          manager_user_id?: string | null
           position?: string | null
           status?: string | null
           updated_at?: string | null
         }
-        Relationships: []
-      }
-      manager_employee_relationships: {
-        Row: {
-          created_at: string | null
-          employee_id: string
-          id: string
-          manager_id: string
-          relationship_type: Database["public"]["Enums"]["relationship_type"]
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          employee_id: string
-          id?: string
-          manager_id: string
-          relationship_type: Database["public"]["Enums"]["relationship_type"]
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          employee_id?: string
-          id?: string
-          manager_id?: string
-          relationship_type?: Database["public"]["Enums"]["relationship_type"]
-          updated_at?: string | null
-        }
         Relationships: [
           {
-            foreignKeyName: "manager_employee_relationships_employee_id_fkey"
-            columns: ["employee_id"]
+            foreignKeyName: "employees_dedicated_people_developer_id_fkey"
+            columns: ["dedicated_people_developer"]
             isOneToOne: false
-            referencedRelation: "employees"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "manager_employee_relationships_manager_id_fkey"
-            columns: ["manager_id"]
+            foreignKeyName: "employees_manager_user_id_fkey"
+            columns: ["manager_user_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
       }
-      meeting_topics: {
-        Row: {
-          created_at: string | null
-          id: string
-          meeting_id: string
-          notes: string | null
-          topic: string
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          meeting_id: string
-          notes?: string | null
-          topic: string
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          meeting_id?: string
-          notes?: string | null
-          topic?: string
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "meeting_topics_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "meeting_details"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "meeting_topics_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "meetings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       meetings: {
         Row: {
+          action_points: Json | null
+          agenda: string | null
           created_at: string | null
           date: string
           employee_id: string
+          followups: Json | null
           id: string
           manager_id: string
           mood_score: number | null
+          status: string | null
+          status_reason: string | null
           summary: string | null
           updated_at: string | null
         }
         Insert: {
+          action_points?: Json | null
+          agenda?: string | null
           created_at?: string | null
           date: string
           employee_id: string
+          followups?: Json | null
           id?: string
           manager_id: string
           mood_score?: number | null
+          status?: string | null
+          status_reason?: string | null
           summary?: string | null
           updated_at?: string | null
         }
         Update: {
+          action_points?: Json | null
+          agenda?: string | null
           created_at?: string | null
           date?: string
           employee_id?: string
+          followups?: Json | null
           id?: string
           manager_id?: string
           mood_score?: number | null
+          status?: string | null
+          status_reason?: string | null
           summary?: string | null
           updated_at?: string | null
         }
@@ -248,6 +143,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      migration_backup_unmatched_people_developers: {
+        Row: {
+          department: string | null
+          employee_email: string | null
+          employee_id: string | null
+          first_name: string | null
+          last_name: string | null
+          position: string | null
+          unmatched_people_developer_email: string | null
+        }
+        Insert: {
+          department?: string | null
+          employee_email?: string | null
+          employee_id?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          position?: string | null
+          unmatched_people_developer_email?: string | null
+        }
+        Update: {
+          department?: string | null
+          employee_email?: string | null
+          employee_id?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          position?: string | null
+          unmatched_people_developer_email?: string | null
+        }
+        Relationships: []
       }
       users: {
         Row: {
@@ -302,27 +227,6 @@ export type Database = {
       }
     }
     Views: {
-      meeting_details: {
-        Row: {
-          action_item_count: number | null
-          completed_action_items: number | null
-          created_at: string | null
-          date: string | null
-          department: string | null
-          employee_email: string | null
-          employee_name: string | null
-          id: string | null
-          manager_email: string | null
-          manager_name: string | null
-          mood_score: number | null
-          overdue_action_items: number | null
-          pending_action_items: number | null
-          position: string | null
-          summary: string | null
-          topic_count: number | null
-        }
-        Relationships: []
-      }
       rls_policy_summary: {
         Row: {
           policy_count: number | null
@@ -542,3 +446,27 @@ export const Constants = {
     },
   },
 } as const
+
+// Custom interfaces for JSON fields
+export interface ActionPoint {
+  id: string
+  description: string
+  notes?: string
+  status: 'pending' | 'completed' | 'overdue'
+  priority: 'low' | 'medium' | 'high'
+  assignee?: string
+  due_date?: string
+  created_at: string
+  migrated_from?: string
+  original_topic_id?: string
+}
+
+export interface Followup {
+  id: string
+  description: string
+  notes?: string
+  status: 'pending' | 'completed'
+  priority: 'low' | 'medium' | 'high'
+  due_date?: string
+  created_at: string
+}
