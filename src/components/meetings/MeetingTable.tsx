@@ -135,7 +135,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
   const filteredMeetings = meetingData.filter((meeting) => {
     const matchesSearch = meeting.employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          meeting.employee.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         meeting.summary?.toLowerCase().includes(searchTerm.toLowerCase());
+                         (meeting.summary || '').toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesEmployee = selectedEmployee === 'all' || meeting.employee.email === selectedEmployee;
     const matchesStatus = selectedStatus === 'all' || meeting.status === selectedStatus;

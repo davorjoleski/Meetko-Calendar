@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,7 +7,8 @@ import MeetingFilters from '@/components/meetings/MeetingFilters';
 import Register11Button from '@/components/meetings/Register11Button';
 
 const Meetings = () => {
-  const [selectedTimeframe, setSelectedTimeframe] = useState('this_month');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedEmployee, setSelectedEmployee] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
 
   return (
@@ -95,14 +95,15 @@ const Meetings = () => {
           <CardContent>
             <div className="space-y-4">
               <MeetingFilters
-                selectedTimeframe={selectedTimeframe}
-                onTimeframeChange={setSelectedTimeframe}
+                selectedEmployee={selectedEmployee}
+                onEmployeeChange={setSelectedEmployee}
                 selectedStatus={selectedStatus}
                 onStatusChange={setSelectedStatus}
               />
               <MeetingTable
-                timeframe={selectedTimeframe}
-                status={selectedStatus}
+                searchTerm={searchTerm}
+                selectedEmployee={selectedEmployee}
+                selectedStatus={selectedStatus}
               />
             </div>
           </CardContent>
