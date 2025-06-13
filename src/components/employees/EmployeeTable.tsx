@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { MoreHorizontal, Mail } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 
 interface EmployeeTableProps {
@@ -163,8 +163,8 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 <div className="text-gray-900">{calculateTenure(employee.hire_date)}</div>
               </TableCell>
               <TableCell className="text-right">
-                <Button variant="ghost" size="sm">
-                  <MoreHorizontal className="w-4 h-4" />
+                <Button variant="default" size="sm">
+                  Record 1:1
                 </Button>
               </TableCell>
             </TableRow>
