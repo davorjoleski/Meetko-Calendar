@@ -1,5 +1,5 @@
-
 import React from 'react';
+import { User } from 'lucide-react';
 
 const complianceData = [
   { name: 'Sarah Johnson', completion: 92, status: 'good' },
