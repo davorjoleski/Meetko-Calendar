@@ -19,13 +19,13 @@ export const useMeetings = () => {
         return [];
       }
 
-      // For now, let's query the meetings table directly using user IDs
+      // Query the meetings table and join with users and employees tables
       let query = supabase
         .from('meetings')
         .select(`
           *,
           manager:manager_id(full_name, email, role),
-          employee:employee_id(full_name, email, role, position),
+          employee:employee_id(first_name, last_name, email, position, department),
           meeting_topics(topic, notes),
           action_items(id, description, status, due_date)
         `)
@@ -61,7 +61,7 @@ export const useMeetings = () => {
         mood_score: meeting.mood_score,
         manager_name: meeting.manager?.full_name,
         manager_email: meeting.manager?.email,
-        employee_name: meeting.employee?.full_name,
+        employee_name: meeting.employee ? `${meeting.employee.first_name} ${meeting.employee.last_name || ''}`.trim() : '',
         employee_email: meeting.employee?.email,
         position: meeting.employee?.position,
         department: meeting.employee?.department,
