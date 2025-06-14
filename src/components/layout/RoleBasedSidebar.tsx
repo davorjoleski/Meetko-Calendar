@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
@@ -20,6 +19,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
   useSidebar,
 } from '../ui/sidebar';
 
@@ -130,27 +130,9 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
       </SidebarContent>
 
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton 
-              tooltip={state === "collapsed" ? user?.full_name || 'Unknown User' : undefined}
-            >
-              <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-medium">{getUserInitials()}</span>
-              </div>
-              {state === "expanded" && (
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {user?.full_name || 'Unknown User'}
-                  </p>
-                  <p className="text-xs text-gray-500 truncate">
-                    {formatRole(userRole)}
-                  </p>
-                </div>
-              )}
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <div className="flex justify-center p-2">
+          <SidebarTrigger />
+        </div>
       </SidebarFooter>
     </Sidebar>
   );
