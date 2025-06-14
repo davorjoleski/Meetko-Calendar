@@ -10,6 +10,15 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '../ui/pagination';
 import { useEmployees } from '../../hooks/useEmployees';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -25,6 +34,8 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const { user } = useAuth();
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
 
   // Mock data for last 1:1 meetings with current user
   const generateMockLast1on1Date = (employeeId: string) => {
@@ -119,6 +130,12 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     });
   }, [peopleUnderCare, sortField, sortDirection]);
 
+  // Pagination logic
+  const totalPages = Math.ceil(sortedPeopleUnderCare.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentPageData = sortedPeopleUnderCare.slice(startIndex, endIndex);
+
   const handleSort = (field: SortField) => {
     if (sortField === field) {
       // Cycle through: asc -> desc -> null
@@ -132,6 +149,8 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
       setSortField(field);
       setSortDirection('asc');
     }
+    // Reset to first page when sorting changes
+    setCurrentPage(1);
   };
 
   const getSortIcon = (field: SortField) => {
@@ -223,6 +242,11 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           <h3 className="text-lg font-semibold text-gray-900">
             People that I care for ({peopleUnderCare.length})
           </h3>
+          {totalPages > 1 && (
+            <div className="text-sm text-gray-500">
+              Showing {startIndex + 1} to {Math.min(endIndex, sortedPeopleUnderCare.length)} of {sortedPeopleUnderCare.length} people
+            </div>
+          )}
         </div>
       </div>
       
@@ -263,8 +287,8 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sortedPeopleUnderCare.length > 0 ? (
-            sortedPeopleUnderCare.map((employee) => {
+          {currentPageData.length > 0 ? (
+            currentPageData.map((employee) => {
               const mockLast1on1Date = generateMockLast1on1Date(employee.id);
               const mockLast1on1WithOthers = generateMockLast1on1WithOthers(employee.id);
               const isOverdue = isOverdue1on1(mockLast1on1Date);
@@ -326,6 +350,69 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           )}
         </TableBody>
       </Table>
+
+      {totalPages > 1 && (
+        <div className="p-4 border-t border-gray-200">
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  href="#" 
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage > 1) setCurrentPage(currentPage - 1);
+                  }}
+                  className={currentPage === 1 ? 'pointer-events-none opacity-50' : ''}
+                />
+              </PaginationItem>
+              
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                if (
+                  page === 1 ||
+                  page === totalPages ||
+                  (page >= currentPage - 1 && page <= currentPage + 1)
+                ) {
+                  return (
+                    <PaginationItem key={page}>
+                      <PaginationLink
+                        href="#"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setCurrentPage(page);
+                        }}
+                        isActive={currentPage === page}
+                      >
+                        {page}
+                      </PaginationLink>
+                    </PaginationItem>
+                  );
+                } else if (
+                  page === currentPage - 2 ||
+                  page === currentPage + 2
+                ) {
+                  return (
+                    <PaginationItem key={page}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  );
+                }
+                return null;
+              })}
+              
+              <PaginationItem>
+                <PaginationNext 
+                  href="#" 
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+                  }}
+                  className={currentPage === totalPages ? 'pointer-events-none opacity-50' : ''}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
     </div>
   );
 };
