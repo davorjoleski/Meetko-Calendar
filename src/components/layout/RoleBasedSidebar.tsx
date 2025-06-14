@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
@@ -9,6 +10,18 @@ import {
   Heart
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '../ui/sidebar';
 
 interface RoleBasedSidebarProps {
   userRole: string;
@@ -17,6 +30,7 @@ interface RoleBasedSidebarProps {
 const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
   const location = useLocation();
   const { user } = useAuth();
+  const { state } = useSidebar();
   
   const getNavigationItems = () => {
     const baseItems = [
@@ -75,60 +89,70 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
   };
 
   return (
-    <div className="w-64 bg-white border-r border-gray-200 h-screen flex flex-col">
-      {/* Logo */}
-      <div className="p-6 border-b border-gray-200">
+    <Sidebar collapsible="icon" className="border-r">
+      <SidebarHeader>
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
             <Calendar className="w-6 h-6 text-white" />
           </div>
-          <div className="flex flex-col">
-            <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              MeetKo
-            </span>
-            <span className="text-xs text-gray-500 font-medium">Meeting Excellence</span>
-          </div>
+          {state === "expanded" && (
+            <div className="flex flex-col">
+              <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                MeetKo
+              </span>
+              <span className="text-xs text-gray-500 font-medium">Meeting Excellence</span>
+            </div>
+          )}
         </div>
-      </div>
+      </SidebarHeader>
 
-      {/* Navigation */}
-      <nav className="flex-1 p-4">
-        <ul className="space-y-2">
-          {navigationItems.map((item) => (
-            <li key={item.name}>
-              <Link
-                to={item.href}
-                className={`flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  item.current
-                    ? 'bg-gray-100 text-gray-900'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                }`}
-              >
-                <item.icon className="w-5 h-5" />
-                <span>{item.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {navigationItems.map((item) => (
+                <SidebarMenuItem key={item.name}>
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={item.current}
+                    tooltip={state === "collapsed" ? item.name : undefined}
+                  >
+                    <Link to={item.href}>
+                      <item.icon className="w-5 h-5" />
+                      <span>{item.name}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
 
-      {/* User Profile */}
-      <div className="p-4 border-t border-gray-200">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
-            <span className="text-white text-sm font-medium">{getUserInitials()}</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">
-              {user?.full_name || 'Unknown User'}
-            </p>
-            <p className="text-xs text-gray-500 truncate">
-              {formatRole(userRole)}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton 
+              tooltip={state === "collapsed" ? user?.full_name || 'Unknown User' : undefined}
+            >
+              <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                <span className="text-white text-sm font-medium">{getUserInitials()}</span>
+              </div>
+              {state === "expanded" && (
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {user?.full_name || 'Unknown User'}
+                  </p>
+                  <p className="text-xs text-gray-500 truncate">
+                    {formatRole(userRole)}
+                  </p>
+                </div>
+              )}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
   );
 };
 
