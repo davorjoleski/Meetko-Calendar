@@ -78,7 +78,7 @@ const RecentMeetings = () => {
                   <div>
                     <div className="flex items-center space-x-2">
                       <span className="font-medium text-gray-900">
-                        {meeting.employee_name} & {meeting.manager_name}
+                        {meeting.employee_name}
                       </span>
                       <Badge variant="secondary" className={getStatusColor(meeting.status)}>
                         {meeting.status.replace('_', ' ')}
