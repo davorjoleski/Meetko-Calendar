@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -7,9 +8,7 @@ import { useEmployees } from '../hooks/useEmployees';
 import { ArrowLeft, Edit } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import EmployeeProfileHeader from '../components/employees/EmployeeProfileHeader';
-import EmployeeAttendanceChart from '../components/employees/EmployeeAttendanceChart';
 import EmployeePerformanceMetrics from '../components/employees/EmployeePerformanceMetrics';
-import EmployeeCurrentProjects from '../components/employees/EmployeeCurrentProjects';
 import EmployeeTimeline from '../components/employees/EmployeeTimeline';
 
 const EmployeeDetails = () => {
@@ -61,10 +60,9 @@ const EmployeeDetails = () => {
           {/* Employee Profile Header */}
           <EmployeeProfileHeader employee={employee} />
 
-          {/* Main Content Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+          {/* Main Content Grid - Skills Assessment takes full width */}
+          <div className="mt-8">
             <EmployeePerformanceMetrics />
-            <EmployeeCurrentProjects />
           </div>
           
           {/* Full Width Timeline */}
