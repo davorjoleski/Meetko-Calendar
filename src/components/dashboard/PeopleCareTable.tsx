@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -171,9 +172,14 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                     <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="default" size="sm">
-                      Record 1:1
-                    </Button>
+                    <div className="flex items-center justify-end space-x-2">
+                      <Button variant="default" size="sm">
+                        1:1
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        Event
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               );
