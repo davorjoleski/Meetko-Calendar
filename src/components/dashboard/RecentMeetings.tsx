@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Calendar, Clock, Users } from 'lucide-react';
+import { Calendar, Clock } from 'lucide-react';
 import { useMeetings } from '../../hooks/useMeetings';
 
 const RecentMeetings = () => {
@@ -88,13 +88,6 @@ const RecentMeetings = () => {
                       <div className="flex items-center space-x-1">
                         <Clock className="w-3 h-3" />
                         <span>{formatDate(meeting.date)}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Users className="w-3 h-3" />
-                        <span>{meeting.action_points_count || 0} action points</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <span>{meeting.followups_count || 0} follow-ups</span>
                       </div>
                     </div>
                   </div>
