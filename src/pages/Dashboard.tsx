@@ -8,11 +8,13 @@ import UserSwitcher from '../components/UserSwitcher';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const Dashboard = () => {
-  const { userRole } = useAuth();
+  const { userRole, user } = useAuth();
 
   if (!userRole) {
     return <div>Loading...</div>;
   }
+
+  const userName = user?.full_name || 'User';
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -25,7 +27,7 @@ const Dashboard = () => {
             <div className="flex items-center mb-6">
               <SidebarTrigger className="mr-2" />
               <div className="flex-1">
-                <RoleBasedHeader userRole={userRole} />
+                <RoleBasedHeader userRole={userRole} userName={userName} />
               </div>
             </div>
             
