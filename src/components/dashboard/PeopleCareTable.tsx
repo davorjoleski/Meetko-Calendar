@@ -326,47 +326,16 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                         variant="secondary"
                         size="sm"
                         onClick={() => {
-                          // Placeholder for schedule logic, can be handled in future
                           console.log('Schedule 1:1 clicked for', employee.id);
                         }}
                       >
                         Schedule 1:1
                       </Button>
-                      <Button
+                      <Register11Button
                         variant="default"
                         size="sm"
-                        onClick={() => {
-                          // Open the 1:1 modal (replace with actual logic if needed)
-                          // We'll use Register11Button's opening logic by forwarding the click to open the internal modal
-                          // Or replace Register11Button below with a custom modal open logic if needed in the future
-                          document.getElementById(`register11-modal-${employee.id}`)?.click();
-                        }}
-                      >
-                        1:1
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          // Placeholder for event logic
-                          console.log('Event button clicked');
-                        }}
-                      >
-                        Event
-                      </Button>
-                      {/* Hidden trigger for Register11Button modal for "1:1" click */}
-                      <span style={{ display: "none" }}>
-                        <Register11Button
-                          variant="default"
-                          size="sm"
-                          preSelectedEmployeeId={employee.id}
-                          className=""
-                          // This hidden button can be triggered by a programmatic click
-                          // Assign an id to be triggered by "1:1" above
-                          // All state logic handled internally
-                          id={`register11-modal-${employee.id}`}
-                        />
-                      </span>
+                        preSelectedEmployeeId={employee.id}
+                      />
                     </div>
                   </TableCell>
                 </TableRow>
