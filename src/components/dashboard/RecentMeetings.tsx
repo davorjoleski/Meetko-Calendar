@@ -11,11 +11,11 @@ const RecentMeetings = () => {
 
   if (isLoading) {
     return (
-      <Card>
+      <Card className="h-full flex flex-col">
         <CardHeader>
           <CardTitle>Recent Meetings</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex-1 flex items-center justify-center">
           <div className="text-center py-4">Loading meetings...</div>
         </CardContent>
       </Card>
@@ -56,14 +56,14 @@ const RecentMeetings = () => {
   };
 
   return (
-    <Card>
+    <Card className="h-full flex flex-col">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Calendar className="w-5 h-5" />
           Recent Meetings
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex-1 overflow-auto">
         <div className="space-y-4">
           {recentMeetings.length === 0 ? (
             <div className="text-center py-8 text-gray-500">

@@ -43,10 +43,28 @@ const Dashboard = () => {
             <RoleBasedMetrics userRole={userRole} />
 
             <div className="space-y-8 mt-8">
-              {shouldShowMoodChart && (
-                <div>
-                  <PeopleMoodChart />
+              {shouldShowMoodChart && shouldShowRecentMeetings ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <div className="h-[400px]">
+                    <PeopleMoodChart />
+                  </div>
+                  <div className="h-[400px]">
+                    <RecentMeetings />
+                  </div>
                 </div>
+              ) : (
+                <>
+                  {shouldShowMoodChart && (
+                    <div>
+                      <PeopleMoodChart />
+                    </div>
+                  )}
+                  {shouldShowRecentMeetings && (
+                    <div>
+                      <RecentMeetings />
+                    </div>
+                  )}
+                </>
               )}
               
               {shouldShowPeopleCareTable && (
@@ -62,7 +80,7 @@ const Dashboard = () => {
                   </div>
                 )}
                 
-                {shouldShowRecentMeetings && (
+                {shouldShowRecentMeetings && !shouldShowMoodChart && (
                   <div className={shouldShowTeamTable ? "" : "lg:col-span-2"}>
                     <RecentMeetings />
                   </div>

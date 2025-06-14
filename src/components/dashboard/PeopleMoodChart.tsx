@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useMoodData, TimeRange } from '../../hooks/useMoodData';
@@ -33,7 +34,7 @@ const PeopleMoodChart = () => {
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <div className="bg-white rounded-lg border border-gray-200 p-6 h-full flex flex-col">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900">Average Employee Mood</h3>
           <Select value={selectedTimeRange} onValueChange={handleTimeRangeChange}>
@@ -49,7 +50,7 @@ const PeopleMoodChart = () => {
             </SelectContent>
           </Select>
         </div>
-        <div className="h-64 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <p className="text-red-600 mb-2">Error loading mood data</p>
             <p className="text-sm text-gray-500">{error.message}</p>
@@ -60,7 +61,7 @@ const PeopleMoodChart = () => {
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6">
+    <div className="bg-white rounded-lg border border-gray-200 p-6 h-full flex flex-col">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-lg font-semibold text-gray-900">Average Employee Mood</h3>
         <Select value={selectedTimeRange} onValueChange={handleTimeRangeChange}>
@@ -77,7 +78,7 @@ const PeopleMoodChart = () => {
         </Select>
       </div>
       
-      <div className="h-64">
+      <div className="flex-1 min-h-0">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
