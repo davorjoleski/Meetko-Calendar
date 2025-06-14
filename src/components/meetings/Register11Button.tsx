@@ -20,7 +20,7 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
-    <>
+    <div className="flex items-center space-x-2">
       <Button
         variant={variant}
         size={size}
@@ -28,7 +28,19 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
         onClick={() => setModalOpen(true)}
       >
         <Plus className="w-4 h-4 mr-2" />
-        Record 1:1
+        1:1
+      </Button>
+      
+      <Button
+        variant="outline"
+        size={size}
+        className={className}
+        onClick={() => {
+          // Event button logic will be added later
+          console.log('Event button clicked');
+        }}
+      >
+        Event
       </Button>
       
       <Register11Modal
@@ -36,7 +48,7 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
         onOpenChange={setModalOpen}
         preSelectedEmployeeId={preSelectedEmployeeId}
       />
-    </>
+    </div>
   );
 };
 
