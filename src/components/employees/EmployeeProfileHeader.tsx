@@ -80,8 +80,8 @@ const EmployeeProfileHeader: React.FC<EmployeeProfileHeaderProps> = ({ employee 
                 <User className="w-4 h-4 text-purple-600" />
               </div>
               <div>
-                <div className="text-sm text-gray-500">Employee status</div>
-                <div className="font-medium text-gray-900">Full time</div>
+                <div className="text-sm text-gray-500">Direct Manager</div>
+                <div className="font-medium text-gray-900">Igor Ginoski</div>
               </div>
             </div>
 
