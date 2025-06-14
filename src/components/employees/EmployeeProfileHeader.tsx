@@ -1,9 +1,8 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
-import { Mail, User, MapPin, Briefcase, UserCheck } from 'lucide-react';
+import { Mail, User, Briefcase, UserCheck } from 'lucide-react';
 import { useUser } from '../../hooks/useUser';
 
 interface Employee {
@@ -114,16 +113,6 @@ const EmployeeProfileHeader: React.FC<EmployeeProfileHeaderProps> = ({ employee 
                     'Not assigned'
                   )}
                 </div>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                <MapPin className="w-4 h-4 text-orange-600" />
-              </div>
-              <div>
-                <div className="text-sm text-gray-500">Workplace</div>
-                <div className="font-medium text-gray-900">Onsite</div>
               </div>
             </div>
           </div>
