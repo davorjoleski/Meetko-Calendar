@@ -19,12 +19,12 @@ import { format, parseISO } from 'date-fns';
 
 interface TimelineEvent {
   id: string;
-  event_type: string; // maps to 'type' in old static data
+  event_type: string;
   title: string;
   description: string | null;
-  event_date: string; // ISO string date
+  event_date: string;
   category: string | null;
-  related_person_name: string | null; // maps to 'person'
+  related_person_name: string | null;
 }
 
 interface EmployeeTimelineProps {
@@ -32,6 +32,8 @@ interface EmployeeTimelineProps {
 }
 
 const fetchTimelineEvents = async (employeeId: string): Promise<TimelineEvent[]> => {
+  console.log('Fetching timeline events for employee:', employeeId);
+  
   const { data, error } = await supabase
     .from('employee_timeline_events')
     .select('*')
@@ -42,6 +44,8 @@ const fetchTimelineEvents = async (employeeId: string): Promise<TimelineEvent[]>
     console.error('Error fetching timeline events:', error);
     throw error;
   }
+  
+  console.log('Timeline events fetched:', data);
   return data || [];
 };
 
@@ -51,6 +55,8 @@ const EmployeeTimeline: React.FC<EmployeeTimelineProps> = ({ employeeId }) => {
     queryFn: () => fetchTimelineEvents(employeeId),
     enabled: !!employeeId,
   });
+
+  console.log('Timeline component state:', { events, isLoading, error, employeeId });
 
   const getEventIcon = (type: string) => {
     switch (type.toLowerCase()) {
@@ -117,10 +123,10 @@ const EmployeeTimeline: React.FC<EmployeeTimelineProps> = ({ employeeId }) => {
     try {
       return format(parseISO(dateString), "MMMM d, yyyy 'at' h:mm a");
     } catch (e) {
-      return dateString; // Fallback if date is not parsable
+      console.error('Error formatting date:', e);
+      return dateString;
     }
   };
-
 
   if (isLoading) {
     return (
@@ -146,26 +152,28 @@ const EmployeeTimeline: React.FC<EmployeeTimelineProps> = ({ employeeId }) => {
   }
 
   if (error) {
+    console.error('Timeline error:', error);
     return (
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold">Employee Timeline</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-red-500">Error loading timeline events.</p>
+          <p className="text-red-500">Error loading timeline events: {error.message}</p>
         </CardContent>
       </Card>
     );
   }
   
   if (!events || events.length === 0) {
-     return (
+    return (
       <Card>
         <CardHeader>
           <CardTitle className="text-lg font-semibold">Employee Timeline</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-gray-500">No timeline events recorded for this employee yet.</p>
+          <p className="text-sm text-gray-400 mt-2">Employee ID: {employeeId}</p>
         </CardContent>
       </Card>
     );
@@ -227,4 +235,3 @@ const EmployeeTimeline: React.FC<EmployeeTimelineProps> = ({ employeeId }) => {
 };
 
 export default EmployeeTimeline;
-
