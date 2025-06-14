@@ -4,6 +4,9 @@ import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import RoleBasedHeader from '../components/dashboard/RoleBasedHeader';
 import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
+import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
+import MyTeamTable from '../components/dashboard/MyTeamTable';
+import RecentMeetings from '../components/dashboard/RecentMeetings';
 import UserSwitcher from '../components/UserSwitcher';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
@@ -15,6 +18,10 @@ const Dashboard = () => {
   }
 
   const userName = user?.full_name || 'User';
+
+  const shouldShowMoodChart = userRole === 'general_manager' || userRole === 'people_developer' || userRole === 'people_manager';
+  const shouldShowTeamTable = userRole === 'general_manager' || userRole === 'people_manager';
+  const shouldShowRecentMeetings = userRole === 'general_manager' || userRole === 'people_developer' || userRole === 'people_manager';
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -32,6 +39,26 @@ const Dashboard = () => {
             </div>
             
             <RoleBasedMetrics userRole={userRole} />
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+              {shouldShowMoodChart && (
+                <div className="lg:col-span-2">
+                  <PeopleMoodChart />
+                </div>
+              )}
+              
+              {shouldShowTeamTable && (
+                <div>
+                  <MyTeamTable userRole={userRole} />
+                </div>
+              )}
+              
+              {shouldShowRecentMeetings && (
+                <div>
+                  <RecentMeetings />
+                </div>
+              )}
+            </div>
           </div>
         </SidebarInset>
       </div>
