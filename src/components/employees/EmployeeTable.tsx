@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
+import { Calendar } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 import Register11Button from '../meetings/Register11Button';
 
@@ -132,6 +133,12 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     navigate(`/employees/${employeeId}`);
   };
 
+  const handleSchedule1on1 = (employeeId: string, employeeName: string) => {
+    // For now, this could open a scheduling modal or navigate to a scheduling page
+    // This is a placeholder for future scheduling functionality
+    alert(`Schedule 1:1 with ${employeeName} - Feature coming soon!`);
+  };
+
   return (
     <div className="bg-white rounded-lg border border-gray-200">
       <div className="p-6 border-b border-gray-200">
@@ -191,7 +198,16 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div onClick={(e) => e.stopPropagation()}>
+                  <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-end gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSchedule1on1(employee.id, `${employee.first_name} ${employee.last_name || ''}`)}
+                      className="flex items-center gap-1 text-xs px-2"
+                    >
+                      <Calendar className="h-3 w-3" />
+                      Schedule
+                    </Button>
                     <Register11Button 
                       variant="default" 
                       size="sm" 
