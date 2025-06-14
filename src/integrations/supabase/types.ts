@@ -446,27 +446,3 @@ export const Constants = {
     },
   },
 } as const
-
-// Custom interfaces for JSON fields
-export interface ActionPoint {
-  id: string
-  description: string
-  notes?: string
-  status: 'pending' | 'completed' | 'overdue'
-  priority: 'low' | 'medium' | 'high'
-  assignee?: string
-  due_date?: string
-  created_at: string
-  migrated_from?: string
-  original_topic_id?: string
-}
-
-export interface Followup {
-  id: string
-  description: string
-  notes?: string
-  status: 'pending' | 'completed'
-  priority: 'low' | 'medium' | 'high'
-  due_date?: string
-  created_at: string
-}

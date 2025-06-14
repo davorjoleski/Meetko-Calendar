@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -23,7 +24,8 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
   searchTerm,
   selectedDepartment,
 }) => {
-    const { data: employees, isLoading, error } = useEmployees();
+  const navigate = useNavigate();
+  const { data: employees, isLoading, error } = useEmployees();
 
   // Mock data for last 1:1 meetings
   const generateMockLast1on1Date = (employeeId: string) => {
@@ -132,6 +134,10 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     }
   };
 
+  const handleEmployeeClick = (employeeId: string) => {
+    navigate(`/employees/${employeeId}`);
+  };
+
   return (
     <div className="bg-white rounded-lg border border-gray-200">
       <div className="p-6 border-b border-gray-200">
@@ -160,7 +166,11 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
             const mockLast1on1Date = generateMockLast1on1Date(employee.id);
             
             return (
-              <TableRow key={employee.id}>
+              <TableRow 
+                key={employee.id}
+                className="cursor-pointer hover:bg-gray-50"
+                onClick={() => handleEmployeeClick(employee.id)}
+              >
                 <TableCell>
                   <div className="flex items-center space-x-3">
                     <Avatar className="h-8 w-8">
@@ -203,11 +213,13 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Register11Button 
-                    variant="default" 
-                    size="sm" 
-                    preSelectedEmployeeId={employee.id}
-                  />
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <Register11Button 
+                      variant="default" 
+                      size="sm" 
+                      preSelectedEmployeeId={employee.id}
+                    />
+                  </div>
                 </TableCell>
               </TableRow>
             );
