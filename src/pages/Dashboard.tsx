@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
@@ -9,7 +8,7 @@ import MyTeamTable from '../components/dashboard/MyTeamTable';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
 import PeopleCareTable from '../components/dashboard/PeopleCareTable';
 import UserSwitcher from '../components/UserSwitcher';
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '../components/ui/sidebar';
 
 const Dashboard = () => {
   const { userRole, user } = useAuth();
@@ -33,11 +32,8 @@ const Dashboard = () => {
         
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
-            <div className="flex items-center mb-6">
-              <SidebarTrigger className="mr-2" />
-              <div className="flex-1">
-                <RoleBasedHeader userRole={userRole} userName={userName} />
-              </div>
+            <div className="mb-6">
+              <RoleBasedHeader userRole={userRole} userName={userName} />
             </div>
             
             <RoleBasedMetrics userRole={userRole} />
