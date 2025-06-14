@@ -3,7 +3,7 @@ import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
-import { Mail, User, MapPin, Briefcase } from 'lucide-react';
+import { Mail, User, MapPin, Briefcase, UserCheck } from 'lucide-react';
 
 interface Employee {
   id: string;
@@ -96,12 +96,12 @@ const EmployeeProfileHeader: React.FC<EmployeeProfileHeaderProps> = ({ employee 
             </div>
 
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                <MapPin className="w-4 h-4 text-green-600" />
+              <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
+                <UserCheck className="w-4 h-4 text-indigo-600" />
               </div>
               <div>
-                <div className="text-sm text-gray-500">Country</div>
-                <div className="font-medium text-gray-900">{employee.country || 'United States'}</div>
+                <div className="text-sm text-gray-500">People Developer</div>
+                <div className="font-medium text-gray-900">Sarah Johnson</div>
               </div>
             </div>
 
