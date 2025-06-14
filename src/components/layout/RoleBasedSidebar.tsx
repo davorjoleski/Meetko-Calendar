@@ -90,21 +90,21 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
 
   return (
     <Sidebar collapsible="icon" className="border-r">
-      <SidebarHeader>
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-            <Calendar className="w-6 h-6 text-white" />
-          </div>
-          {state === "expanded" && (
+      {state === "expanded" && (
+        <SidebarHeader>
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+              <Calendar className="w-6 h-6 text-white" />
+            </div>
             <div className="flex flex-col">
               <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
                 MeetKo
               </span>
               <span className="text-xs text-gray-500 font-medium">Meeting Excellence</span>
             </div>
-          )}
-        </div>
-      </SidebarHeader>
+          </div>
+        </SidebarHeader>
+      )}
 
       <SidebarContent>
         <SidebarGroup>
