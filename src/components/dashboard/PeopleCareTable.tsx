@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
+import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
 import {
@@ -16,9 +17,14 @@ interface PeopleCareTableProps {
   userRole: string;
 }
 
+type SortField = 'name' | 'lastMeetingWithMe' | 'lastMeetingWithOthers';
+type SortDirection = 'asc' | 'desc' | null;
+
 const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const { data: employees, isLoading, error } = useEmployees();
   const { user } = useAuth();
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
 
   // Mock data for last 1:1 meetings with current user
   const generateMockLast1on1Date = (employeeId: string) => {
@@ -80,6 +86,65 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
 
   const peopleUnderCare = getPeopleUnderCare();
 
+  // Sort functionality
+  const sortedPeopleUnderCare = useMemo(() => {
+    if (!sortField || !sortDirection) return peopleUnderCare;
+
+    return [...peopleUnderCare].sort((a, b) => {
+      let aValue: string | number;
+      let bValue: string | number;
+
+      switch (sortField) {
+        case 'name':
+          aValue = `${a.first_name} ${a.last_name || ''}`.toLowerCase();
+          bValue = `${b.first_name} ${b.last_name || ''}`.toLowerCase();
+          break;
+        case 'lastMeetingWithMe':
+          aValue = new Date(generateMockLast1on1Date(a.id)).getTime();
+          bValue = new Date(generateMockLast1on1Date(b.id)).getTime();
+          break;
+        case 'lastMeetingWithOthers':
+          aValue = new Date(generateMockLast1on1WithOthers(a.id).date).getTime();
+          bValue = new Date(generateMockLast1on1WithOthers(b.id).date).getTime();
+          break;
+        default:
+          return 0;
+      }
+
+      if (sortDirection === 'asc') {
+        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+      } else {
+        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+      }
+    });
+  }, [peopleUnderCare, sortField, sortDirection]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      // Cycle through: asc -> desc -> null
+      if (sortDirection === 'asc') {
+        setSortDirection('desc');
+      } else if (sortDirection === 'desc') {
+        setSortField(null);
+        setSortDirection(null);
+      }
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="h-4 w-4" />;
+    }
+    if (sortDirection === 'asc') {
+      return <ArrowUp className="h-4 w-4" />;
+    }
+    return <ArrowDown className="h-4 w-4" />;
+  };
+
+  // Helper functions for initials, date formatting, etc.
   const getInitials = (firstName: string, lastName?: string) => {
     const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');
     return initials.toUpperCase();
@@ -164,15 +229,42 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Employee</TableHead>
-            <TableHead>Last 1:1 with me</TableHead>
-            <TableHead>Last 1:1 with others</TableHead>
+            <TableHead>
+              <Button 
+                variant="ghost" 
+                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                onClick={() => handleSort('name')}
+              >
+                Employee
+                {getSortIcon('name')}
+              </Button>
+            </TableHead>
+            <TableHead>
+              <Button 
+                variant="ghost" 
+                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                onClick={() => handleSort('lastMeetingWithMe')}
+              >
+                Last 1:1 with me
+                {getSortIcon('lastMeetingWithMe')}
+              </Button>
+            </TableHead>
+            <TableHead>
+              <Button 
+                variant="ghost" 
+                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                onClick={() => handleSort('lastMeetingWithOthers')}
+              >
+                Last 1:1 with others
+                {getSortIcon('lastMeetingWithOthers')}
+              </Button>
+            </TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {peopleUnderCare.length > 0 ? (
-            peopleUnderCare.map((employee) => {
+          {sortedPeopleUnderCare.length > 0 ? (
+            sortedPeopleUnderCare.map((employee) => {
               const mockLast1on1Date = generateMockLast1on1Date(employee.id);
               const mockLast1on1WithOthers = generateMockLast1on1WithOthers(employee.id);
               const isOverdue = isOverdue1on1(mockLast1on1Date);
