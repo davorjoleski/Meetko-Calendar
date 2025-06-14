@@ -21,6 +21,7 @@ import {
 } from '../ui/pagination';
 import { useEmployees } from '../../hooks/useEmployees';
 import { useAuth } from '../../hooks/useAuth';
+import Register11Button from '../meetings/Register11Button';
 
 interface PeopleCareTableProps {
   userRole: string;
@@ -320,14 +321,11 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex items-center justify-end space-x-2">
-                      <Button variant="default" size="sm">
-                        1:1
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        Event
-                      </Button>
-                    </div>
+                    <Register11Button
+                      variant="default"
+                      size="sm"
+                      preSelectedEmployeeId={employee.id}
+                    />
                   </TableCell>
                 </TableRow>
               );
