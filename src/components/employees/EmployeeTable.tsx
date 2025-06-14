@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -175,9 +174,6 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                     <div>
                       <div className="font-medium text-gray-900">
                         {employee.first_name} {employee.last_name || ''}
-                      </div>
-                      <div className="text-sm text-gray-500">
-                        {employee.city && employee.country ? `${employee.city}, ${employee.country}` : 'Location not specified'}
                       </div>
                     </div>
                   </div>
