@@ -7,6 +7,7 @@ import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
 import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
 import MyTeamTable from '../components/dashboard/MyTeamTable';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
+import PeopleCareTable from '../components/dashboard/PeopleCareTable';
 import UserSwitcher from '../components/UserSwitcher';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
@@ -22,6 +23,7 @@ const Dashboard = () => {
   const shouldShowMoodChart = userRole === 'general_manager' || userRole === 'people_developer' || userRole === 'people_manager';
   const shouldShowTeamTable = userRole === 'general_manager' || userRole === 'people_manager';
   const shouldShowRecentMeetings = userRole === 'general_manager' || userRole === 'people_developer' || userRole === 'people_manager';
+  const shouldShowPeopleCareTable = userRole === 'people_developer';
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -44,6 +46,12 @@ const Dashboard = () => {
               {shouldShowMoodChart && (
                 <div>
                   <PeopleMoodChart />
+                </div>
+              )}
+              
+              {shouldShowPeopleCareTable && (
+                <div>
+                  <PeopleCareTable userRole={userRole} />
                 </div>
               )}
               
