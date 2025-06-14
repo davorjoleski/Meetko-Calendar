@@ -8,8 +8,6 @@ import { useEmployees } from '../hooks/useEmployees';
 import { ArrowLeft, Edit } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import EmployeeProfileHeader from '../components/employees/EmployeeProfileHeader';
-import EmployeePersonalInfo from '../components/employees/EmployeePersonalInfo';
-import EmployeeEducationalInfo from '../components/employees/EmployeeEducationalInfo';
 import EmployeeAttendanceChart from '../components/employees/EmployeeAttendanceChart';
 import EmployeePerformanceMetrics from '../components/employees/EmployeePerformanceMetrics';
 import EmployeeCurrentProjects from '../components/employees/EmployeeCurrentProjects';
@@ -64,21 +62,14 @@ const EmployeeDetails = () => {
           <EmployeeProfileHeader employee={employee} />
 
           {/* Main Content Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
-            {/* Left Column - Personal & Educational Info */}
-            <div className="lg:col-span-1 space-y-6">
-              <EmployeePersonalInfo employee={employee} />
-              <EmployeeEducationalInfo />
-            </div>
-
-            {/* Right Column - Charts and Projects */}
-            <div className="lg:col-span-2 space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <EmployeePerformanceMetrics />
-                <EmployeeCurrentProjects />
-              </div>
-              <EmployeeAttendanceChart />
-            </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+            <EmployeePerformanceMetrics />
+            <EmployeeCurrentProjects />
+          </div>
+          
+          {/* Full Width Attendance Chart */}
+          <div className="mt-6">
+            <EmployeeAttendanceChart />
           </div>
         </div>
       </div>
