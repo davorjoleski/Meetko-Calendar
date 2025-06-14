@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -11,7 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Mail } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 import Register11Button from '../meetings/Register11Button';
 
@@ -83,11 +83,6 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     return initials.toUpperCase();
   };
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString();
-  };
-
   const calculateTenure = (hireDateString: string) => {
     if (!hireDateString) return 'N/A';
     
@@ -154,8 +149,6 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
             <TableHead>Employee</TableHead>
             <TableHead>Position</TableHead>
             <TableHead>Department</TableHead>
-            <TableHead>Contact</TableHead>
-            <TableHead>Hire Date</TableHead>
             <TableHead>Tenure</TableHead>
             <TableHead>Last 1:1</TableHead>
             <TableHead className="text-right">Actions</TableHead>
@@ -194,17 +187,6 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                 </TableCell>
                 <TableCell>
                   <div className="text-gray-900">{employee.department || 'N/A'}</div>
-                </TableCell>
-                <TableCell>
-                  {employee.email && (
-                    <div className="flex items-center space-x-2 text-sm text-gray-600">
-                      <Mail className="w-3 h-3" />
-                      <span>{employee.email}</span>
-                    </div>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <div className="text-gray-900">{formatDate(employee.hire_date)}</div>
                 </TableCell>
                 <TableCell>
                   <div className="text-gray-900">{calculateTenure(employee.hire_date)}</div>
