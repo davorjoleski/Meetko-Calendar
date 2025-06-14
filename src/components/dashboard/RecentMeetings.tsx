@@ -1,117 +1,120 @@
 
 import React from 'react';
-import { Calendar, User } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Badge } from '../ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Calendar, Clock, Users } from 'lucide-react';
 import { useMeetings } from '../../hooks/useMeetings';
 
-const getMoodEmoji = (mood: number) => {
-  const emojis = ['😔', '😕', '😐', '😊', '😄'];
-  return emojis[mood - 1] || '😐';
-};
-
 const RecentMeetings = () => {
-  const { data: meetings = [], isLoading, error } = useMeetings();
-  
-  // Get the 3 most recent meetings for the recent meetings widget
-  const recentMeetings = meetings.slice(0, 3);
+  const { data: meetings, isLoading } = useMeetings();
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">Recent Meetings</h3>
-        </div>
-        <div className="text-center py-4">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500 mx-auto mb-2"></div>
-          <p className="text-gray-600 text-sm">Loading meetings...</p>
-        </div>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Meetings</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-4">Loading meetings...</div>
+        </CardContent>
+      </Card>
     );
   }
 
-  if (error) {
-    return (
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">Recent Meetings</h3>
-        </div>
-        <div className="text-center py-4">
-          <p className="text-red-600 text-sm">Error loading meetings</p>
-        </div>
-      </div>
-    );
-  }
+  const recentMeetings = meetings?.slice(0, 5) || [];
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'healthy':
+        return 'bg-green-100 text-green-800';
+      case 'at_risk':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'needs_attention':
+        return 'bg-red-100 text-red-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getMoodEmoji = (moodScore: number | null) => {
+    if (!moodScore) return '😐';
+    if (moodScore >= 8) return '😊';
+    if (moodScore >= 6) return '🙂';
+    if (moodScore >= 4) return '😐';
+    if (moodScore >= 2) return '😕';
+    return '😢';
+  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      month: 'short', 
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
       day: 'numeric',
       year: 'numeric'
     });
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-gray-900">Recent Meetings</h3>
-        <button className="text-sm text-blue-600 hover:text-blue-700 font-medium">
-          View all
-        </button>
-      </div>
-      
-      {recentMeetings.length === 0 ? (
-        <div className="text-center py-8">
-          <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500">No recent meetings found</p>
-        </div>
-      ) : (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Calendar className="w-5 h-5" />
+          Recent Meetings
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
         <div className="space-y-4">
-          {recentMeetings.map((meeting) => (
-            <div key={meeting.id} className="flex items-center space-x-4 p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-colors">
-              <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
-                <User className="w-5 h-5 text-gray-600" />
-              </div>
-              
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {meeting.employee_name}
-                  </p>
-                  <div className="flex items-center space-x-2">
-                    {meeting.mood_score && (
-                      <span className="text-lg">{getMoodEmoji(meeting.mood_score)}</span>
-                    )}
-                    <span className="text-xs text-gray-500">{formatDate(meeting.date)}</span>
-                  </div>
-                </div>
-                
-                <p className="text-sm text-gray-500">{meeting.position}</p>
-                
-                <div className="flex items-center space-x-2 mt-2">
-                  <div className="flex flex-wrap gap-1">
-                    {meeting.topic_count > 0 && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {meeting.topic_count} topics
-                      </span>
-                    )}
-                    {meeting.action_item_count > 0 && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                        {meeting.action_item_count} action items
-                      </span>
-                    )}
-                    {meeting.summary && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                        Summary available
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
+          {recentMeetings.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <Calendar className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+              <p>No recent meetings</p>
             </div>
-          ))}
+          ) : (
+            recentMeetings.map((meeting) => (
+              <div key={meeting.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+                <div className="flex items-center space-x-3">
+                  <div className="text-2xl">{getMoodEmoji(meeting.mood_score)}</div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-medium text-gray-900">
+                        {meeting.employee_name} & {meeting.manager_name}
+                      </span>
+                      <Badge variant="secondary" className={getStatusColor(meeting.status)}>
+                        {meeting.status.replace('_', ' ')}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center space-x-4 text-sm text-gray-500 mt-1">
+                      <div className="flex items-center space-x-1">
+                        <Clock className="w-3 h-3" />
+                        <span>{formatDate(meeting.date)}</span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Users className="w-3 h-3" />
+                        <span>{meeting.action_points_count || 0} action points</span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <span>{meeting.followups_count || 0} follow-ups</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-medium text-gray-900">
+                    Mood: {meeting.mood_score || 'N/A'}/10
+                  </div>
+                  {meeting.summary && (
+                    <div className="text-xs text-gray-500 mt-1 max-w-48 truncate">
+                      {meeting.summary}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      )}
-    </div>
+      </CardContent>
+    </Card>
   );
 };
 
