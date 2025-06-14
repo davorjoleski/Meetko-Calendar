@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -11,6 +10,7 @@ import EmployeeProfileHeader from '../components/employees/EmployeeProfileHeader
 import EmployeeAttendanceChart from '../components/employees/EmployeeAttendanceChart';
 import EmployeePerformanceMetrics from '../components/employees/EmployeePerformanceMetrics';
 import EmployeeCurrentProjects from '../components/employees/EmployeeCurrentProjects';
+import EmployeeTimeline from '../components/employees/EmployeeTimeline';
 
 const EmployeeDetails = () => {
   const { id } = useParams<{ id: string }>();
@@ -67,9 +67,9 @@ const EmployeeDetails = () => {
             <EmployeeCurrentProjects />
           </div>
           
-          {/* Full Width Attendance Chart */}
+          {/* Full Width Timeline */}
           <div className="mt-6">
-            <EmployeeAttendanceChart />
+            <EmployeeTimeline />
           </div>
         </div>
       </div>
