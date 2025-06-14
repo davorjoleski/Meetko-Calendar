@@ -9,6 +9,53 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      employee_timeline_events: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          employee_id: string
+          event_date: string
+          event_type: string
+          id: string
+          related_person_name: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          employee_id: string
+          event_date: string
+          event_type: string
+          id?: string
+          related_person_name?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          employee_id?: string
+          event_date?: string
+          event_type?: string
+          id?: string
+          related_person_name?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_timeline_events_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           birth_date: string | null

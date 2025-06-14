@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -8,6 +7,7 @@ import { useEmployees } from '../hooks/useEmployees';
 import { ArrowLeft, Edit } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import EmployeeProfileHeader from '../components/employees/EmployeeProfileHeader';
+import EmployeeStatsSection from '../components/employees/EmployeeStatsSection';
 import EmployeePerformanceMetrics from '../components/employees/EmployeePerformanceMetrics';
 import EmployeeTimeline from '../components/employees/EmployeeTimeline';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
@@ -63,6 +63,9 @@ const EmployeeDetails = () => {
             {/* Employee Profile Header */}
             <EmployeeProfileHeader employee={employee} />
 
+            {/* Employee Stats Section - NEW */}
+            <EmployeeStatsSection />
+
             {/* Main Content Grid - Skills Assessment takes full width */}
             <div className="mt-8">
               <EmployeePerformanceMetrics />
@@ -70,7 +73,7 @@ const EmployeeDetails = () => {
             
             {/* Full Width Timeline */}
             <div className="mt-6">
-              <EmployeeTimeline />
+              <EmployeeTimeline employeeId={employee.id} /> {/* Pass employeeId */}
             </div>
           </div>
         </SidebarInset>
