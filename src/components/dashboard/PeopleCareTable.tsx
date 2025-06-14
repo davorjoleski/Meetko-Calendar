@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -21,9 +20,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const { data: employees, isLoading, error } = useEmployees();
   const { user } = useAuth();
 
-
-
-  // Mock data for last 1:1 meetings
+  // Mock data for last 1:1 meetings with current user
   const generateMockLast1on1Date = (employeeId: string) => {
     const hash = employeeId.split('').reduce((a, b) => {
       a = ((a << 5) - a) + b.charCodeAt(0);
@@ -34,6 +31,33 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     const date = new Date();
     date.setDate(date.getDate() - daysAgo);
     return date.toISOString().split('T')[0];
+  };
+
+  // Mock data for last 1:1 meetings with other managers
+  const generateMockLast1on1WithOthers = (employeeId: string) => {
+    const hash = employeeId.split('').reduce((a, b) => {
+      a = ((a << 5) - a) + b.charCodeAt(0);
+      return a & a;
+    }, 0);
+    
+    const daysAgo = Math.abs((hash * 2) % 200) + 1;
+    const date = new Date();
+    date.setDate(date.getDate() - daysAgo);
+    
+    // Mock manager names
+    const mockManagers = [
+      'Igor Ginoski',
+      'Marija Vasileska', 
+      'Darko Cvetkovski',
+      'Borche Ilioski'
+    ];
+    
+    const managerIndex = Math.abs(hash) % mockManagers.length;
+    
+    return {
+      date: date.toISOString().split('T')[0],
+      managerName: mockManagers[managerIndex]
+    };
   };
 
   // Filter employees based on People Developer role using dedicated_people_developer field
@@ -141,7 +165,8 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
         <TableHeader>
           <TableRow>
             <TableHead>Employee</TableHead>
-            <TableHead>Last 1:1</TableHead>
+            <TableHead>Last 1:1 with me</TableHead>
+            <TableHead>Last 1:1 with others</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -149,6 +174,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           {peopleUnderCare.length > 0 ? (
             peopleUnderCare.map((employee) => {
               const mockLast1on1Date = generateMockLast1on1Date(employee.id);
+              const mockLast1on1WithOthers = generateMockLast1on1WithOthers(employee.id);
               const isOverdue = isOverdue1on1(mockLast1on1Date);
               
               return (
@@ -171,6 +197,12 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                   <TableCell>
                     <div className="text-gray-900">{calculateTimeSinceLast1on1(mockLast1on1Date)}</div>
                   </TableCell>
+                  <TableCell>
+                    <div className="text-gray-900">
+                      <div>{calculateTimeSinceLast1on1(mockLast1on1WithOthers.date)}</div>
+                      <div className="text-sm text-gray-500">with {mockLast1on1WithOthers.managerName}</div>
+                    </div>
+                  </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end space-x-2">
                       <Button variant="default" size="sm">
@@ -186,7 +218,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
             })
           ) : (
             <TableRow>
-              <TableCell colSpan={3} className="text-center py-8">
+              <TableCell colSpan={4} className="text-center py-8">
                 <div className="text-gray-500">
                   <p className="mb-2">No people under your care found.</p>
                   <p className="text-sm">
