@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import Register11Modal from './Register11Modal';
+import EventRecordModal from '../events/EventRecordModal';
 
 interface Register11ButtonProps {
   variant?: 'default' | 'outline' | 'secondary' | 'ghost';
@@ -17,7 +18,8 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
   className,
   preSelectedEmployeeId,
 }) => {
-  const [modalOpen, setModalOpen] = useState(false);
+  const [meetingModalOpen, setMeetingModalOpen] = useState(false);
+  const [eventModalOpen, setEventModalOpen] = useState(false);
 
   return (
     <div className="flex items-center space-x-2">
@@ -25,7 +27,7 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
         variant={variant}
         size={size}
         className={className}
-        onClick={() => setModalOpen(true)}
+        onClick={() => setMeetingModalOpen(true)}
       >
         <Plus className="w-4 h-4 mr-2" />
         1:1
@@ -35,17 +37,20 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
         variant="outline"
         size={size}
         className={className}
-        onClick={() => {
-          // Event button logic will be added later
-          console.log('Event button clicked');
-        }}
+        onClick={() => setEventModalOpen(true)}
       >
         Event
       </Button>
       
       <Register11Modal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
+        open={meetingModalOpen}
+        onOpenChange={setMeetingModalOpen}
+        preSelectedEmployeeId={preSelectedEmployeeId}
+      />
+
+      <EventRecordModal
+        open={eventModalOpen}
+        onOpenChange={setEventModalOpen}
         preSelectedEmployeeId={preSelectedEmployeeId}
       />
     </div>

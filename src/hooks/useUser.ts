@@ -2,25 +2,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
-export const useUser = (userId: string | null | undefined) => {
+export const useUser = () => {
   return useQuery({
-    queryKey: ['user', userId],
+    queryKey: ['users'],
     queryFn: async () => {
-      if (!userId) return null;
-      
       const { data, error } = await supabase
         .from('users')
         .select('*')
-        .eq('id', userId)
-        .maybeSingle();
+        .order('full_name', { ascending: true });
       
       if (error) {
-        console.error('Error fetching user:', error);
+        console.error('Error fetching users:', error);
         throw error;
       }
       
-      return data;
+      return data || [];
     },
-    enabled: !!userId,
   });
 };
