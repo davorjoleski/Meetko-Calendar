@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Mail, User, MapPin, Briefcase, UserCheck } from 'lucide-react';
+import { useUser } from '../../hooks/useUser';
 
 interface Employee {
   id: string;
@@ -14,6 +15,7 @@ interface Employee {
   department: string | null;
   country: string | null;
   status: string | null;
+  dedicated_people_developer: string | null;
 }
 
 interface EmployeeProfileHeaderProps {
@@ -21,6 +23,8 @@ interface EmployeeProfileHeaderProps {
 }
 
 const EmployeeProfileHeader: React.FC<EmployeeProfileHeaderProps> = ({ employee }) => {
+  const { data: peopleDevUser, isLoading: isLoadingPeopleDevUser } = useUser(employee.dedicated_people_developer);
+
   const getInitials = (firstName: string, lastName?: string | null) => {
     const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');
     return initials.toUpperCase();
@@ -101,7 +105,15 @@ const EmployeeProfileHeader: React.FC<EmployeeProfileHeaderProps> = ({ employee 
               </div>
               <div>
                 <div className="text-sm text-gray-500">People Developer</div>
-                <div className="font-medium text-gray-900">Sarah Johnson</div>
+                <div className="font-medium text-gray-900">
+                  {isLoadingPeopleDevUser ? (
+                    'Loading...'
+                  ) : peopleDevUser ? (
+                    peopleDevUser.full_name || 'No name available'
+                  ) : (
+                    'Not assigned'
+                  )}
+                </div>
               </div>
             </div>
 
