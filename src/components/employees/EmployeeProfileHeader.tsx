@@ -1,8 +1,9 @@
+
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
-import { Button } from '../ui/button';
-import { Mail, User, Briefcase, UserCheck } from 'lucide-react';
+// Removed Button import as it's no longer used
+import { User, Briefcase, UserCheck } from 'lucide-react'; // Removed Mail icon
 import { useUser } from '../../hooks/useUser';
 
 interface Employee {
@@ -67,13 +68,7 @@ const EmployeeProfileHeader: React.FC<EmployeeProfileHeaderProps> = ({ employee 
                 </span>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-sm text-gray-500 mb-1"># EMP-3728</div>
-              <Button variant="outline" size="sm">
-                <Mail className="w-4 h-4 mr-2" />
-                Send email
-              </Button>
-            </div>
+            {/* Removed the employee ID and Send Email button div */}
           </div>
 
           {/* Employee Details Grid */}
