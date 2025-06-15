@@ -3,9 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -27,21 +25,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import { Textarea } from '@/components/ui/textarea';
-import { Slider } from '@/components/ui/slider';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Input } from '@/components/ui/input';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import MoodSelector from './MoodSelector';
+import StatusSelector from './StatusSelector';
+import TopicManager from './TopicManager';
+import DateTimeSelector from './DateTimeSelector';
 
 const topicSchema = z.object({
   topic: z.string().min(1, 'Topic is required'),
@@ -70,20 +63,6 @@ interface Register11ModalProps {
   onOpenChange: (open: boolean) => void;
   preSelectedEmployeeId?: string;
 }
-
-const moodData = {
-  1: { emoji: '😔', description: 'Very unhappy', color: 'text-red-500' },
-  2: { emoji: '😟', description: 'Unhappy', color: 'text-orange-500' },
-  3: { emoji: '😐', description: 'Neutral', color: 'text-yellow-500' },
-  4: { emoji: '😊', description: 'Happy', color: 'text-green-400' },
-  5: { emoji: '😄', description: 'Very happy', color: 'text-green-500' },
-};
-
-const statusOptions = [
-  { value: 'healthy', label: 'Healthy', color: 'text-green-600' },
-  { value: 'action_needed', label: 'Action Needed', color: 'text-yellow-600' },
-  { value: 'critical', label: 'Critical', color: 'text-red-600' },
-];
 
 const Register11Modal: React.FC<Register11ModalProps> = ({
   open,
@@ -119,7 +98,6 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
   const moodScore = form.watch('mood_score');
   const selectedStatus = form.watch('status');
-  const currentMood = moodData[moodScore as keyof typeof moodData];
 
   const onSubmit = async (data: FormData) => {
     if (!user?.id) {
@@ -247,26 +225,6 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     onOpenChange(false);
   };
 
-  const addTopic = () => {
-    append({ topic: '', notes: '' });
-  };
-
-  const removeTopic = (index: number) => {
-    if (fields.length > 1) {
-      remove(index);
-    }
-  };
-
-  // Filter employees based on user role
-  const getAvailableEmployees = () => {
-    if (!user) return [];
-    
-    // For now, return all employees - we can add role-based filtering later
-    return employees;
-  };
-
-  const availableEmployees = getAvailableEmployees();
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -293,7 +251,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {availableEmployees.map((employee) => (
+                      {employees.map((employee) => (
                         <SelectItem key={employee.id} value={employee.id}>
                           {employee.first_name} {employee.last_name}
                         </SelectItem>
@@ -305,65 +263,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               )}
             />
 
-            <div className="grid grid-cols-4 items-center gap-4">
-              <FormLabel htmlFor="date" className="text-right">
-                Date & Time *
-              </FormLabel>
-              <div className="col-span-3 flex gap-2">
-                <FormField
-                  control={form.control}
-                  name="meeting_date"
-                  render={({ field }) => (
-                    <FormItem className="flex-1">
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant="outline"
-                              className={cn(
-                                'justify-start text-left font-normal w-full',
-                                !field.value && 'text-muted-foreground'
-                              )}
-                            >
-                              <CalendarIcon className="mr-2 h-4 w-4" />
-                              {field.value ? format(field.value, 'PPP') : 'Pick a date'}
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={field.onChange}
-                            disabled={(date) => date > new Date() || date < new Date('1900-01-01')}
-                            initialFocus
-                            className="pointer-events-auto"
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="meeting_time"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input
-                          type="time"
-                          value={field.value}
-                          onChange={field.onChange}
-                          className="w-32"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
+            <DateTimeSelector control={form.control} />
 
             <FormField
               control={form.control}
@@ -383,75 +283,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               )}
             />
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <FormLabel>Action Points (Topics)</FormLabel>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addTopic}
-                  className="flex items-center gap-2"
-                >
-                  <Plus className="w-4 h-4" />
-                  Add Topic
-                </Button>
-              </div>
-              
-              {fields.map((field, index) => (
-                <div key={field.id} className="border rounded-lg p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <FormLabel className="text-sm font-medium">
-                      Topic {index + 1}
-                    </FormLabel>
-                    {fields.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeTopic(index)}
-                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    )}
-                  </div>
-                  
-                  <FormField
-                    control={form.control}
-                    name={`topics.${index}.topic`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter topic title..."
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name={`topics.${index}.notes`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Notes and details for this topic..."
-                            className="min-h-[60px]"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              ))}
-            </div>
+            <TopicManager
+              control={form.control}
+              fields={fields}
+              append={append}
+              remove={remove}
+            />
 
             <FormField
               control={form.control}
@@ -471,113 +308,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="mood_score"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Mood *</FormLabel>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-center space-x-4">
-                      <span className="text-4xl">{currentMood.emoji}</span>
-                      <div className="text-center">
-                        <div className={cn('font-medium', currentMood.color)}>
-                          {currentMood.description}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          Score: {moodScore}
-                        </div>
-                      </div>
-                    </div>
-                    <FormControl>
-                      <Slider
-                        min={1}
-                        max={5}
-                        step={1}
-                        value={[field.value]}
-                        onValueChange={(value) => field.onChange(value[0])}
-                        className="w-full"
-                      />
-                    </FormControl>
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>Very unhappy</span>
-                      <span>Very happy</span>
-                    </div>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <MoodSelector control={form.control} moodScore={moodScore} />
 
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel>Status *</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      value={field.value}
-                      className="flex flex-col space-y-2"
-                    >
-                      {statusOptions.map((option) => (
-                        <div key={option.value} className="flex items-center space-x-2">
-                          <RadioGroupItem value={option.value} id={option.value} />
-                          <label
-                            htmlFor={option.value}
-                            className={cn('text-sm font-medium cursor-pointer', option.color)}
-                          >
-                            {option.label}
-                          </label>
-                        </div>
-                      ))}
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {selectedStatus !== 'healthy' && (
-              <FormField
-                control={form.control}
-                name="status_reason"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Reason for Status</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Explain why the status is not healthy..."
-                        className="min-h-[80px]"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-
-            {selectedStatus === 'action_needed' && (
-              <FormField
-                control={form.control}
-                name="action_items"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Action Items</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Define specific action items needed..."
-                        className="min-h-[80px]"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
+            <StatusSelector control={form.control} selectedStatus={selectedStatus} />
 
             <div className="flex gap-3 pt-4">
               <Button
