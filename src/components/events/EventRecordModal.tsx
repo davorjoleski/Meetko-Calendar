@@ -24,7 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useEmployees } from '../../hooks/useEmployees';
-import { useUser } from '../../hooks/useUser';
+import { useUsers } from '../../hooks/useUsers';
 import { useCreateEvent } from '../../hooks/useEvents';
 import { useToast } from '../ui/use-toast';
 
@@ -57,7 +57,7 @@ const EventRecordModal: React.FC<EventRecordModalProps> = ({
   const [responsiblePersonId, setResponsiblePersonId] = useState('');
 
   const { data: employees } = useEmployees();
-  const { data: users } = useUser();
+  const { data: users } = useUsers();
   const createEventMutation = useCreateEvent();
   const { toast } = useToast();
 
