@@ -4,7 +4,7 @@ import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/comp
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -15,24 +15,6 @@ interface DateTimeSelectorProps {
 }
 
 const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({ control }) => {
-  // Generate time options from 00:00 to 23:30 in 30-minute intervals
-  const timeOptions = [];
-  for (let hour = 0; hour < 24; hour++) {
-    for (let minute = 0; minute < 60; minute += 30) {
-      const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-      const displayTime = new Date();
-      displayTime.setHours(hour, minute);
-      timeOptions.push({
-        value: timeString,
-        label: displayTime.toLocaleTimeString('en-US', { 
-          hour: '2-digit', 
-          minute: '2-digit',
-          hour12: true 
-        })
-      });
-    }
-  }
-
   return (
     <div className="grid grid-cols-4 items-center gap-4">
       <FormLabel htmlFor="date" className="text-right">
@@ -79,20 +61,14 @@ const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({ control }) => {
           name="meeting_time"
           render={({ field }) => (
             <FormItem>
-              <Select onValueChange={field.onChange} value={field.value}>
-                <FormControl>
-                  <SelectTrigger className="w-32">
-                    <SelectValue placeholder="Time" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent className="max-h-60 overflow-y-auto">
-                  {timeOptions.map((time) => (
-                    <SelectItem key={time.value} value={time.value}>
-                      {time.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FormControl>
+                <Input
+                  type="time"
+                  value={field.value}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  className="w-32"
+                />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
