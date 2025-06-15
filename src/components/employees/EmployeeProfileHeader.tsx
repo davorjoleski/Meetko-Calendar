@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
@@ -23,7 +22,7 @@ interface EmployeeProfileHeaderProps {
 }
 
 const EmployeeProfileHeader: React.FC<EmployeeProfileHeaderProps> = ({ employee }) => {
-  const { data: peopleDevUser, isLoading: isLoadingPeopleDevUser } = useUser(employee.dedicated_people_developer);
+  const { data: peopleDevUser, isLoading: isLoadingPeopleDevUser } = useUser(employee.dedicated_people_developer || undefined);
 
   const getInitials = (firstName: string, lastName?: string | null) => {
     const initials = firstName.charAt(0) + (lastName ? lastName.charAt(0) : '');
