@@ -18,18 +18,26 @@ import {
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
+import { useEmployees } from '@/hooks/useEmployees';
+import { useCreateScheduledMeeting } from '@/hooks/useScheduledMeetings';
+import { useToast } from '@/hooks/use-toast';
 
 const scheduleFormSchema = z.object({
-  employee_name: z.string().min(1, 'Employee name is required'),
+  employee_id: z.string().min(1, 'Employee is required'),
   meeting_date: z.date({
     required_error: 'Meeting date is required',
   }),
   meeting_time: z.string().min(1, 'Meeting time is required'),
+  agenda: z.string().optional(),
+  location: z.string().optional(),
+  meeting_link: z.string().optional(),
 });
 
 type ScheduleFormData = z.infer<typeof scheduleFormSchema>;
@@ -37,28 +45,72 @@ type ScheduleFormData = z.infer<typeof scheduleFormSchema>;
 interface Schedule11ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  employeeName?: string;
+  preSelectedEmployeeId?: string;
 }
 
 const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
   open,
   onOpenChange,
-  employeeName = '',
+  preSelectedEmployeeId = '',
 }) => {
+  const { user } = useAuth();
+  const { data: employees = [] } = useEmployees();
+  const createScheduledMeeting = useCreateScheduledMeeting();
+  const { toast } = useToast();
+
   const form = useForm<ScheduleFormData>({
     resolver: zodResolver(scheduleFormSchema),
     defaultValues: {
-      employee_name: employeeName,
+      employee_id: preSelectedEmployeeId,
       meeting_date: undefined,
       meeting_time: '10:00',
+      agenda: '',
+      location: '',
+      meeting_link: '',
     },
   });
 
-  const onSubmit = (data: ScheduleFormData) => {
-    console.log('Scheduled 1:1 meeting:', data);
-    // TODO: Implement database integration
-    onOpenChange(false);
-    form.reset();
+  const onSubmit = async (data: ScheduleFormData) => {
+    if (!user) {
+      toast({
+        title: 'Error',
+        description: 'You must be logged in to schedule a meeting.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      const scheduledDateTime = new Date(data.meeting_date);
+      const [hours, minutes] = data.meeting_time.split(':');
+      scheduledDateTime.setHours(parseInt(hours), parseInt(minutes));
+
+      await createScheduledMeeting.mutateAsync({
+        manager_id: user.id,
+        employee_id: data.employee_id,
+        scheduled_date: scheduledDateTime.toISOString(),
+        agenda: data.agenda || null,
+        location: data.location || null,
+        meeting_link: data.meeting_link || null,
+        meeting_type: 'one_on_one',
+        duration_minutes: 60,
+      });
+
+      toast({
+        title: 'Success',
+        description: 'Meeting scheduled successfully!',
+      });
+
+      onOpenChange(false);
+      form.reset();
+    } catch (error) {
+      console.error('Error scheduling meeting:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to schedule meeting. Please try again.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleClose = () => {
@@ -77,13 +129,71 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
-              name="employee_name"
+              name="employee_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Employee Name</FormLabel>
+                  <FormLabel>Employee</FormLabel>
+                  <FormControl>
+                    <select
+                      {...field}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="">Select an employee</option>
+                      {employees.map((employee) => (
+                        <option key={employee.id} value={employee.id}>
+                          {employee.first_name} {employee.last_name}
+                        </option>
+                      ))}
+                    </select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="agenda"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Agenda (Optional)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Meeting agenda or topics to discuss..."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="location"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Location (Optional)</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Enter employee name"
+                      placeholder="Meeting location or room"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="meeting_link"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Meeting Link (Optional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Video call link (Zoom, Teams, etc.)"
                       {...field}
                     />
                   </FormControl>

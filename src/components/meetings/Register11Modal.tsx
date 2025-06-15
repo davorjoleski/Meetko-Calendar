@@ -31,6 +31,7 @@ import { useEmployees } from '@/hooks/useEmployees';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useCompleteScheduledMeeting } from '@/hooks/useScheduledMeetings';
 import MoodSelector from './MoodSelector';
 import StatusSelector from './StatusSelector';
 import TopicManager from './TopicManager';
@@ -62,24 +63,37 @@ interface Register11ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   preSelectedEmployeeId?: string;
+  scheduledMeetingId?: string;
+  preFilledData?: {
+    agenda?: string;
+    meeting_date?: Date;
+    meeting_time?: string;
+  };
 }
 
 const Register11Modal: React.FC<Register11ModalProps> = ({
   open,
   onOpenChange,
   preSelectedEmployeeId,
+  scheduledMeetingId,
+  preFilledData,
 }) => {
   const { data: employees = [], isLoading: employeesLoading } = useEmployees();
   const { user } = useAuth();
   const { toast } = useToast();
+  const completeScheduledMeeting = useCompleteScheduledMeeting();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const isCompletingScheduledMeeting = !!scheduledMeetingId;
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       mood_score: 3,
       status: 'healthy',
-      meeting_time: '10:00',
+      meeting_time: preFilledData?.meeting_time || '10:00',
+      agenda: preFilledData?.agenda || '',
+      meeting_date: preFilledData?.meeting_date,
       topics: [{ topic: '', notes: '' }],
     },
   });
@@ -161,34 +175,56 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         });
       }
 
-      // Create the meeting record with all data
-      const meetingData = {
-        employee_id: data.employee_id,
-        manager_id: user.id,
-        date: meetingDateTime.toISOString(),
-        mood_score: data.mood_score,
-        status: data.status,
-        status_reason: data.status_reason || null,
-        agenda: data.agenda || null,
-        summary: '', // Will be filled later when meeting is completed
-        action_points: actionPoints,
-        followups: followups,
-      };
+      if (isCompletingScheduledMeeting && scheduledMeetingId) {
+        // Complete a scheduled meeting
+        const meetingData = {
+          manager_id: user.id,
+          employee_id: data.employee_id,
+          date: meetingDateTime.toISOString(),
+          summary: `Meeting completed on ${format(meetingDateTime, 'PPP')}`,
+          mood_score: data.mood_score,
+          status: data.status,
+          status_reason: data.status_reason || null,
+          action_points: actionPoints,
+          followups: followups,
+        };
 
-      const { data: createdMeeting, error: meetingError } = await supabase
-        .from('meetings')
-        .insert(meetingData)
-        .select()
-        .single();
+        await completeScheduledMeeting.mutateAsync({
+          scheduledMeetingId,
+          meetingData,
+        });
+      } else {
+        // Create a new meeting record
+        const meetingData = {
+          employee_id: data.employee_id,
+          manager_id: user.id,
+          date: meetingDateTime.toISOString(),
+          mood_score: data.mood_score,
+          status: data.status,
+          status_reason: data.status_reason || null,
+          agenda: data.agenda || null,
+          summary: '', // Will be filled later when meeting is completed
+          action_points: actionPoints,
+          followups: followups,
+        };
 
-      if (meetingError) {
-        console.error('Error creating meeting:', meetingError);
-        throw meetingError;
+        const { data: createdMeeting, error: meetingError } = await supabase
+          .from('meetings')
+          .insert(meetingData)
+          .select()
+          .single();
+
+        if (meetingError) {
+          console.error('Error creating meeting:', meetingError);
+          throw meetingError;
+        }
       }
 
       toast({
-        title: 'Meeting Registered',
-        description: `One-on-one meeting has been successfully scheduled for ${format(meetingDateTime, 'PPP')} at ${format(meetingDateTime, 'p')}.`,
+        title: isCompletingScheduledMeeting ? 'Meeting Completed' : 'Meeting Registered',
+        description: isCompletingScheduledMeeting 
+          ? 'Scheduled meeting has been completed successfully.'
+          : `One-on-one meeting has been successfully scheduled for ${format(meetingDateTime, 'PPP')} at ${format(meetingDateTime, 'p')}.`,
       });
 
       // Reset form
@@ -229,7 +265,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Register 1:1 Meeting</DialogTitle>
+          <DialogTitle>
+            {isCompletingScheduledMeeting ? 'Complete Scheduled Meeting' : 'Register 1:1 Meeting'}
+          </DialogTitle>
         </DialogHeader>
 
         <Form {...form}>

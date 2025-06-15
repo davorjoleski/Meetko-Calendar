@@ -234,7 +234,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
       <Schedule11Modal
         open={scheduleModalOpen}
         onOpenChange={setScheduleModalOpen}
-        employeeName={selectedEmployee?.name || ''}
+        preSelectedEmployeeId={selectedEmployee?.id || ''}
       />
     </>
   );

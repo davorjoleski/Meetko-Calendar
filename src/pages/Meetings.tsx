@@ -5,6 +5,7 @@ import { Calendar, Users, TrendingUp, Clock } from 'lucide-react';
 import MeetingTable from '@/components/meetings/MeetingTable';
 import MeetingFilters from '@/components/meetings/MeetingFilters';
 import Register11Button from '@/components/meetings/Register11Button';
+import ScheduledMeetingsTable from '@/components/meetings/ScheduledMeetingsTable';
 import { useAuth } from '../hooks/useAuth';
 import { useMeetingStats } from '../hooks/useMeetingStats';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
@@ -192,12 +193,34 @@ const Meetings = () => {
                 </Card>
               </div>
 
-              {/* Filters and Table */}
+              {/* Scheduled Meetings */}
               <Card>
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle>Recent Meetings</CardTitle>
+                      <CardTitle>Scheduled Meetings</CardTitle>
+                      <CardDescription>
+                        {userRole === 'general_manager' 
+                          ? 'View and manage all scheduled one-on-one meetings'
+                          : userRole === 'employee'
+                          ? 'View your upcoming scheduled meetings'
+                          : 'View and manage your scheduled team meetings'
+                        }
+                      </CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <ScheduledMeetingsTable />
+                </CardContent>
+              </Card>
+
+              {/* Completed Meetings */}
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle>Completed Meetings</CardTitle>
                       <CardDescription>
                         {userRole === 'general_manager' 
                           ? 'View and manage all team one-on-one meetings'

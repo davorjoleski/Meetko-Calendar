@@ -187,6 +187,7 @@ export type Database = {
           id: string
           manager_id: string
           mood_score: number | null
+          scheduled_meeting_id: string | null
           status: string | null
           status_reason: string | null
           summary: string | null
@@ -202,6 +203,7 @@ export type Database = {
           id?: string
           manager_id: string
           mood_score?: number | null
+          scheduled_meeting_id?: string | null
           status?: string | null
           status_reason?: string | null
           summary?: string | null
@@ -217,6 +219,7 @@ export type Database = {
           id?: string
           manager_id?: string
           mood_score?: number | null
+          scheduled_meeting_id?: string | null
           status?: string | null
           status_reason?: string | null
           summary?: string | null
@@ -235,6 +238,13 @@ export type Database = {
             columns: ["manager_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meetings_scheduled_meeting_id_fkey"
+            columns: ["scheduled_meeting_id"]
+            isOneToOne: false
+            referencedRelation: "scheduled_meetings"
             referencedColumns: ["id"]
           },
         ]
@@ -268,6 +278,85 @@ export type Database = {
           unmatched_people_developer_email?: string | null
         }
         Relationships: []
+      }
+      scheduled_meetings: {
+        Row: {
+          agenda: string | null
+          completed_meeting_id: string | null
+          created_at: string
+          duration_minutes: number
+          employee_id: string
+          id: string
+          location: string | null
+          manager_id: string
+          meeting_link: string | null
+          meeting_type: string
+          notes: string | null
+          reminder_date: string | null
+          reminder_sent: boolean
+          scheduled_date: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          agenda?: string | null
+          completed_meeting_id?: string | null
+          created_at?: string
+          duration_minutes?: number
+          employee_id: string
+          id?: string
+          location?: string | null
+          manager_id: string
+          meeting_link?: string | null
+          meeting_type?: string
+          notes?: string | null
+          reminder_date?: string | null
+          reminder_sent?: boolean
+          scheduled_date: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          agenda?: string | null
+          completed_meeting_id?: string | null
+          created_at?: string
+          duration_minutes?: number
+          employee_id?: string
+          id?: string
+          location?: string | null
+          manager_id?: string
+          meeting_link?: string | null
+          meeting_type?: string
+          notes?: string | null
+          reminder_date?: string | null
+          reminder_sent?: boolean
+          scheduled_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_meetings_completed_meeting_id_fkey"
+            columns: ["completed_meeting_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_meetings_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_meetings_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       users: {
         Row: {
