@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -51,7 +50,7 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
     defaultValues: {
       employee_name: employeeName,
       meeting_date: undefined,
-      meeting_time: '12:00',
+      meeting_time: '10:00',
     },
   });
 
@@ -142,6 +141,7 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
                           value={field.value}
                           onChange={(e) => field.onChange(e.target.value)}
                           className="w-32"
+                          defaultValue="10:00"
                         />
                       </FormControl>
                       <FormMessage />
