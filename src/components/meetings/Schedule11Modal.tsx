@@ -138,10 +138,8 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
                       <FormControl>
                         <Input
                           type="time"
-                          value={field.value}
-                          onChange={(e) => field.onChange(e.target.value)}
+                          {...field}
                           className="w-32"
-                          defaultValue="10:00"
                         />
                       </FormControl>
                       <FormMessage />
