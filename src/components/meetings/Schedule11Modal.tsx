@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -116,6 +117,9 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Schedule 1:1 Meeting</DialogTitle>
+          <DialogDescription>
+            Schedule a future one-on-one meeting with an employee. You can set the date, time, and agenda for the meeting.
+          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>

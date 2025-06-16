@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { format } from 'date-fns';
 import {
@@ -6,6 +5,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '../ui/dialog';
 import { Button } from '../ui/button';
@@ -141,6 +141,9 @@ const EventRecordModal: React.FC<EventRecordModalProps> = ({
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>Record Event</DialogTitle>
+          <DialogDescription>
+            Record important events in an employee's timeline such as performance reviews, training completions, achievements, or other significant milestones.
+          </DialogDescription>
         </DialogHeader>
         
         <div className="grid gap-4 py-4">

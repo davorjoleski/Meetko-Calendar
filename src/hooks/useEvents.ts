@@ -1,7 +1,5 @@
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from './useAuth';
 
 export interface Event {
   id: string;
@@ -43,20 +41,17 @@ export const useEvents = () => {
 
 export const useCreateEvent = () => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   
   return useMutation({
     mutationFn: async (eventData: CreateEventData) => {
-      if (!user?.id) {
-        throw new Error('User not authenticated');
+      // Validate that responsible_person_id is provided
+      if (!eventData.responsible_person_id) {
+        throw new Error('Responsible person is required');
       }
 
       const { data, error } = await supabase
         .from('events')
-        .insert([{
-          ...eventData,
-          responsible_person_id: eventData.responsible_person_id || user.id
-        }])
+        .insert([eventData])
         .select()
         .single();
       

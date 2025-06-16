@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,6 +8,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -268,6 +268,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           <DialogTitle>
             {isCompletingScheduledMeeting ? 'Complete Scheduled Meeting' : 'Register 1:1 Meeting'}
           </DialogTitle>
+          <DialogDescription>
+            {isCompletingScheduledMeeting 
+              ? 'Complete your scheduled meeting by recording the discussion topics, mood, and follow-up actions.'
+              : 'Record a completed one-on-one meeting with an employee, including discussion topics, mood assessment, and action items.'
+            }
+          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>

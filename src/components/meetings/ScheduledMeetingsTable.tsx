@@ -1,0 +1,254 @@
+import React, { useState } from 'react';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Avatar, AvatarFallback } from '../ui/avatar';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../ui/table';
+import { Calendar, Clock, X, CheckCircle } from 'lucide-react';
+import { useScheduledMeetings, useCancelScheduledMeeting } from '../../hooks/useScheduledMeetings';
+import { useAuth } from '../../hooks/useAuth';
+import Register11Modal from './Register11Modal';
+import { useToast } from '@/hooks/use-toast';
+
+const ScheduledMeetingsTable = () => {
+  const { userRole } = useAuth();
+  const { data: scheduledMeetings = [], isLoading, error } = useScheduledMeetings();
+  const cancelScheduledMeeting = useCancelScheduledMeeting();
+  const { toast } = useToast();
+  const [completeMeetingModalOpen, setCompleteMeetingModalOpen] = useState(false);
+  const [selectedMeetingForCompletion, setSelectedMeetingForCompletion] = useState<string | null>(null);
+
+  const getInitials = (firstName: string, lastName: string) => {
+    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  };
+
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return {
+      date: date.toLocaleDateString('en-US', { 
+        month: 'short', 
+        day: 'numeric',
+        year: 'numeric'
+      }),
+      time: date.toLocaleTimeString('en-US', { 
+        hour: 'numeric', 
+        minute: '2-digit',
+        hour12: true
+      })
+    };
+  };
+
+  const getDueStatus = (scheduledDate: string) => {
+    const now = new Date();
+    const dueDate = new Date(scheduledDate);
+    const diffHours = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60));
+    const diffDays = Math.ceil(diffHours / 24);
+    
+    if (diffHours < 0) {
+      const overdueDays = Math.abs(diffDays);
+      return {
+        label: `Overdue by ${overdueDays} ${overdueDays === 1 ? 'day' : 'days'}`,
+        variant: 'destructive' as const,
+        urgent: true
+      };
+    } else if (diffHours <= 2) {
+      return {
+        label: `Due in ${diffHours} ${diffHours === 1 ? 'hour' : 'hours'}`,
+        variant: 'destructive' as const,
+        urgent: true
+      };
+    } else if (diffHours <= 24) {
+      return {
+        label: `Due in ${diffHours} hours`,
+        variant: 'secondary' as const,
+        urgent: false
+      };
+    } else {
+      return {
+        label: `Due in ${diffDays} ${diffDays === 1 ? 'day' : 'days'}`,
+        variant: 'outline' as const,
+        urgent: false
+      };
+    }
+  };
+
+  const handleCompleteMeeting = (meetingId: string) => {
+    setSelectedMeetingForCompletion(meetingId);
+    setCompleteMeetingModalOpen(true);
+  };
+
+  const handleCancelMeeting = async (meetingId: string) => {
+    try {
+      await cancelScheduledMeeting.mutateAsync(meetingId);
+      toast({
+        title: 'Success',
+        description: 'Meeting cancelled successfully.',
+      });
+    } catch (error) {
+      console.error('Error cancelling meeting:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to cancel meeting. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 p-8">
+        <div className="text-center">
+          <p className="text-gray-600">Loading scheduled meetings...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 p-8">
+        <div className="text-center">
+          <p className="text-red-600">Error loading scheduled meetings. Please try again.</p>
+          <p className="text-red-500 text-sm mt-2">{error.message}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const getSelectedMeetingData = () => {
+    if (!selectedMeetingForCompletion) return null;
+    return scheduledMeetings.find(m => m.id === selectedMeetingForCompletion);
+  };
+
+  const selectedMeeting = getSelectedMeetingData();
+
+  return (
+    <>
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6 border-b border-gray-200">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold text-gray-900">
+              Scheduled Meetings ({scheduledMeetings.length})
+            </h3>
+          </div>
+        </div>
+
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Employee</TableHead>
+              <TableHead>Date & Time</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Agenda</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {scheduledMeetings.map((meeting) => {
+              const { date, time } = formatDateTime(meeting.scheduled_date);
+              const dueStatus = getDueStatus(meeting.scheduled_date);
+
+              return (
+                <TableRow key={meeting.id}>
+                  <TableCell>
+                    <div className="flex items-center space-x-3">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="text-xs">
+                          {getInitials(meeting.employee.first_name, meeting.employee.last_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="font-medium text-gray-900">
+                          {meeting.employee.first_name} {meeting.employee.last_name}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {meeting.employee.department} • {meeting.employee.position}
+                        </div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="space-y-1">
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Calendar className="w-3 h-3 text-gray-400" />
+                        <span className="text-gray-900">{date}</span>
+                      </div>
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Clock className="w-3 h-3 text-gray-400" />
+                        <span className="text-gray-600">{time}</span>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={dueStatus.variant}>
+                      {dueStatus.label}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="max-w-xs truncate text-gray-600 text-sm">
+                      {meeting.agenda || 'No agenda set'}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={() => handleCompleteMeeting(meeting.id)}
+                        className="flex items-center gap-1"
+                      >
+                        <CheckCircle className="h-3 w-3" />
+                        Complete
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleCancelMeeting(meeting.id)}
+                        className="flex items-center gap-1"
+                      >
+                        <X className="h-3 w-3" />
+                        Cancel
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+
+        {scheduledMeetings.length === 0 && (
+          <div className="p-8 text-center">
+            <p className="text-gray-500">No scheduled meetings found.</p>
+          </div>
+        )}
+      </div>
+
+      {selectedMeeting && (
+        <Register11Modal
+          open={completeMeetingModalOpen}
+          onOpenChange={setCompleteMeetingModalOpen}
+          preSelectedEmployeeId={selectedMeeting.employee_id}
+          scheduledMeetingId={selectedMeetingForCompletion}
+          preFilledData={{
+            agenda: selectedMeeting.agenda || '',
+            meeting_date: new Date(selectedMeeting.scheduled_date),
+            meeting_time: new Date(selectedMeeting.scheduled_date).toLocaleTimeString('en-US', { 
+              hour12: false, 
+              hour: '2-digit', 
+              minute: '2-digit' 
+            })
+          }}
+        />
+      )}
+    </>
+  );
+};
+
+export default ScheduledMeetingsTable; 
