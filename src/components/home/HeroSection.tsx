@@ -1,25 +1,18 @@
 import React from 'react';
 import { Button } from '../ui/button';
 import { ArrowRight, Users, Calendar, BarChart3, Clock, Headphones, MessageSquare, Target, Heart } from 'lucide-react';
-
 const HeroSection = () => {
-  return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+  return <section className="py-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="text-left">
             <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
               Meetings can be cool again!
               <br />
-              <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                with MeetKo Software
-              </span>
+              
             </h1>
             
-            <p className="text-xl text-gray-600 mb-8 max-w-3xl">
-              Advanced meeting tracking software that grows to become your single point of truth 
-              about People Development events that your company invests into each Employee.
-            </p>
+            
 
             <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-lg px-8 py-3">
               Start Free Trial
@@ -30,11 +23,7 @@ const HeroSection = () => {
           <div className="relative">
             {/* Main person image */}
             <div className="relative z-10 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-3xl p-8 shadow-2xl">
-              <img 
-                src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop" 
-                alt="Person in online meeting with headset" 
-                className="w-full h-80 object-cover rounded-2xl"
-              />
+              <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop" alt="Person in online meeting with headset" className="w-full h-80 object-cover rounded-2xl" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-2xl" />
             </div>
 
@@ -47,7 +36,7 @@ const HeroSection = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Weekly 1:1</h3>
-                  <p className="text-sm text-gray-500">with Sarah Johnson</p>
+                  <p className="text-sm text-gray-500">with Aleksandra</p>
                 </div>
               </div>
               <div className="mt-2 text-xs text-gray-400">Today 3:00 PM</div>
@@ -141,8 +130,6 @@ const HeroSection = () => {
           </div>
         </div>
       </div>
-    </section>
-  );
+    </section>;
 };
-
 export default HeroSection;
