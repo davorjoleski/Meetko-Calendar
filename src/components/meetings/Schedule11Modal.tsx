@@ -36,8 +36,6 @@ const scheduleFormSchema = z.object({
   }),
   meeting_time: z.string().min(1, 'Meeting time is required'),
   agenda: z.string().optional(),
-  location: z.string().optional(),
-  meeting_link: z.string().optional(),
 });
 
 type ScheduleFormData = z.infer<typeof scheduleFormSchema>;
@@ -65,8 +63,6 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
       meeting_date: undefined,
       meeting_time: '10:00',
       agenda: '',
-      location: '',
-      meeting_link: '',
     },
   });
 
@@ -90,10 +86,7 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
         employee_id: data.employee_id,
         scheduled_date: scheduledDateTime.toISOString(),
         agenda: data.agenda || null,
-        location: data.location || null,
-        meeting_link: data.meeting_link || null,
         meeting_type: 'one_on_one',
-        duration_minutes: 60,
       });
 
       toast({
@@ -160,40 +153,6 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
                   <FormControl>
                     <Textarea
                       placeholder="Meeting agenda or topics to discuss..."
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="location"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Location (Optional)</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Meeting location or room"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="meeting_link"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Meeting Link (Optional)</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Video call link (Zoom, Teams, etc.)"
                       {...field}
                     />
                   </FormControl>

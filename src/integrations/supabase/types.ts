@@ -249,90 +249,51 @@ export type Database = {
           },
         ]
       }
-      migration_backup_unmatched_people_developers: {
-        Row: {
-          department: string | null
-          employee_email: string | null
-          employee_id: string | null
-          first_name: string | null
-          last_name: string | null
-          position: string | null
-          unmatched_people_developer_email: string | null
-        }
-        Insert: {
-          department?: string | null
-          employee_email?: string | null
-          employee_id?: string | null
-          first_name?: string | null
-          last_name?: string | null
-          position?: string | null
-          unmatched_people_developer_email?: string | null
-        }
-        Update: {
-          department?: string | null
-          employee_email?: string | null
-          employee_id?: string | null
-          first_name?: string | null
-          last_name?: string | null
-          position?: string | null
-          unmatched_people_developer_email?: string | null
-        }
-        Relationships: []
-      }
       scheduled_meetings: {
         Row: {
           agenda: string | null
           completed_meeting_id: string | null
-          created_at: string
-          duration_minutes: number
+          created_at: string | null
           employee_id: string
           id: string
-          location: string | null
           manager_id: string
-          meeting_link: string | null
-          meeting_type: string
+          meeting_type: string | null
           notes: string | null
           reminder_date: string | null
-          reminder_sent: boolean
+          reminder_sent: boolean | null
           scheduled_date: string
-          status: string
-          updated_at: string
+          status: string | null
+          updated_at: string | null
         }
         Insert: {
           agenda?: string | null
           completed_meeting_id?: string | null
-          created_at?: string
-          duration_minutes?: number
+          created_at?: string | null
           employee_id: string
           id?: string
-          location?: string | null
           manager_id: string
-          meeting_link?: string | null
-          meeting_type?: string
+          meeting_type?: string | null
           notes?: string | null
           reminder_date?: string | null
-          reminder_sent?: boolean
+          reminder_sent?: boolean | null
           scheduled_date: string
-          status?: string
-          updated_at?: string
+          status?: string | null
+          updated_at?: string | null
         }
         Update: {
           agenda?: string | null
           completed_meeting_id?: string | null
-          created_at?: string
-          duration_minutes?: number
+          created_at?: string | null
           employee_id?: string
           id?: string
-          location?: string | null
           manager_id?: string
-          meeting_link?: string | null
-          meeting_type?: string
+          meeting_type?: string | null
           notes?: string | null
           reminder_date?: string | null
-          reminder_sent?: boolean
+          reminder_sent?: boolean | null
           scheduled_date?: string
-          status?: string
-          updated_at?: string
+          status?: string | null
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -415,6 +376,26 @@ export type Database = {
         Row: {
           policy_count: number | null
           table_name: string | null
+        }
+        Relationships: []
+      }
+      unified_meetings: {
+        Row: {
+          action_points: Json | null
+          agenda: string | null
+          completed_meeting_id: string | null
+          created_at: string | null
+          date: string | null
+          employee_id: string | null
+          followups: Json | null
+          id: string | null
+          manager_id: string | null
+          meeting_type: string | null
+          mood_score: number | null
+          scheduled_date: string | null
+          status: string | null
+          summary: string | null
+          updated_at: string | null
         }
         Relationships: []
       }
