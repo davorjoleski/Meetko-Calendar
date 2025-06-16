@@ -1,26 +1,24 @@
+
 import React from 'react';
 import { Button } from '../ui/button';
 import { ArrowRight, Users, Calendar, BarChart3, Clock, Headphones, MessageSquare, Target, Heart } from 'lucide-react';
+
 const HeroSection = () => {
-  return <section className="py-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+  return (
+    <section className="py-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div className="text-left">
-            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-              Meetings can be cool again!
-              <br />
-              
-            </h1>
-            
-            
+        {/* Title at the top */}
+        <div className="text-center mb-16">
+          <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+            Meetings can be cool again!
+            <br />
+            with MeetKo Software
+          </h1>
+        </div>
 
-            <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-lg px-8 py-3">
-              Start Free Trial
-              <ArrowRight className="ml-2 w-5 h-5" />
-            </Button>
-          </div>
-
-          <div className="relative">
+        {/* Visual element */}
+        <div className="flex justify-center mb-16">
+          <div className="relative max-w-2xl">
             {/* Main person image */}
             <div className="relative z-10 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-3xl p-8 shadow-2xl">
               <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop" alt="Person in online meeting with headset" className="w-full h-80 object-cover rounded-2xl" />
@@ -102,7 +100,15 @@ const HeroSection = () => {
           </div>
         </div>
 
-        
+        {/* Button at the bottom */}
+        <div className="text-center">
+          <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-lg px-8 py-3">
+            Start Free Trial
+            <ArrowRight className="ml-2 w-5 h-5" />
+          </Button>
+        </div>
+
+        {/* Feature icons section */}
         <div className="mt-16 grid grid-cols-2 md:grid-cols-6 gap-8 items-center justify-center">
           <div className="flex flex-col items-center space-y-2 text-gray-500">
             <BarChart3 className="w-8 h-8" />
@@ -130,6 +136,8 @@ const HeroSection = () => {
           </div>
         </div>
       </div>
-    </section>;
+    </section>
+  );
 };
+
 export default HeroSection;
