@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '../ui/button';
 import { ArrowRight, Users, Calendar, BarChart3, Heart, Target, Clock } from 'lucide-react';
@@ -43,10 +42,10 @@ const HeroSection = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="text-left">
             <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-              Save Hours with Our
+              Meetings can be cool again!
               <br />
               <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                Acclaimed MeetKo Software
+                with MeetKo Software
               </span>
             </h1>
             
