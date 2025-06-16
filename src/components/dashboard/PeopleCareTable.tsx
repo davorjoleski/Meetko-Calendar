@@ -22,6 +22,7 @@ import {
 import { useEmployees } from '../../hooks/useEmployees';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Button from '../meetings/Register11Button';
+import Schedule11Modal from '../meetings/Schedule11Modal';
 
 interface PeopleCareTableProps {
   userRole: string;
@@ -36,6 +37,8 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
   const itemsPerPage = 20;
 
   // Mock data for last 1:1 meetings with current user
@@ -210,6 +213,11 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     return diffDays > 35; // More than 5 weeks (35 days)
   };
 
+  const handleSchedule1on1 = (employeeId: string, employeeName: string) => {
+    setSelectedEmployee({ id: employeeId, name: employeeName });
+    setScheduleModalOpen(true);
+  };
+
   if (isLoading) {
     return (
       <div className="bg-white rounded-lg border border-gray-200">
@@ -325,9 +333,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => {
-                          console.log('Schedule 1:1 clicked for', employee.id);
-                        }}
+                        onClick={() => handleSchedule1on1(employee.id, `${employee.first_name} ${employee.last_name || ''}`)}
                       >
                         Schedule 1:1
                       </Button>
@@ -422,6 +428,12 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           </Pagination>
         </div>
       )}
+
+      <Schedule11Modal
+        open={scheduleModalOpen}
+        onOpenChange={setScheduleModalOpen}
+        preSelectedEmployeeId={selectedEmployee?.id || ''}
+      />
     </div>
   );
 };

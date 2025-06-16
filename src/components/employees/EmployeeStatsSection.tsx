@@ -46,7 +46,7 @@ const EmployeeStatsSection: React.FC = () => {
       />
       <EmployeeStatCard
         title="Last Mood Score"
-        value={stats?.meetingStats.lastMeetingMood ? `${stats.meetingStats.lastMeetingMood}/10` : null}
+        value={stats?.meetingStats.lastMeetingMood ? `${stats.meetingStats.lastMeetingMood}/5` : null}
         icon={<Smile className="w-5 h-5" />}
         isLoading={isLoading}
       />

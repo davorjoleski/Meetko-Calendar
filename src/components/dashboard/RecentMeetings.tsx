@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
@@ -39,11 +38,11 @@ const RecentMeetings = () => {
 
   const getMoodEmoji = (moodScore: number | null) => {
     if (!moodScore) return '😐';
-    if (moodScore >= 8) return '😊';
-    if (moodScore >= 6) return '🙂';
-    if (moodScore >= 4) return '😐';
-    if (moodScore >= 2) return '😕';
-    return '😢';
+    if (moodScore >= 5) return '😄';
+    if (moodScore >= 4) return '😊';
+    if (moodScore >= 3) return '😐';
+    if (moodScore >= 2) return '😟';
+    return '😔';
   };
 
   const formatDate = (dateString: string) => {
@@ -94,7 +93,7 @@ const RecentMeetings = () => {
                 </div>
                 <div className="text-right">
                   <div className="text-sm font-medium text-gray-900">
-                    Mood: {meeting.mood_score || 'N/A'}/10
+                    Mood: {meeting.mood_score || 'N/A'}/5
                   </div>
                   {meeting.summary && (
                     <div className="text-xs text-gray-500 mt-1 max-w-48 truncate">

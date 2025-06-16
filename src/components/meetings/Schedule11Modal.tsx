@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -66,6 +66,13 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
       agenda: '',
     },
   });
+
+  // Update form when modal opens with pre-selected employee
+  useEffect(() => {
+    if (open && preSelectedEmployeeId) {
+      form.setValue('employee_id', preSelectedEmployeeId);
+    }
+  }, [open, preSelectedEmployeeId, form]);
 
   const onSubmit = async (data: ScheduleFormData) => {
     if (!user) {
