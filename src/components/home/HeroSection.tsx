@@ -1,43 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Button } from '../ui/button';
-import { ArrowRight, Users, Calendar, BarChart3, Heart, Target, Clock } from 'lucide-react';
+import { ArrowRight, Users, Calendar, BarChart3, Clock, Headphones, MessageSquare, Target, Heart } from 'lucide-react';
 
 const HeroSection = () => {
-  const [generatedImage, setGeneratedImage] = useState<string | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  useEffect(() => {
-    generateImage();
-  }, []);
-
-  const generateImage = async () => {
-    setIsGenerating(true);
-    try {
-      const response = await fetch('/api/generate-image', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          prompt: 'A group of young diverse emo people in a modern office setting, having a fun and engaging meeting around a table with laptops and coffee. They have colorful hair (purple, blue, pink), wearing casual stylish clothes with band t-shirts and hoodies. The scene should be bright and energetic with yellow accents in the background, modern lighting, and a collaborative atmosphere. The people should be smiling and engaged, breaking the stereotype of boring meetings. Modern office interior with plants and colorful decorations.'
-        }),
-      });
-      
-      const data = await response.json();
-      if (data.image) {
-        setGeneratedImage(`data:image/png;base64,${data.image}`);
-      }
-    } catch (error) {
-      console.error('Failed to generate image:', error);
-      // Fallback to a placeholder from Unsplash
-      setGeneratedImage('https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&h=400&fit=crop');
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="text-left">
@@ -61,32 +28,92 @@ const HeroSection = () => {
           </div>
 
           <div className="relative">
-            <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-yellow-100 to-yellow-200 p-8">
-              {isGenerating ? (
-                <div className="flex items-center justify-center h-80 bg-gray-100 rounded-lg">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            {/* Main person image */}
+            <div className="relative z-10 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-3xl p-8 shadow-2xl">
+              <img 
+                src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop" 
+                alt="Person in online meeting with headset" 
+                className="w-full h-80 object-cover rounded-2xl"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-2xl" />
+            </div>
+
+            {/* Floating UI Cards */}
+            {/* Schedule Card */}
+            <div className="absolute -top-4 -left-8 bg-white rounded-2xl shadow-xl p-4 z-20 transform rotate-3">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                  <Calendar className="w-5 h-5 text-white" />
                 </div>
-              ) : (
-                <img 
-                  src={generatedImage || 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&h=400&fit=crop'} 
-                  alt="Young people having engaging meetings" 
-                  className="w-full h-80 object-cover rounded-lg"
-                />
-              )}
-              <div className="absolute bottom-4 left-4 right-4">
-                <div className="bg-white/90 backdrop-blur-sm rounded-lg p-4 shadow-lg">
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                    "Meetings can be cool again!"
-                  </h3>
-                  <p className="text-gray-600 text-sm">
-                    Transform your team's meeting culture with MeetKo
-                  </p>
+                <div>
+                  <h3 className="font-semibold text-gray-900">Weekly 1:1</h3>
+                  <p className="text-sm text-gray-500">with Sarah Johnson</p>
                 </div>
               </div>
+              <div className="mt-2 text-xs text-gray-400">Today 3:00 PM</div>
+            </div>
+
+            {/* Progress Card */}
+            <div className="absolute -top-8 -right-12 bg-white rounded-2xl shadow-xl p-4 z-20 transform -rotate-2">
+              <div className="flex items-center space-x-2">
+                <BarChart3 className="w-8 h-8 text-green-500" />
+                <div>
+                  <div className="text-sm font-semibold text-gray-900">Progress</div>
+                  <div className="text-xs text-gray-500">85% Complete</div>
+                </div>
+              </div>
+              <div className="mt-2 bg-gray-200 rounded-full h-2">
+                <div className="bg-green-500 h-2 rounded-full w-4/5"></div>
+              </div>
+            </div>
+
+            {/* Meeting Status Card */}
+            <div className="absolute top-1/2 -left-16 bg-white rounded-2xl shadow-xl p-4 z-20 transform rotate-2">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium text-gray-900">In Meeting</span>
+              </div>
+              <div className="flex items-center mt-2 space-x-1">
+                <Headphones className="w-4 h-4 text-gray-500" />
+                <span className="text-xs text-gray-500">Audio On</span>
+              </div>
+            </div>
+
+            {/* Team Members Card */}
+            <div className="absolute bottom-4 -right-8 bg-white rounded-2xl shadow-xl p-4 z-20 transform -rotate-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <Users className="w-5 h-5 text-purple-500" />
+                <span className="text-sm font-semibold text-gray-900">Team</span>
+              </div>
+              <div className="flex -space-x-2">
+                <div className="w-8 h-8 bg-blue-500 rounded-full border-2 border-white flex items-center justify-center text-xs text-white font-medium">JS</div>
+                <div className="w-8 h-8 bg-purple-500 rounded-full border-2 border-white flex items-center justify-center text-xs text-white font-medium">MK</div>
+                <div className="w-8 h-8 bg-green-500 rounded-full border-2 border-white flex items-center justify-center text-xs text-white font-medium">AL</div>
+                <div className="w-8 h-8 bg-yellow-500 rounded-full border-2 border-white flex items-center justify-center text-xs text-gray-800 font-medium">+3</div>
+              </div>
+            </div>
+
+            {/* Notes Card */}
+            <div className="absolute bottom-16 -left-6 bg-white rounded-2xl shadow-xl p-3 z-20 transform rotate-1">
+              <div className="flex items-center space-x-2">
+                <MessageSquare className="w-4 h-4 text-yellow-500" />
+                <span className="text-xs font-medium text-gray-900">Quick Notes</span>
+              </div>
+              <div className="mt-1 text-xs text-gray-500">Action items from today...</div>
+            </div>
+
+            {/* Time Tracking Card */}
+            <div className="absolute top-1/3 -right-6 bg-white rounded-2xl shadow-xl p-3 z-20 transform rotate-3">
+              <div className="flex items-center space-x-2">
+                <Clock className="w-4 h-4 text-blue-500" />
+                <span className="text-xs font-medium text-gray-900">25 min</span>
+              </div>
+              <div className="text-xs text-gray-500">Meeting time</div>
             </div>
           </div>
         </div>
 
+        
         <div className="mt-16 grid grid-cols-2 md:grid-cols-6 gap-8 items-center justify-center">
           <div className="flex flex-col items-center space-y-2 text-gray-500">
             <BarChart3 className="w-8 h-8" />
