@@ -1,7 +1,13 @@
 
 import React from 'react';
-import { Calendar, Menu } from 'lucide-react';
+import { Calendar, Menu, ChevronDown } from 'lucide-react';
 import { Button } from '../ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
 
 const HomeHeader = () => {
   return (
@@ -18,18 +24,37 @@ const HomeHeader = () => {
           </div>
 
           <nav className="hidden md:flex items-center space-x-8">
-            <a href="#people-developers" className="text-gray-600 hover:text-gray-900 font-medium transition-colors">
-              For People Developers
-            </a>
-            <a href="#managers" className="text-gray-600 hover:text-gray-900 font-medium transition-colors">
-              For Managers
-            </a>
-            <a href="#employees" className="text-gray-600 hover:text-gray-900 font-medium transition-colors">
-              For Employees
-            </a>
-            <a href="#general-managers" className="text-gray-600 hover:text-gray-900 font-medium transition-colors">
-              For General Managers
-            </a>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="text-gray-600 hover:text-gray-900 font-medium transition-colors flex items-center space-x-1">
+                  <span>Who is this for</span>
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56 bg-white border border-gray-200 shadow-lg">
+                <DropdownMenuItem className="cursor-pointer hover:bg-gray-50">
+                  <a href="#people-developers" className="w-full">
+                    For People Developers
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="cursor-pointer hover:bg-gray-50">
+                  <a href="#managers" className="w-full">
+                    For Managers
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="cursor-pointer hover:bg-gray-50">
+                  <a href="#employees" className="w-full">
+                    For Employees
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="cursor-pointer hover:bg-gray-50">
+                  <a href="#general-managers" className="w-full">
+                    For General Managers
+                  </a>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            
             <a href="#about" className="text-gray-600 hover:text-gray-900 font-medium transition-colors">
               About MeetKo
             </a>
