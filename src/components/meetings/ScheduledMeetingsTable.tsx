@@ -154,6 +154,12 @@ const ScheduledMeetingsTable = () => {
               const { date, time } = formatDateTime(meeting.scheduled_date);
               const dueStatus = getDueStatus(meeting.scheduled_date);
 
+              // Safety check for employee data
+              if (!meeting.employee) {
+                console.warn('Meeting missing employee data:', meeting.id);
+                return null;
+              }
+
               return (
                 <TableRow key={meeting.id}>
                   <TableCell>

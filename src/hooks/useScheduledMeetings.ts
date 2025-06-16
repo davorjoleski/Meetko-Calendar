@@ -76,18 +76,15 @@ export const useScheduledMeetings = () => {
         .order('scheduled_date', { ascending: true });
 
       // Apply role-based filtering
-      if (userRole === 'people_developer') {
-        // People developers see meetings for employees they are assigned to
-        queryBuilder = queryBuilder.eq('employee.dedicated_people_developer', user.id);
-      } else if (userRole === 'people_manager') {
+      if (userRole === 'people_manager') {
         // People managers see meetings they scheduled
         queryBuilder = queryBuilder.eq('manager_id', user.id);
-      } else if (userRole === 'general_manager') {
-        // General Manager sees all scheduled meetings (no additional filter)
-      } else {
+      } else if (userRole === 'employee') {
         // Employee sees only their own scheduled meetings
         queryBuilder = queryBuilder.eq('employee_id', user.id);
       }
+      // For people_developer and general_manager, we'll filter after fetching
+      // since we need to check the employee's dedicated_people_developer field
 
       const { data, error } = await queryBuilder;
       
@@ -96,7 +93,28 @@ export const useScheduledMeetings = () => {
         throw error;
       }
 
-      return data || [];
+      let filteredData = data || [];
+
+      // Apply post-fetch filtering for people_developer
+      if (userRole === 'people_developer') {
+        // Get employees assigned to this people developer
+        const { data: assignedEmployees, error: employeeError } = await supabase
+          .from('employees')
+          .select('id')
+          .eq('dedicated_people_developer', user.id);
+
+        if (employeeError) {
+          console.error('Error fetching assigned employees:', employeeError);
+          throw employeeError;
+        }
+
+        const assignedEmployeeIds = assignedEmployees?.map(emp => emp.id) || [];
+        filteredData = filteredData.filter(meeting => 
+          assignedEmployeeIds.includes(meeting.employee_id)
+        );
+      }
+
+      return filteredData;
     },
     enabled: !!user && !!userRole,
     staleTime: 2 * 60 * 1000, // 2 minutes
