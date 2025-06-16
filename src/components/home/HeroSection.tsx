@@ -1,11 +1,8 @@
-
 import React from 'react';
 import { Button } from '../ui/button';
 import { ArrowRight, Users, Calendar, BarChart3, Clock, Headphones, MessageSquare, Target, Heart } from 'lucide-react';
-
 const HeroSection = () => {
-  return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+  return <section className="py-5 px-4 sm:px-6 lg:px-8 overflow-hidden">
       <div className="max-w-7xl mx-auto">
         {/* Title at the top */}
         <div className="text-center mb-16">
@@ -136,8 +133,6 @@ const HeroSection = () => {
           </div>
         </div>
       </div>
-    </section>
-  );
+    </section>;
 };
-
 export default HeroSection;
