@@ -9,29 +9,64 @@ const Login = () => {
   const { user, users, switchUser } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [isProcessingAuth, setIsProcessingAuth] = useState(false);
+
+  // Check for OAuth errors in URL parameters
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+
+    // Check for OAuth errors
+    const error = urlParams.get('error') || hashParams.get('error');
+    const errorDescription = urlParams.get('error_description') || hashParams.get('error_description');
+
+    if (error) {
+      toast.error(`Authentication failed: ${errorDescription || error}`);
+    }
+  }, []);
 
   useEffect(() => {
-    if (user) {
+    // Only redirect if we have a user and we're not currently processing auth
+    if (user && !isProcessingAuth) {
       navigate('/');
     }
-  }, [user, navigate]);
+  }, [user, navigate, isProcessingAuth]);
 
   // Handle OAuth callback
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session) {
+        setIsProcessingAuth(true);
         setIsLoading(true);
+        
         try {
           // Check if user exists in our users table
-          const { data: existingUser } = await supabase
+          const { data: existingUser, error: userError } = await supabase
             .from('users')
             .select('*')
             .eq('email', session.user.email)
             .single();
 
           if (existingUser) {
-            // User exists - automatically set them as current user
-            console.log('OAuth user found:', existingUser);
+            // User exists in custom users table
+            // Check if the custom user ID matches the auth user ID
+            if (existingUser.id !== session.user.id) {
+              // Update the custom user's ID to match the auth user ID
+              const { error: updateError } = await supabase
+                .from('users')
+                .update({ id: session.user.id })
+                .eq('email', session.user.email);
+              
+              if (updateError) {
+                console.error('Error updating user ID:', updateError);
+              } else {
+                // Update the existingUser object with the new ID
+                existingUser.id = session.user.id;
+              }
+            }
+            
+            // Wait a brief moment to ensure state is properly set
+            await new Promise(resolve => setTimeout(resolve, 100));
             
             switchUser(existingUser);
             
@@ -41,19 +76,30 @@ const Login = () => {
                 onClick: () => navigate('/select-user')
               }
             });
-            navigate('/');
+            
+            // Wait for state to propagate before navigation
+            setTimeout(() => {
+              setIsProcessingAuth(false);
+              navigate('/');
+            }, 200);
           } else {
             // User doesn't exist in our system
             toast.error('Your Google account is not registered in the system. Please contact your administrator.');
             await supabase.auth.signOut();
+            setIsProcessingAuth(false);
           }
         } catch (error) {
           console.error('Error checking user:', error);
           toast.error('An error occurred during sign in.');
           await supabase.auth.signOut();
+          setIsProcessingAuth(false);
         } finally {
           setIsLoading(false);
         }
+      }
+      
+      if (event === 'SIGNED_OUT') {
+        setIsProcessingAuth(false);
       }
     });
 
@@ -68,24 +114,12 @@ const Login = () => {
       const getRedirectURL = () => {
         const currentUrl = window.location.origin;
         
-        // Development environments
-        if (currentUrl.includes('localhost') || currentUrl.includes('127.0.0.1')) {
-          return `${currentUrl}/login`;
-        }
-        
-        // Lovable.dev environment
-        if (currentUrl.includes('lovable.dev')) {
-          return `${currentUrl}/login`;
-        }
-        
-        // Default fallback
+        // Always use the current domain + /login as the redirect URL
+        // This ensures we redirect back to the same domain we're currently on
         return `${currentUrl}/login`;
       };
       
       const redirectTo = getRedirectURL();
-      
-      console.log('Current URL:', window.location.origin);
-      console.log('OAuth redirect URL:', redirectTo);
       
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -102,8 +136,6 @@ const Login = () => {
         console.error('OAuth Error:', error);
         toast.error('Login failed: ' + error.message);
         setIsLoading(false);
-      } else {
-        console.log('OAuth Success:', data);
       }
     } catch (error) {
       console.error('Unexpected error:', error);

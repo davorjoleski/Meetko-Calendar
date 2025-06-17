@@ -1,10 +1,11 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { supabase } from '../integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
+import type { Session } from '@supabase/supabase-js';
 
 interface AuthContextType {
   user: any;
-  session: any;
+  session: Session | null;
   userRole: string | null;
   loading: boolean;
   switchUser: (user: any) => void;
@@ -84,6 +85,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
     return getUserFromStorage();
   });
+  
+  const [supabaseSession, setSupabaseSession] = useState<Session | null>(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
+
+  // Monitor Supabase auth state
+  useEffect(() => {
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSupabaseSession(session);
+      setSessionLoading(false);
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        setSupabaseSession(session);
+        setSessionLoading(false);
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   // Fetch users from Supabase - single query shared across the app
   const { data: users, isLoading, error } = useQuery({
@@ -135,6 +158,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     },
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes to prevent unnecessary refetches
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
+    enabled: !sessionLoading, // Only run query when session is loaded
   });
 
   // Log any query errors
@@ -174,12 +198,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [users, currentUser]);
 
   const user = currentUser;
-  const session = user ? { user } : null;
+  const session = supabaseSession;
   const userRole = user?.role || null;
+  const loading = isLoading || sessionLoading;
 
   const switchUser = (user: any) => {
     setCurrentUser(user);
     saveUserToStorage(user);
+    // Clear logout state when user is successfully set
+    setLogoutState(false);
   };
 
   const clearUser = () => {
@@ -197,7 +224,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser, clearUser, users, signOut }}>
+    <AuthContext.Provider value={{ user, session, userRole, loading, switchUser, clearUser, users, signOut }}>
       {children}
     </AuthContext.Provider>
   );

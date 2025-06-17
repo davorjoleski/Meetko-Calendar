@@ -22,16 +22,33 @@ const Dashboard = () => {
   const { user, userRole, loading } = useAuth();
   const navigate = useNavigate();
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+  const [redirectTimer, setRedirectTimer] = useState<NodeJS.Timeout | null>(null);
 
-  // Redirect to login if no user and data has loaded
+  // Redirect to login if no user and data has loaded, but with a delay to prevent race conditions
   useEffect(() => {
-    if (!loading && !user) {
-      navigate('/login');
+    // Clear any existing timer
+    if (redirectTimer) {
+      clearTimeout(redirectTimer);
     }
+
+    if (!loading && !user) {
+      // Add a small delay to prevent race conditions during OAuth flow
+      const timer = setTimeout(() => {
+        navigate('/login');
+      }, 500);
+      setRedirectTimer(timer);
+    }
+
+    // Cleanup timer on unmount
+    return () => {
+      if (redirectTimer) {
+        clearTimeout(redirectTimer);
+      }
+    };
   }, [loading, user, navigate]);
 
-  // Show loading while data is being fetched
-  if (loading) {
+  // Show loading while data is being fetched or during potential redirect delay
+  if (loading || (!user && !loading)) {
     return (
       <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
