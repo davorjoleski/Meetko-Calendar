@@ -12,6 +12,7 @@ import PeopleCareTable from '../components/dashboard/PeopleCareTable';
 import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
 import UpcomingScheduledMeetings from '../components/dashboard/UpcomingScheduledMeetings';
+import Register11Button from '../components/meetings/Register11Button';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const Dashboard = () => {
@@ -25,6 +26,14 @@ const Dashboard = () => {
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
         <UserSwitcher />
+        
+        {/* + 1:1 Button for non-employee users */}
+        {userRole !== 'employee' && (
+          <div className="fixed top-4 right-4 z-50">
+            <Register11Button />
+          </div>
+        )}
+        
         <RoleBasedSidebar userRole={userRole} />
         
         <SidebarInset className="flex-1 overflow-auto">
@@ -81,4 +90,3 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
-
