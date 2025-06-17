@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import UserSwitcher from '../components/UserSwitcher';
@@ -13,10 +13,14 @@ import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
 import UpcomingScheduledMeetings from '../components/dashboard/UpcomingScheduledMeetings';
 import Register11Button from '../components/meetings/Register11Button';
+import Schedule11Modal from '../components/meetings/Schedule11Modal';
+import { Button } from '../components/ui/button';
+import { Calendar } from 'lucide-react';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const Dashboard = () => {
   const { user, userRole } = useAuth();
+  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
 
   if (!userRole) {
     return <div>Loading...</div>;
@@ -27,9 +31,16 @@ const Dashboard = () => {
       <div className="flex h-screen bg-gray-50 w-full">
         <UserSwitcher />
         
-        {/* + 1:1 Button for non-employee users */}
+        {/* Schedule and + 1:1 Buttons for non-employee users */}
         {userRole !== 'employee' && (
-          <div className="fixed top-4 right-4 z-50">
+          <div className="fixed top-4 right-4 z-50 flex items-center space-x-2">
+            <Button
+              variant="outline"
+              onClick={() => setScheduleModalOpen(true)}
+            >
+              <Calendar className="w-4 h-4 mr-2" />
+              Schedule
+            </Button>
             <Register11Button />
           </div>
         )}
@@ -85,6 +96,11 @@ const Dashboard = () => {
           </div>
         </SidebarInset>
       </div>
+      
+      <Schedule11Modal
+        open={scheduleModalOpen}
+        onOpenChange={setScheduleModalOpen}
+      />
     </SidebarProvider>
   );
 };
