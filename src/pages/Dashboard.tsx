@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
@@ -28,7 +29,7 @@ const Dashboard = () => {
         
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
-            <RoleBasedHeader userRole={userRole} />
+            <RoleBasedHeader userRole={userRole} userName={user?.full_name || 'User'} />
             <RoleBasedMetrics userRole={userRole} />
             
             {/* Dashboard Content */}
@@ -54,7 +55,7 @@ const Dashboard = () => {
               {userRole === 'people_manager' && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <RecentMeetings />
-                  <MyTeamTable />
+                  <MyTeamTable userRole={userRole} />
                 </div>
               )}
               
@@ -80,3 +81,4 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+

@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -10,7 +11,7 @@ const UserSwitcher = () => {
 
   if (loading) {
     return (
-      <div className="fixed top-4 right-4 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-3">
+      <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-3">
         <div className="flex items-center space-x-2">
           <User className="w-4 h-4 text-gray-600 animate-pulse" />
           <span className="text-sm text-gray-600">Loading users...</span>
@@ -20,7 +21,7 @@ const UserSwitcher = () => {
   }
 
   return (
-    <div className="fixed top-4 right-4 z-50">
+    <div className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50">
       <Button
         variant="outline"
         onClick={() => navigate('/select-user')}
@@ -48,3 +49,4 @@ const UserSwitcher = () => {
 };
 
 export default UserSwitcher;
+
