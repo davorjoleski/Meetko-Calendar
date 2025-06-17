@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -110,16 +111,10 @@ const Login = () => {
     try {
       setIsLoading(true);
       
-      // Environment-based redirect URL determination
-      const getRedirectURL = () => {
-        const currentUrl = window.location.origin;
-        
-        // Always use the current domain + /login as the redirect URL
-        // This ensures we redirect back to the same domain we're currently on
-        return `${currentUrl}/login`;
-      };
+      // Use the current domain as the redirect URL
+      const redirectTo = window.location.origin + '/login';
       
-      const redirectTo = getRedirectURL();
+      console.log('Attempting Google login with redirect:', redirectTo);
       
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
