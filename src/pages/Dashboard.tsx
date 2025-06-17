@@ -1,28 +1,24 @@
 import React from 'react';
 import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
+import UserSwitcher from '../components/UserSwitcher';
 import RoleBasedHeader from '../components/dashboard/RoleBasedHeader';
 import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
-import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
-import MyTeamTable from '../components/dashboard/MyTeamTable';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
+import MoodChart from '../components/dashboard/MoodChart';
+import MyTeamTable from '../components/dashboard/MyTeamTable';
 import PeopleCareTable from '../components/dashboard/PeopleCareTable';
-import UserSwitcher from '../components/UserSwitcher';
-import { SidebarProvider, SidebarInset } from '../components/ui/sidebar';
+import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
+import MeetingCompliance from '../components/dashboard/MeetingCompliance';
+import UpcomingScheduledMeetings from '../components/dashboard/UpcomingScheduledMeetings';
+import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const Dashboard = () => {
-  const { userRole, user } = useAuth();
+  const { user, userRole } = useAuth();
 
   if (!userRole) {
     return <div>Loading...</div>;
   }
-
-  const userName = user?.full_name || 'User';
-
-  const shouldShowMoodChart = userRole === 'general_manager' || userRole === 'people_developer' || userRole === 'people_manager';
-  const shouldShowTeamTable = userRole === 'general_manager' || userRole === 'people_manager';
-  const shouldShowRecentMeetings = userRole === 'general_manager' || userRole === 'people_developer' || userRole === 'people_manager';
-  const shouldShowPeopleCareTable = userRole === 'people_developer';
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -32,56 +28,49 @@ const Dashboard = () => {
         
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
-            <div className="mb-6">
-              <RoleBasedHeader userRole={userRole} userName={userName} />
-            </div>
-            
+            <RoleBasedHeader userRole={userRole} />
             <RoleBasedMetrics userRole={userRole} />
-
-            <div className="space-y-8 mt-8">
-              {shouldShowMoodChart && shouldShowRecentMeetings ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  <div className="h-[400px]">
+            
+            {/* Dashboard Content */}
+            <div className="mt-8 space-y-8">
+              {userRole === 'people_developer' && (
+                <>
+                  {/* Top row for People Developer - Recent Meetings and Mood Chart */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <RecentMeetings />
                     <PeopleMoodChart />
                   </div>
-                  <div className="h-[400px]">
-                    <RecentMeetings />
+                  
+                  {/* Bottom row for People Developer - Scheduled Meetings and People Care Table */}
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <UpcomingScheduledMeetings />
+                    <div className="lg:col-span-2">
+                      <PeopleCareTable userRole={userRole} />
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <>
-                  {shouldShowMoodChart && (
-                    <div>
-                      <PeopleMoodChart />
-                    </div>
-                  )}
-                  {shouldShowRecentMeetings && (
-                    <div>
-                      <RecentMeetings />
-                    </div>
-                  )}
                 </>
               )}
               
-              {shouldShowPeopleCareTable && (
-                <div>
-                  <PeopleCareTable userRole={userRole} />
+              {userRole === 'people_manager' && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <RecentMeetings />
+                  <MyTeamTable />
                 </div>
               )}
               
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {shouldShowTeamTable && (
-                  <div>
-                    <MyTeamTable userRole={userRole} />
-                  </div>
-                )}
-                
-                {shouldShowRecentMeetings && !shouldShowMoodChart && (
-                  <div className={shouldShowTeamTable ? "" : "lg:col-span-2"}>
-                    <RecentMeetings />
-                  </div>
-                )}
-              </div>
+              {userRole === 'employee' && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <RecentMeetings />
+                  <MoodChart />
+                </div>
+              )}
+              
+              {userRole === 'general_manager' && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <MeetingCompliance />
+                  <MoodChart />
+                </div>
+              )}
             </div>
           </div>
         </SidebarInset>
