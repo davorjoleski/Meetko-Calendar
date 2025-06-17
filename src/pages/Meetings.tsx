@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar, Users, TrendingUp, Clock } from 'lucide-react';
 import MeetingTable from '@/components/meetings/MeetingTable';
@@ -10,15 +9,24 @@ import { useAuth } from '../hooks/useAuth';
 import { useMeetingStats } from '../hooks/useMeetingStats';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import UserSwitcher from '../components/UserSwitcher';
+import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const Meetings = () => {
   const { user, userRole, loading } = useAuth();
+  const navigate = useNavigate();
   const { data: stats, isLoading: statsLoading, error: statsError } = useMeetingStats();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMood, setSelectedMood] = useState('all');
   const [selectedActions, setSelectedActions] = useState('all');
   const [selectedDateRange, setSelectedDateRange] = useState('all');
+
+  // Redirect to login if no user and data has loaded
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/login');
+    }
+  }, [loading, user, navigate]);
 
   if (loading) {
     return (
@@ -31,16 +39,9 @@ const Meetings = () => {
     );
   }
 
-  if (!userRole || !user) {
-    return (
-      <div className="flex h-screen bg-gray-50 items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Please Select a User</h1>
-          <p className="text-gray-600">Use the user switcher to select a user.</p>
-          <UserSwitcher />
-        </div>
-      </div>
-    );
+  // Don't render anything if redirecting to login
+  if (!user) {
+    return null;
   }
 
   const getPageTitle = () => {

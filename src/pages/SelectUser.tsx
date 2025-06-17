@@ -1,23 +1,28 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../integrations/supabase/client';
 import { Button } from '../components/ui/button';
-import { User, ArrowLeft, RefreshCw } from 'lucide-react';
+import { User, ArrowLeft, RefreshCw, LogOut, Shield } from 'lucide-react';
 
 const SelectUser = () => {
-  const { users, loading, switchUser, user: currentUser } = useAuth();
+  const { users, loading, switchUser, user: currentUser, signOut } = useAuth();
   const navigate = useNavigate();
+  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading users...</p>
-        </div>
-      </div>
-    );
-  }
+  const handleLogout = async () => {
+    try {
+      // Sign out from both Google OAuth and clear local state
+      await signOut();
+      // Redirect to login page
+      navigate('/login');
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Fallback: still redirect to login even if signOut fails
+      navigate('/login');
+    }
+  };
 
   const handleUserSelect = (user: any) => {
     switchUser(user);
@@ -27,6 +32,99 @@ const SelectUser = () => {
   const handleRefresh = () => {
     window.location.reload();
   };
+
+  // Check if the current OAuth session belongs to the authorized user
+  useEffect(() => {
+    const checkAuthorization = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          console.error('Error getting session:', error);
+          setIsAuthorized(false);
+          setAuthLoading(false);
+          return;
+        }
+
+        // Check if user is authenticated with OAuth and has the correct email
+        const isAuthorizedUser = session?.user?.email === 'dimitar.siljanovski@intertec.io';
+        
+        console.log('OAuth session check:', {
+          hasSession: !!session,
+          userEmail: session?.user?.email,
+          isAuthorized: isAuthorizedUser
+        });
+
+        setIsAuthorized(isAuthorizedUser);
+        setAuthLoading(false);
+
+        // If not authorized, redirect to dashboard after a short delay
+        if (!isAuthorizedUser) {
+          setTimeout(() => {
+            navigate('/');
+          }, 3000);
+        }
+      } catch (error) {
+        console.error('Authorization check failed:', error);
+        setIsAuthorized(false);
+        setAuthLoading(false);
+      }
+    };
+
+    checkAuthorization();
+  }, [navigate]);
+
+  // Show loading while checking authorization
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">
+            {authLoading ? 'Checking access permissions...' : 'Loading users...'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show access denied message if not authorized
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="max-w-md mx-auto text-center">
+          <div className="bg-white rounded-lg shadow-lg p-8">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Shield className="w-8 h-8 text-red-600" />
+            </div>
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Restricted</h1>
+            <p className="text-gray-600 mb-6">
+              This page is only accessible to authorized administrators (dimitar.siljanovski@intertec.io). 
+              You will be redirected to the dashboard shortly.
+            </p>
+            <div className="space-y-3">
+              <Button
+                onClick={() => navigate('/')}
+                className="w-full"
+              >
+                Go to Dashboard
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleLogout}
+                className="w-full"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -47,27 +145,40 @@ const SelectUser = () => {
               <p className="text-gray-600 mt-2">Choose a user to switch to their view</p>
             </div>
           </div>
-          <Button
-            variant="outline"
-            onClick={handleRefresh}
-            className="flex items-center gap-2"
-          >
-            <RefreshCw className="w-4 h-4" />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleRefresh}
+              className="flex items-center gap-2"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Refresh
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleLogout}
+              className="flex items-center gap-2"
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
+            </Button>
+          </div>
         </div>
 
         {/* Current User */}
-        {currentUser && (
+        {currentUser ? (
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
             <p className="text-blue-800 font-medium">Currently viewing as:</p>
             <p className="text-blue-900 text-lg">{currentUser.full_name}</p>
             <p className="text-blue-700 text-sm">{currentUser.email}</p>
             <p className="text-blue-600 text-xs mt-2">✓ User selection persists across page refreshes</p>
           </div>
+        ) : (
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6">
+            <p className="text-gray-700 font-medium">No user currently selected</p>
+            <p className="text-gray-600 text-sm">Please select a user below to continue</p>
+          </div>
         )}
-
-
 
         {/* Users Grid */}
         {users && users.length > 0 ? (

@@ -1,5 +1,5 @@
-import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import UserSwitcher from '../components/UserSwitcher';
@@ -14,15 +14,43 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/
 
 const EmployeeDetails = () => {
   const { id } = useParams<{ id: string }>();
-  const { userRole } = useAuth();
+  const { user, userRole, loading } = useAuth();
+  const navigate = useNavigate();
   const { data: employees, isLoading } = useEmployees();
 
-  if (!userRole) {
-    return <div>Loading...</div>;
+  // Redirect to login if no user and data has loaded
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/login');
+    }
+  }, [loading, user, navigate]);
+
+  // Show loading while auth data is being fetched
+  if (loading) {
+    return (
+      <div className="flex h-screen bg-gray-50 items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Don't render anything if redirecting to login
+  if (!user) {
+    return null;
   }
 
   if (isLoading) {
-    return <div>Loading employee details...</div>;
+    return (
+      <div className="flex h-screen bg-gray-50 items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading employee details...</p>
+        </div>
+      </div>
+    );
   }
 
   const employee = employees?.find(emp => emp.id === id);

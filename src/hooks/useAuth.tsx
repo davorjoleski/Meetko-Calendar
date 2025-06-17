@@ -10,6 +10,7 @@ interface AuthContextType {
   switchUser: (user: any) => void;
   clearUser: () => void;
   users: any[] | undefined;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -20,6 +21,7 @@ const AuthContext = createContext<AuthContextType>({
   switchUser: () => {},
   clearUser: () => {},
   users: undefined,
+  signOut: async () => {},
 });
 
 export const useAuth = () => {
@@ -32,10 +34,13 @@ export const useAuth = () => {
 
 // Helper functions for localStorage
 const STORAGE_KEY = 'meetwell_current_user';
+const LOGOUT_STATE_KEY = 'meetwell_logout_state';
 
 const saveUserToStorage = (user: any) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    // Clear logout state when user is saved
+    localStorage.removeItem(LOGOUT_STATE_KEY);
   } catch (error) {
     console.error('Failed to save user to localStorage:', error);
   }
@@ -51,9 +56,32 @@ const getUserFromStorage = () => {
   }
 };
 
+const isLoggedOut = () => {
+  try {
+    return localStorage.getItem(LOGOUT_STATE_KEY) === 'true';
+  } catch (error) {
+    return false;
+  }
+};
+
+const setLogoutState = (loggedOut: boolean) => {
+  try {
+    if (loggedOut) {
+      localStorage.setItem(LOGOUT_STATE_KEY, 'true');
+    } else {
+      localStorage.removeItem(LOGOUT_STATE_KEY);
+    }
+  } catch (error) {
+    console.error('Failed to set logout state:', error);
+  }
+};
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<any | null>(() => {
-    // Initialize from localStorage on first load
+    // Don't initialize from localStorage if user has explicitly logged out
+    if (isLoggedOut()) {
+      return null;
+    }
     return getUserFromStorage();
   });
 
@@ -118,6 +146,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Validate stored user against fetched users and set default if needed
   useEffect(() => {
+    // Don't auto-select user if user has explicitly logged out
+    if (isLoggedOut()) {
+      return;
+    }
+
     if (users && users.length > 0) {
       // If we have a stored user, validate it still exists in the users list
       if (currentUser) {
@@ -128,18 +161,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           saveUserToStorage(userStillExists);
           return;
         } else {
+          // User no longer exists in database, clear stored user
           localStorage.removeItem(STORAGE_KEY);
+          setCurrentUser(null);
         }
       }
 
-      // If no valid stored user, set default user
-      const defaultUser = users.find(user => 
-        user.email === 'borche.ilioski@intertec.io' || 
-        user.full_name?.toLowerCase().includes('borche ilioski')
-      ) || users[0];
-      
-      setCurrentUser(defaultUser);
-      saveUserToStorage(defaultUser);
+      // REMOVED: Dangerous default user auto-login logic
+      // Users should only be logged in through proper OAuth authentication
+      // No automatic login should happen for security reasons
     }
   }, [users, currentUser]);
 
@@ -155,10 +185,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const clearUser = () => {
     setCurrentUser(null);
     localStorage.removeItem(STORAGE_KEY);
+    // Set logout state to prevent auto-login
+    setLogoutState(true);
+  };
+
+  const signOut = async () => {
+    // Sign out from Supabase Auth (Google OAuth)
+    await supabase.auth.signOut();
+    // Clear local user state
+    clearUser();
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser, clearUser, users }}>
+    <AuthContext.Provider value={{ user, session, userRole, loading: isLoading, switchUser, clearUser, users, signOut }}>
       {children}
     </AuthContext.Provider>
   );

@@ -2,10 +2,10 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://qilmpwdewpcvrkoldhre.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpbG1wd2Rld3BjdnJrb2xkaHJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDk3MDU3NjMsImV4cCI6MjA2NTI4MTc2M30.pRAC0QTkHOTvK8V5P8vlIgSDXJKcRiVE3GZAlqdRo4o";
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://qilmpwdewpcvrkoldhre.supabase.co';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpbG1wd2Rld3BjdnJrb2xkaHJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzQ5NjA2MjUsImV4cCI6MjA1MDUzNjYyNX0.JNBdWJEQgIrWwSAIEUz3g0Gn2H1-rO3QnO8ePe5e7Ks';
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);

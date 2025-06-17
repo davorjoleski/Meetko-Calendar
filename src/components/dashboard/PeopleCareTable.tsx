@@ -67,10 +67,10 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     
     // Mock manager names
     const mockManagers = [
-      'Igor Ginoski',
-      'Marija Vasileska', 
-      'Darko Cvetkovski',
-      'Borche Ilioski'
+      'Manager A',
+      'Manager B', 
+      'Manager C',
+      'Manager D'
     ];
     
     const managerIndex = Math.abs(hash) % mockManagers.length;

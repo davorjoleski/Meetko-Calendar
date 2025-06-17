@@ -1,6 +1,6 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import UserSwitcher from '../components/UserSwitcher';
 import RoleBasedHeader from '../components/dashboard/RoleBasedHeader';
@@ -19,11 +19,32 @@ import { Calendar } from 'lucide-react';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const Dashboard = () => {
-  const { user, userRole } = useAuth();
+  const { user, userRole, loading } = useAuth();
+  const navigate = useNavigate();
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
 
-  if (!userRole) {
-    return <div>Loading...</div>;
+  // Redirect to login if no user and data has loaded
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/login');
+    }
+  }, [loading, user, navigate]);
+
+  // Show loading while data is being fetched
+  if (loading) {
+    return (
+      <div className="flex h-screen bg-gray-50 items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Don't render anything if redirecting to login
+  if (!user) {
+    return null;
   }
 
   return (

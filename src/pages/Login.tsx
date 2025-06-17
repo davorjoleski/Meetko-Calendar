@@ -1,5 +1,4 @@
-
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../integrations/supabase/client';
@@ -7,8 +6,9 @@ import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
 
 const Login = () => {
-  const { user } = useAuth();
+  const { user, users, switchUser } = useAuth();
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -16,22 +16,116 @@ const Login = () => {
     }
   }, [user, navigate]);
 
+  // Handle OAuth callback
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        setIsLoading(true);
+        try {
+          // Check if user exists in our users table
+          const { data: existingUser } = await supabase
+            .from('users')
+            .select('*')
+            .eq('email', session.user.email)
+            .single();
+
+          if (existingUser) {
+            // User exists - automatically set them as current user
+            console.log('OAuth user found:', existingUser);
+            
+            switchUser(existingUser);
+            
+            toast.success(`Welcome back, ${existingUser.full_name}! Click here to switch to a different profile if needed.`, {
+              action: {
+                label: 'Switch User',
+                onClick: () => navigate('/select-user')
+              }
+            });
+            navigate('/');
+          } else {
+            // User doesn't exist in our system
+            toast.error('Your Google account is not registered in the system. Please contact your administrator.');
+            await supabase.auth.signOut();
+          }
+        } catch (error) {
+          console.error('Error checking user:', error);
+          toast.error('An error occurred during sign in.');
+          await supabase.auth.signOut();
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate, switchUser]);
+
   const handleGoogleLogin = async () => {
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      setIsLoading(true);
+      
+      // Environment-based redirect URL determination
+      const getRedirectURL = () => {
+        const currentUrl = window.location.origin;
+        
+        // Development environments
+        if (currentUrl.includes('localhost') || currentUrl.includes('127.0.0.1')) {
+          return `${currentUrl}/login`;
+        }
+        
+        // Lovable.dev environment
+        if (currentUrl.includes('lovable.dev')) {
+          return `${currentUrl}/login`;
+        }
+        
+        // Default fallback
+        return `${currentUrl}/login`;
+      };
+      
+      const redirectTo = getRedirectURL();
+      
+      console.log('Current URL:', window.location.origin);
+      console.log('OAuth redirect URL:', redirectTo);
+      
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/`
+          redirectTo: redirectTo,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          }
         }
       });
 
       if (error) {
+        console.error('OAuth Error:', error);
         toast.error('Login failed: ' + error.message);
+        setIsLoading(false);
+      } else {
+        console.log('OAuth Success:', data);
       }
     } catch (error) {
+      console.error('Unexpected error:', error);
       toast.error('An unexpected error occurred');
+      setIsLoading(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-400 via-purple-500 to-blue-600 flex items-center justify-center p-4">
+        <div className="w-full max-w-md">
+          <div className="bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl p-8 border border-white/20">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+              <p className="text-gray-600">Signing you in...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-400 via-purple-500 to-blue-600 flex items-center justify-center p-4">
@@ -46,7 +140,7 @@ const Login = () => {
             </div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">MeetKo</h1>
             <h2 className="text-2xl font-bold text-gray-800 mb-2">Hi, Welcome back! 👋</h2>
-            <p className="text-gray-600">Let's login to your account.</p>
+            <p className="text-gray-600">Sign in with your Google account to continue.</p>
           </div>
 
           {/* Illustration placeholder */}
@@ -60,6 +154,7 @@ const Login = () => {
           <div className="space-y-4">
             <Button
               onClick={handleGoogleLogin}
+              disabled={isLoading}
               className="w-full bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 shadow-sm h-12 text-base font-medium flex items-center justify-center space-x-3"
               variant="outline"
             >
@@ -86,12 +181,9 @@ const Login = () => {
 
             <p className="text-center text-sm text-gray-500 mt-6">
               Don't have an account?{' '}
-              <button
-                onClick={handleGoogleLogin}
-                className="text-blue-600 hover:text-blue-700 font-medium"
-              >
-                Create account
-              </button>
+              <span className="text-gray-400">
+                Contact your administrator to get access.
+              </span>
             </p>
           </div>
 
