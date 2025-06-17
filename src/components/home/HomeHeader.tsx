@@ -2,6 +2,7 @@
 import React from 'react';
 import { Calendar, Menu, ChevronDown } from 'lucide-react';
 import { Button } from '../ui/button';
+import { Link } from 'react-router-dom';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,8 +62,8 @@ const HomeHeader = () => {
           </nav>
 
           <div className="flex items-center space-x-4">
-            <Button variant="ghost" className="hidden md:inline-flex">
-              Sign In
+            <Button variant="ghost" className="hidden md:inline-flex" asChild>
+              <Link to="/login">Sign In</Link>
             </Button>
             <Button className="bg-blue-600 hover:bg-blue-700">
               Start Free Trial
