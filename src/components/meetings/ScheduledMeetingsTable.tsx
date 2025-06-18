@@ -244,8 +244,8 @@ const ScheduledMeetingsTable = () => {
           scheduledMeetingId={selectedMeetingForCompletion}
           preFilledData={{
             agenda: selectedMeeting.agenda || '',
-            meeting_date: new Date(selectedMeeting.scheduled_date),
-            meeting_time: new Date(selectedMeeting.scheduled_date).toLocaleTimeString('en-US', { 
+            meeting_date: new Date(),
+            meeting_time: new Date().toLocaleTimeString('en-US', { 
               hour12: false, 
               hour: '2-digit', 
               minute: '2-digit' 

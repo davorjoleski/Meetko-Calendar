@@ -45,7 +45,8 @@ export const useMeetings = () => {
             status
           )
         `)
-        .order('date', { ascending: false });
+        .order('date', { ascending: false }) // Sort by date & time descending (most recent first)
+        .order('created_at', { ascending: false }); // Secondary sort for consistent ordering
 
       // Filter based on user role
       if (userRole === 'people_developer' || userRole === 'people_manager') {
