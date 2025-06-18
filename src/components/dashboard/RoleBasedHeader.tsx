@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Button } from '../ui/button';
 import { Plus, Users, Settings } from 'lucide-react';
@@ -25,9 +24,7 @@ const RoleBasedHeader: React.FC<RoleBasedHeaderProps> = ({ userRole, userName })
         return {
           title: `Welcome back, ${userName}`,
           subtitle: `${roleInfo}. Here's your company overview and key metrics`,
-          actions: [
-            { icon: Users, label: 'View All Employees', variant: 'outline' as const }
-          ]
+          actions: []
         };
       case 'people_developer':
         return {
