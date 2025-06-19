@@ -58,6 +58,7 @@ const formSchema = z.object({
   status: z.enum(['healthy', 'action_needed', 'critical']),
   status_reason: z.string().optional(),
   action_items: z.string().optional(),
+  personal_message: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -115,6 +116,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       follow_up: preFilledData?.follow_up || '',
       status_reason: preFilledData?.status_reason || '',
       action_items: preFilledData?.action_items || '',
+      personal_message: '',
     },
   });
 
@@ -145,6 +147,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         follow_up: preFilledData.follow_up || '',
         status_reason: preFilledData.status_reason || '',
         action_items: preFilledData.action_items || '',
+        personal_message: '',
       });
     }
   }, [preFilledData, open, form, preSelectedEmployeeId]);
@@ -307,6 +310,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           status: 'healthy',
           meeting_time: '10:00',
           topics: [{ topic: '', notes: '' }],
+          personal_message: '',
         });
       }
       onOpenChange(false);
@@ -334,6 +338,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         status: 'healthy',
         meeting_time: '10:00',
         topics: [{ topic: '', notes: '' }],
+        personal_message: '',
       });
     }
     onOpenChange(false);
@@ -465,6 +470,25 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                   <FormControl>
                     <Textarea
                       placeholder="Follow-up items and next steps..."
+                      className="min-h-[80px]"
+                      disabled={isReadOnly}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="personal_message"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Personal message (will not be visible to other than the meeting owner)</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Private notes for the meeting owner only..."
                       className="min-h-[80px]"
                       disabled={isReadOnly}
                       {...field}
