@@ -113,6 +113,16 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     };
   };
 
+  // Parse manager name from manager_name field
+  const parseManagerName = (managerName: string) => {
+    if (!managerName) return { firstName: 'Unknown', lastName: 'Manager' };
+    const nameParts = managerName.trim().split(' ');
+    return {
+      firstName: nameParts[0] || 'Unknown',
+      lastName: nameParts.slice(1).join(' ') || 'Manager'
+    };
+  };
+
   // Filter meetings based on search term and filters
   const filteredMeetings = meetings.filter((meeting) => {
     // Search filter
@@ -225,6 +235,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
           <TableHeader>
             <TableRow>
               <TableHead>Employee</TableHead>
+              <TableHead>Met with</TableHead>
               <TableHead>Date & Time</TableHead>
               <TableHead>Mood</TableHead>
               <TableHead>Status</TableHead>
@@ -238,6 +249,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
               const actionPoints = parseActionPoints(meeting.action_points);
               const pendingActions = actionPoints.filter((item: any) => item.status === 'pending').length;
               const { firstName, lastName } = parseEmployeeName(meeting.employee_name);
+              const { firstName: managerFirstName, lastName: managerLastName } = parseManagerName(meeting.manager_name);
 
               return (
                 <TableRow key={meeting.id}>
@@ -254,6 +266,23 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                         </div>
                         <div className="text-sm text-gray-500">
                           {meeting.department || 'Unknown Department'} • {meeting.position || 'Unknown Position'}
+                        </div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-3">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="text-xs">
+                          {getInitials(managerFirstName, managerLastName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="font-medium text-gray-900">
+                          {meeting.manager_name || 'Unknown Manager'}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          Meeting Owner
                         </div>
                       </div>
                     </div>
