@@ -1,7 +1,9 @@
+
 import React, { useState } from 'react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback } from '../ui/avatar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import {
   Table,
   TableBody,
@@ -241,115 +243,133 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
   return (
     <>
       <div className="bg-white rounded-lg border border-gray-200">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Employee</TableHead>
-              <TableHead>Met with</TableHead>
-              <TableHead>Date & Time</TableHead>
-              <TableHead>Mood</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
-              <TableHead className="text-right">Operations</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredMeetings.map((meeting) => {
-              const { date, time } = formatDateTime(meeting.date);
-              const actionPoints = parseActionPoints(meeting.action_points);
-              const pendingActions = actionPoints.filter((item: any) => item.status === 'pending').length;
-              const { firstName, lastName } = parseEmployeeName(meeting.employee_name);
-              const { firstName: managerFirstName, lastName: managerLastName } = parseManagerName(meeting.manager_name);
-              const userCanEdit = canEditMeeting(meeting);
+        <TooltipProvider>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Employee</TableHead>
+                <TableHead>Met with</TableHead>
+                <TableHead>Date & Time</TableHead>
+                <TableHead>Mood</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+                <TableHead className="text-right">Operations</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredMeetings.map((meeting) => {
+                const { date, time } = formatDateTime(meeting.date);
+                const actionPoints = parseActionPoints(meeting.action_points);
+                const pendingActions = actionPoints.filter((item: any) => item.status === 'pending');
+                const { firstName, lastName } = parseEmployeeName(meeting.employee_name);
+                const { firstName: managerFirstName, lastName: managerLastName } = parseManagerName(meeting.manager_name);
+                const userCanEdit = canEditMeeting(meeting);
 
-              return (
-                <TableRow key={meeting.id}>
-                  <TableCell>
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback className="text-xs">
-                          {getInitials(firstName, lastName)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-medium text-gray-900">
-                          {meeting.employee_name || 'Unknown Employee'}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {meeting.department || 'Unknown Department'} • {meeting.position || 'Unknown Position'}
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback className="text-xs">
-                          {getInitials(managerFirstName, managerLastName)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-medium text-gray-900">
-                          {meeting.manager_name || 'Unknown Manager'}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          Meeting Owner
+                return (
+                  <TableRow key={meeting.id}>
+                    <TableCell>
+                      <div className="flex items-center space-x-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback className="text-xs">
+                            {getInitials(firstName, lastName)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="font-medium text-gray-900">
+                            {meeting.employee_name || 'Unknown Employee'}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            {meeting.department || 'Unknown Department'} • {meeting.position || 'Unknown Position'}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center space-x-2 text-sm">
-                        <Calendar className="w-3 h-3 text-gray-400" />
-                        <span className="text-gray-900">{date}</span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback className="text-xs">
+                            {getInitials(managerFirstName, managerLastName)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="font-medium text-gray-900">
+                            {meeting.manager_name || 'Unknown Manager'}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            Meeting Owner
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex items-center space-x-2 text-sm">
-                        <Clock className="w-3 h-3 text-gray-400" />
-                        <span className="text-gray-600">{time}</span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="flex items-center space-x-2 text-sm">
+                          <Calendar className="w-3 h-3 text-gray-400" />
+                          <span className="text-gray-900">{date}</span>
+                        </div>
+                        <div className="flex items-center space-x-2 text-sm">
+                          <Clock className="w-3 h-3 text-gray-400" />
+                          <span className="text-gray-600">{time}</span>
+                        </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className={`inline-flex items-center space-x-1 px-2 py-1 rounded-full text-xs font-medium ${getMoodColor(meeting.mood_score || 3)}`}>
-                      {getMoodIcon(meeting.mood_score || 3)}
-                      <span>{meeting.mood_score || 3}/5</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={getStatusVariant(meeting.status || 'healthy')}>
-                      {getStatusLabel(meeting.status || 'healthy')}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center space-x-1 text-sm text-gray-600">
-                        <MessageSquare className="w-3 h-3" />
-                        <span>{actionPoints.length}</span>
+                    </TableCell>
+                    <TableCell>
+                      <div className={`inline-flex items-center space-x-1 px-2 py-1 rounded-full text-xs font-medium ${getMoodColor(meeting.mood_score || 3)}`}>
+                        {getMoodIcon(meeting.mood_score || 3)}
+                        <span>{meeting.mood_score || 3}/5</span>
                       </div>
-                      {pendingActions > 0 && (
-                        <Badge variant="secondary" className="text-xs">
-                          {pendingActions} pending
-                        </Badge>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleEditMeeting(meeting)}
-                      className="flex items-center gap-1"
-                    >
-                      <Edit className="h-3 w-3" />
-                      {userCanEdit ? 'Edit' : 'View'}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusVariant(meeting.status || 'healthy')}>
+                        {getStatusLabel(meeting.status || 'healthy')}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-1 text-sm text-gray-600">
+                          <MessageSquare className="w-3 h-3" />
+                          <span>{actionPoints.length}</span>
+                        </div>
+                        {pendingActions.length > 0 && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Badge variant="secondary" className="text-xs cursor-help">
+                                {pendingActions.length} pending
+                              </Badge>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-sm">
+                              <div className="space-y-2">
+                                <p className="font-medium text-sm">Pending Action Items:</p>
+                                <ul className="space-y-1">
+                                  {pendingActions.map((action: any, index: number) => (
+                                    <li key={index} className="text-xs">
+                                      • {action.description || action.topic || 'Action item'}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEditMeeting(meeting)}
+                        className="flex items-center gap-1"
+                      >
+                        <Edit className="h-3 w-3" />
+                        {userCanEdit ? 'Edit' : 'View'}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TooltipProvider>
 
         {filteredMeetings.length === 0 && (
           <div className="p-8 text-center">
