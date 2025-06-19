@@ -100,6 +100,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const { toast } = useToast();
   const completeScheduledMeeting = useCompleteScheduledMeeting();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedMeeting, setSelectedMeeting] = useState<any>(null);
   
   const isCompletingScheduledMeeting = !!scheduledMeetingId;
 
@@ -125,18 +126,48 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     name: 'topics',
   });
 
+  // Fetch existing meeting data when editing
+  useEffect(() => {
+    const fetchMeetingData = async () => {
+      if (existingMeetingId && open) {
+        try {
+          const { data: meeting, error } = await supabase
+            .from('meetings')
+            .select('*, employee:employees!meetings_employee_id_fkey(*)')
+            .eq('id', existingMeetingId)
+            .single();
+
+          if (error) {
+            console.error('Error fetching meeting:', error);
+            return;
+          }
+
+          if (meeting) {
+            setSelectedMeeting(meeting);
+            // Set the employee_id from the meeting data
+            form.setValue('employee_id', meeting.employee_id);
+          }
+        } catch (error) {
+          console.error('Error fetching meeting data:', error);
+        }
+      }
+    };
+
+    fetchMeetingData();
+  }, [existingMeetingId, open, form]);
+
   // Set pre-selected employee when modal opens
   useEffect(() => {
-    if (preSelectedEmployeeId && open) {
+    if (preSelectedEmployeeId && open && !existingMeetingId) {
       form.setValue('employee_id', preSelectedEmployeeId);
     }
-  }, [preSelectedEmployeeId, open, form]);
+  }, [preSelectedEmployeeId, open, form, existingMeetingId]);
 
   // Update form when preFilledData changes
   useEffect(() => {
     if (preFilledData && open) {
       form.reset({
-        employee_id: preSelectedEmployeeId || '',
+        employee_id: selectedMeeting?.employee_id || preSelectedEmployeeId || '',
         meeting_type: preFilledData.meeting_type || 'online',
         mood_score: preFilledData.mood_score || 3,
         status: preFilledData.status || 'healthy',
@@ -150,7 +181,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         personal_message: '',
       });
     }
-  }, [preFilledData, open, form, preSelectedEmployeeId]);
+  }, [preFilledData, open, form, preSelectedEmployeeId, selectedMeeting]);
 
   const moodScore = form.watch('mood_score');
   const selectedStatus = form.watch('status');
