@@ -15,20 +15,31 @@ const Employees = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('all');
 
-  // Redirect to login if no user and data has loaded
+  // Redirect to login if no user and data has loaded, but give time for auto-login in development
   useEffect(() => {
     if (!loading && !user) {
-      navigate('/login');
+      const isDevelopment = import.meta.env.DEV || process.env.NODE_ENV === 'development';
+      const delay = isDevelopment ? 5000 : 500;
+      const timer = setTimeout(() => {
+        navigate('/login');
+      }, delay);
+      
+      return () => clearTimeout(timer);
     }
   }, [loading, user, navigate]);
 
   // Show loading while data is being fetched
-  if (loading) {
+  if (loading || (!user && !loading)) {
     return (
       <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
+          <p className="text-gray-600">
+            {(import.meta.env.DEV || process.env.NODE_ENV === 'development')
+              ? 'Development Mode: Auto-logging in as dimitar.siljanovski@intertec.io...' 
+              : 'Loading...'
+            }
+          </p>
         </div>
       </div>
     );

@@ -174,8 +174,24 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Validate stored user against fetched users and set default if needed
   useEffect(() => {
+    console.log('🔧 Auth state check:', {
+      hasUsers: !!users,
+      usersLength: users?.length,
+      currentUser: currentUser?.email,
+      supabaseSession: !!supabaseSession,
+      sessionUserId: supabaseSession?.user?.id,
+      isLoggedOut: isLoggedOut(),
+      loading: isLoading || sessionLoading,
+      isLoading,
+      sessionLoading,
+      NODE_ENV: process.env.NODE_ENV,
+      VITE_DEV: import.meta.env.DEV,
+      isDev: import.meta.env.DEV || process.env.NODE_ENV === 'development'
+    });
+
     // Don't auto-select user if user has explicitly logged out
     if (isLoggedOut()) {
+      console.log('🔧 User has explicitly logged out, skipping auto-login');
       return;
     }
 
@@ -185,32 +201,50 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const userStillExists = users.find(user => user.id === currentUser.id);
         if (userStillExists) {
           // Update the current user with fresh data from the database
+          console.log('🔧 Updating current user with fresh data');
           setCurrentUser(userStillExists);
           saveUserToStorage(userStillExists);
           return;
         } else {
           // User no longer exists in database, clear stored user
+          console.log('🔧 Current user no longer exists in database, clearing');
           localStorage.removeItem(STORAGE_KEY);
           setCurrentUser(null);
         }
       }
 
       // DEVELOPMENT: Auto-login as dimitar.siljanovski@intertec.io if no user is selected
-      if (!currentUser && !supabaseSession) {
+      // Check for development mode using Vite's import.meta.env
+      const isDevelopment = import.meta.env.DEV || process.env.NODE_ENV === 'development';
+      console.log('🔧 Auto-login check:', { 
+        currentUser: !!currentUser, 
+        isDevelopment, 
+        usersCount: users.length 
+      });
+      
+      if (!currentUser && isDevelopment) {
         const devUser = users.find(user => user.email === 'dimitar.siljanovski@intertec.io');
         if (devUser) {
           console.log('🔧 Development mode: Auto-logging in as dimitar.siljanovski@intertec.io');
           setCurrentUser(devUser);
           saveUserToStorage(devUser);
+          // Clear logout state to ensure user stays logged in
+          setLogoutState(false);
+        } else {
+          console.log('🔧 Dev user not found in users list. Available users:', users.map(u => u.email));
         }
       }
     }
-  }, [users, currentUser, supabaseSession]);
+  }, [users, currentUser, supabaseSession, isLoading, sessionLoading]);
 
   const user = currentUser;
   const session = supabaseSession;
   const userRole = user?.role || null;
-  const loading = isLoading || sessionLoading;
+  // In development mode, if we have users data and auto-login has completed, don't show loading
+  const isDevelopment = import.meta.env.DEV || process.env.NODE_ENV === 'development';
+  const loading = isDevelopment 
+    ? (isLoading || (sessionLoading && !users))
+    : (isLoading || sessionLoading);
 
   const switchUser = (user: any) => {
     setCurrentUser(user);
@@ -232,6 +266,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     // Clear local user state
     clearUser();
   };
+
+  // Development helper to clear all auth state
+  const clearAllAuthState = () => {
+    console.log('🔧 Clearing all auth state');
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LOGOUT_STATE_KEY);
+    setCurrentUser(null);
+    supabase.auth.signOut();
+  };
+
+  // Add to window for debugging in development
+  const isDev = import.meta.env.DEV || process.env.NODE_ENV === 'development';
+  if (isDev) {
+    (window as any).clearAuthState = clearAllAuthState;
+    (window as any).forceAutoLogin = () => {
+      console.log('🔧 Forcing auto-login');
+      localStorage.removeItem(LOGOUT_STATE_KEY);
+      if (users && users.length > 0) {
+        const devUser = users.find(user => user.email === 'dimitar.siljanovski@intertec.io');
+        if (devUser) {
+          setCurrentUser(devUser);
+          saveUserToStorage(devUser);
+        }
+      }
+    };
+  }
 
   const getEffectiveUserId = () => {
     // For database operations, always use the switched user's ID

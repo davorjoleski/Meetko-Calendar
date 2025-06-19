@@ -159,7 +159,7 @@ const Login = () => {
     <div className="min-h-screen bg-gradient-to-br from-purple-400 via-purple-500 to-blue-600 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Development Mode Banner */}
-        {!user && (
+        {!user && (import.meta.env.DEV || process.env.NODE_ENV === 'development') && (
           <div className="mb-4 p-3 bg-orange-100 border border-orange-300 rounded-lg text-center">
             <p className="text-sm text-orange-800">
               🔧 <strong>Development Mode</strong><br />

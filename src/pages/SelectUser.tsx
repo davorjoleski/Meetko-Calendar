@@ -33,7 +33,7 @@ const SelectUser = () => {
     window.location.reload();
   };
 
-  // Check if the current OAuth session belongs to the authorized user
+  // Check if the current user is authorized to access this page
   useEffect(() => {
     const checkAuthorization = async () => {
       try {
@@ -41,17 +41,29 @@ const SelectUser = () => {
         
         if (error) {
           console.error('Error getting session:', error);
-          setIsAuthorized(false);
-          setAuthLoading(false);
-          return;
         }
 
-        // Check if user is authenticated with OAuth and has the correct email
-        const isAuthorizedUser = session?.user?.email === 'dimitar.siljanovski@intertec.io';
+        const isDevelopment = import.meta.env.DEV || process.env.NODE_ENV === 'development';
         
-        console.log('OAuth session check:', {
+        // In development mode, allow access if auto-logged user is dimitar.siljanovski@intertec.io
+        // In production, require OAuth session with the correct email
+        let isAuthorizedUser = false;
+        
+        if (isDevelopment && currentUser?.email === 'dimitar.siljanovski@intertec.io') {
+          // Development mode: Allow access if auto-logged as authorized user
+          isAuthorizedUser = true;
+          console.log('Development mode: Access granted for auto-logged user');
+        } else if (session?.user?.email === 'dimitar.siljanovski@intertec.io') {
+          // Production mode: Require OAuth session with correct email
+          isAuthorizedUser = true;
+          console.log('Production mode: Access granted for OAuth user');
+        }
+        
+        console.log('Authorization check:', {
+          isDevelopment,
           hasSession: !!session,
-          userEmail: session?.user?.email,
+          sessionUserEmail: session?.user?.email,
+          currentUserEmail: currentUser?.email,
           isAuthorized: isAuthorizedUser
         });
 
@@ -71,8 +83,11 @@ const SelectUser = () => {
       }
     };
 
-    checkAuthorization();
-  }, [navigate]);
+    // Only run authorization check if we have loaded the current user
+    if (!loading) {
+      checkAuthorization();
+    }
+  }, [navigate, currentUser, loading]);
 
   // Show loading while checking authorization
   if (authLoading || loading) {

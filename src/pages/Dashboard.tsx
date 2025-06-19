@@ -32,10 +32,14 @@ const Dashboard = () => {
     }
 
     if (!loading && !user) {
-      // Add a small delay to prevent race conditions during OAuth flow
+      // In development mode, give more time for auto-login to work (5 seconds)
+      // In production, use shorter delay (500ms)
+      const isDevelopment = import.meta.env.DEV || process.env.NODE_ENV === 'development';
+      const delay = isDevelopment ? 5000 : 500;
+      
       const timer = setTimeout(() => {
         navigate('/login');
-      }, 500);
+      }, delay);
       setRedirectTimer(timer);
     }
 
@@ -53,7 +57,12 @@ const Dashboard = () => {
       <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
+          <p className="text-gray-600">
+            {(import.meta.env.DEV || process.env.NODE_ENV === 'development')
+              ? 'Development Mode: Auto-logging in as dimitar.siljanovski@intertec.io...' 
+              : 'Loading...'
+            }
+          </p>
         </div>
       </div>
     );
