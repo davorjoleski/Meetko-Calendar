@@ -149,22 +149,32 @@ const Login = () => {
             <div className="mt-6 pt-6 border-t border-gray-200">
               <p className="text-sm text-gray-600 mb-3 text-center">Quick Access (Development)</p>
               <div className="space-y-2">
-                {users.slice(0, 3).map((user) => (
-                  <Button
-                    key={user.id}
-                    variant="outline"
-                    size="sm"
-                    className="w-full text-left justify-start h-auto p-3"
-                    onClick={() => setEmail(user.email)}
-                    disabled={isLoading}
-                  >
-                    <div className="flex flex-col items-start">
-                      <span className="font-medium text-sm">{user.full_name}</span>
-                      <span className="text-xs text-gray-500">{user.email}</span>
-                      <span className="text-xs text-blue-600 capitalize">{user.role?.replace('_', ' ')}</span>
-                    </div>
-                  </Button>
-                ))}
+                {(() => {
+                  // Select one user from each role type for testing
+                  const testUsers = [
+                    users.find(u => u.email === 'aleksandra.veleva@intertec.io'), // People Developer
+                    users.find(u => u.email === 'aneta.pejchinoska@intertec.io'), // People Manager
+                    users.find(u => u.email === 'dimitar.siljanovski@intertec.io'), // General Manager
+                    users.find(u => u.email === 'bojana.milanova@intertec.io'), // Employee
+                  ].filter(Boolean); // Remove any undefined users
+                  
+                  return testUsers.map((user) => (
+                    <Button
+                      key={user.id}
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-left justify-start h-auto p-3"
+                      onClick={() => setEmail(user.email)}
+                      disabled={isLoading}
+                    >
+                      <div className="flex flex-col items-start">
+                        <span className="font-medium text-sm">{user.full_name}</span>
+                        <span className="text-xs text-gray-500">{user.email}</span>
+                        <span className="text-xs text-blue-600 capitalize">{user.role?.replace('_', ' ')}</span>
+                      </div>
+                    </Button>
+                  ));
+                })()}
               </div>
             </div>
           )}

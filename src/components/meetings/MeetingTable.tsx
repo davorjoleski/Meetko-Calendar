@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, MessageSquare, TrendingUp, TrendingDown, Minus, Edit } from 'lucide-react';
+import { Calendar, Clock, MessageSquare, TrendingUp, TrendingDown, Minus, Edit, Monitor, Users } from 'lucide-react';
 import { useMeetings } from '../../hooks/useMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
@@ -186,6 +186,20 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     setEditMeetingModalOpen(true);
   };
 
+  const getMeetingTypeIcon = (meetingType: string | null) => {
+    if (meetingType === 'in_person') {
+      return <Users className="w-3 h-3 text-blue-500" />;
+    }
+    return <Monitor className="w-3 h-3 text-green-500" />;
+  };
+
+  const getMeetingTypeLabel = (meetingType: string | null) => {
+    if (meetingType === 'in_person') {
+      return 'In Person';
+    }
+    return 'Online';
+  };
+
   const convertMeetingToPreFilledData = (meeting: any) => {
     if (!meeting) return {};
 
@@ -197,6 +211,9 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
       : '';
     const actionItems = actionPoints.filter((item: any) => item.type === 'action_item')
       .map((item: any) => item.description).join('\n') || '';
+
+    // Only include personal message if user is the meeting owner
+    const isOwner = canEditMeeting(meeting);
 
     return {
       agenda: meeting.agenda || '',
@@ -214,7 +231,9 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
       mood_score: meeting.mood_score || 3,
       status: meeting.status || 'healthy',
       status_reason: meeting.status_reason || '',
-      action_items: actionItems
+      action_items: actionItems,
+      meeting_type: meeting.meeting_type || 'online',
+      personal_message: isOwner ? (meeting.personal_message || '') : ''
     };
   };
 
@@ -309,6 +328,10 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                         <div className="flex items-center space-x-2 text-sm">
                           <Clock className="w-3 h-3 text-gray-400" />
                           <span className="text-gray-600">{time}</span>
+                        </div>
+                        <div className="flex items-center space-x-2 text-xs">
+                          {getMeetingTypeIcon(meeting.meeting_type)}
+                          <span className="text-gray-500">{getMeetingTypeLabel(meeting.meeting_type)}</span>
                         </div>
                       </div>
                     </TableCell>

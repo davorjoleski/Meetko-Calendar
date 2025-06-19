@@ -80,6 +80,7 @@ interface Register11ModalProps {
     status_reason?: string;
     action_items?: string;
     meeting_type?: 'online' | 'in_person';
+    personal_message?: string;
   };
   isReadOnly?: boolean;
   isEditMode?: boolean;
@@ -115,9 +116,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       meeting_date: preFilledData?.meeting_date,
       topics: preFilledData?.topics || [{ topic: '', notes: '' }],
       follow_up: preFilledData?.follow_up || '',
-      status_reason: preFilledData?.status_reason || '',
-      action_items: preFilledData?.action_items || '',
-      personal_message: '',
+              status_reason: preFilledData?.status_reason || '',
+        action_items: preFilledData?.action_items || '',
+        personal_message: preFilledData?.personal_message || '',
     },
   });
 
@@ -178,7 +179,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         follow_up: preFilledData.follow_up || '',
         status_reason: preFilledData.status_reason || '',
         action_items: preFilledData.action_items || '',
-        personal_message: '',
+        personal_message: preFilledData.personal_message || '',
       });
     }
   }, [preFilledData, open, form, preSelectedEmployeeId, selectedMeeting]);
@@ -261,6 +262,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           status: data.status,
           status_reason: data.status_reason || null,
           agenda: data.agenda || null,
+          meeting_type: data.meeting_type,
+          personal_message: data.personal_message || null,
           action_points: actionPoints,
           followups: followups,
         };
@@ -289,6 +292,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           mood_score: data.mood_score,
           status: data.status,
           status_reason: data.status_reason || null,
+          meeting_type: data.meeting_type,
+          personal_message: data.personal_message || null,
           action_points: actionPoints,
           followups: followups,
         };
@@ -307,6 +312,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           status: data.status,
           status_reason: data.status_reason || null,
           agenda: data.agenda || null,
+          meeting_type: data.meeting_type,
+          personal_message: data.personal_message || null,
           summary: '', // Will be filled later when meeting is completed
           action_points: actionPoints,
           followups: followups,

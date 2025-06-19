@@ -186,7 +186,9 @@ export type Database = {
           followups: Json | null
           id: string
           manager_id: string
+          meeting_type: string | null
           mood_score: number | null
+          personal_message: string | null
           scheduled_meeting_id: string | null
           status: string | null
           status_reason: string | null
@@ -202,7 +204,9 @@ export type Database = {
           followups?: Json | null
           id?: string
           manager_id: string
+          meeting_type?: string | null
           mood_score?: number | null
+          personal_message?: string | null
           scheduled_meeting_id?: string | null
           status?: string | null
           status_reason?: string | null
@@ -218,7 +222,9 @@ export type Database = {
           followups?: Json | null
           id?: string
           manager_id?: string
+          meeting_type?: string | null
           mood_score?: number | null
+          personal_message?: string | null
           scheduled_meeting_id?: string | null
           status?: string | null
           status_reason?: string | null

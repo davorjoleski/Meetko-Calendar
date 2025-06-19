@@ -7,6 +7,8 @@ interface MetricCardProps {
   subtitle?: string;
   trend?: 'up' | 'down' | 'neutral';
   trendValue?: string;
+  onClick?: () => void;
+  clickable?: boolean;
 }
 
 const MetricCard: React.FC<MetricCardProps> = ({ 
@@ -14,10 +16,20 @@ const MetricCard: React.FC<MetricCardProps> = ({
   value, 
   subtitle, 
   trend, 
-  trendValue 
+  trendValue,
+  onClick,
+  clickable = false
 }) => {
+  const baseClasses = "bg-white rounded-lg border border-gray-200 p-6";
+  const clickableClasses = clickable 
+    ? "cursor-pointer hover:bg-gray-50 hover:border-gray-300 transition-colors" 
+    : "";
+
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6">
+    <div 
+      className={`${baseClasses} ${clickableClasses}`}
+      onClick={clickable ? onClick : undefined}
+    >
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-gray-600">{title}</p>

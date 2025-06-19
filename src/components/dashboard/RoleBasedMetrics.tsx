@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import MetricCard from './MetricCard';
 import { useEmployees } from '../../hooks/useEmployees';
 import { useAuth } from '../../hooks/useAuth';
+import { useScheduledMeetings } from '../../hooks/useScheduledMeetings';
+import { useMeetings } from '../../hooks/useMeetings';
+import OverdueEmployeesModal from './OverdueEmployeesModal';
+import MonthlyMeetingsModal from './MonthlyMeetingsModal';
+import ScheduledMeetingsModal from './ScheduledMeetingsModal';
 
 interface RoleBasedMetricsProps {
   userRole: string;
@@ -9,7 +14,12 @@ interface RoleBasedMetricsProps {
 
 const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
   const { data: employees, isLoading, error } = useEmployees();
+  const { data: scheduledMeetings } = useScheduledMeetings();
+  const { data: meetings } = useMeetings();
   const { user } = useAuth();
+  const [overdueModalOpen, setOverdueModalOpen] = useState(false);
+  const [monthlyMeetingsModalOpen, setMonthlyMeetingsModalOpen] = useState(false);
+  const [scheduledMeetingsModalOpen, setScheduledMeetingsModalOpen] = useState(false);
   const employeeCount = employees?.length || 0;
 
   // Calculate team members for current manager
@@ -28,8 +38,83 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
     return employees.filter(employee => employee.dedicated_people_developer === currentDeveloperId).length;
   };
 
+  // Calculate scheduled meetings for this month that are not completed
+  const getScheduledMeetingsThisMonth = () => {
+    if (!scheduledMeetings || !user) return 0;
+    
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    
+    return scheduledMeetings.filter(meeting => {
+      const meetingDate = new Date(meeting.scheduled_date);
+      return meetingDate.getMonth() === currentMonth && 
+             meetingDate.getFullYear() === currentYear &&
+             meeting.status === 'scheduled' && // Only count non-completed meetings
+             meeting.manager_id === user.id; // Only count meetings where current user is manager
+    }).length;
+  };
+
+  // Calculate 1:1 meetings for current month
+  const getMonthly11Count = () => {
+    if (!meetings || !user) return 0;
+    
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    
+    return meetings.filter(meeting => {
+      const meetingDate = new Date(meeting.date);
+      return meetingDate.getMonth() === currentMonth && 
+             meetingDate.getFullYear() === currentYear &&
+             meeting.manager_id === user.id;
+    }).length;
+  };
+
+  // Calculate people with overdue 1:1s (more than 40 days since last meeting)
+  const getOverdue11Count = () => {
+    if (!employees || !meetings || !user) return 0;
+    
+    const now = new Date();
+    const effectiveUserId = user.id;
+    
+    // Get employees under care for people developer
+    const relevantEmployees = employees.filter(employee => 
+      employee.dedicated_people_developer === effectiveUserId
+    );
+    
+    let overdueCount = 0;
+    
+    relevantEmployees.forEach(employee => {
+      // Find the most recent meeting for this employee with the current user
+      const employeeMeetings = meetings
+        .filter(meeting => 
+          meeting.employee_id === employee.id && 
+          meeting.manager_id === effectiveUserId
+        )
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      
+      if (employeeMeetings.length === 0) {
+        // No meetings ever - definitely overdue
+        overdueCount++;
+      } else {
+        const lastMeetingDate = new Date(employeeMeetings[0].date);
+        const daysSinceLastMeeting = Math.floor((now.getTime() - lastMeetingDate.getTime()) / (1000 * 60 * 60 * 24));
+        
+        if (daysSinceLastMeeting > 40) {
+          overdueCount++;
+        }
+      }
+    });
+    
+    return overdueCount;
+  };
+
   const teamMembersCount = getTeamMembersCount();
   const peopleUnderCareCount = getPeopleUnderCareCount();
+  const scheduledMeetingsCount = getScheduledMeetingsThisMonth();
+  const monthly11Count = getMonthly11Count();
+  const overdue11Count = getOverdue11Count();
 
   if (isLoading) {
     return (
@@ -86,41 +171,57 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
 
     case 'people_developer':
       return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <MetricCard
-            title="People Under Care"
-            value={peopleUnderCareCount}
-            subtitle="Your assigned people"
-            trend="up"
-            trendValue="+2"
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <MetricCard
+              title="Scheduled Meetings"
+              value={scheduledMeetingsCount}
+              subtitle="This month (not completed)"
+              trend="neutral"
+              trendValue=""
+              clickable={true}
+              onClick={() => setScheduledMeetingsModalOpen(true)}
+            />
+            <MetricCard
+              title="1:1 Meetings"
+              value={monthly11Count}
+              subtitle="This month"
+              trend="up"
+              trendValue="+5"
+              clickable={true}
+              onClick={() => setMonthlyMeetingsModalOpen(true)}
+            />
+            <MetricCard
+              title="Overdue 1:1s"
+              value={overdue11Count}
+              subtitle="More than 40 days overdue"
+              trend={overdue11Count > 0 ? "down" : "neutral"}
+              trendValue={overdue11Count > 0 ? "Needs attention" : ""}
+              clickable={true}
+              onClick={() => setOverdueModalOpen(true)}
+            />
+          </div>
+          
+          <OverdueEmployeesModal
+            open={overdueModalOpen}
+            onOpenChange={setOverdueModalOpen}
           />
-          <MetricCard
-            title="1:1 Meetings"
-            value="24"
-            subtitle="This month"
-            trend="up"
-            trendValue="+5"
+          
+          <MonthlyMeetingsModal
+            open={monthlyMeetingsModalOpen}
+            onOpenChange={setMonthlyMeetingsModalOpen}
           />
-          <MetricCard
-            title="Low Mood Alerts"
-            value="3"
-            subtitle="Requires attention"
-            trend="down"
-            trendValue="-2"
+          
+          <ScheduledMeetingsModal
+            open={scheduledMeetingsModalOpen}
+            onOpenChange={setScheduledMeetingsModalOpen}
           />
-          <MetricCard
-            title="Action Items"
-            value="18"
-            subtitle="Pending completion"
-            trend="down"
-            trendValue="-3"
-          />
-        </div>
+        </>
       );
 
     case 'people_manager':
       return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           <MetricCard
             title="Team Members"
             value={teamMembersCount}
@@ -142,32 +243,18 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
             trend="up"
             trendValue="+0.2"
           />
-          <MetricCard
-            title="Team Action Items"
-            value="8"
-            subtitle="Pending"
-            trend="down"
-            trendValue="-2"
-          />
         </div>
       );
 
     case 'employee':
       return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           <MetricCard
             title="My Meetings"
             value="4"
             subtitle="This month"
             trend="up"
             trendValue="+1"
-          />
-          <MetricCard
-            title="My Action Items"
-            value="3"
-            subtitle="Pending"
-            trend="down"
-            trendValue="-1"
           />
           <MetricCard
             title="My Last Mood"
