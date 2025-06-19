@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
@@ -17,7 +16,7 @@ interface DateTimeSelectorProps {
 const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({ control }) => {
   return (
     <div className="grid grid-cols-4 items-center gap-4">
-      <FormLabel htmlFor="date" className="text-right">
+      <FormLabel className="text-right">
         Date & Time *
       </FormLabel>
       <div className="col-span-3 flex gap-2">

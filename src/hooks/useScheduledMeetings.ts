@@ -34,12 +34,13 @@ export interface ScheduledMeeting {
 }
 
 export const useScheduledMeetings = () => {
-  const { user, userRole } = useAuth();
+  const { user, userRole, getEffectiveUserId } = useAuth();
   
   return useQuery({
     queryKey: ['scheduled-meetings', user?.id, userRole],
     queryFn: async (): Promise<ScheduledMeeting[]> => {
-      if (!user) throw new Error('User not authenticated');
+      const effectiveUserId = getEffectiveUserId();
+      if (!effectiveUserId) throw new Error('User not authenticated');
 
       let queryBuilder = supabase
         .from('scheduled_meetings')
@@ -78,10 +79,21 @@ export const useScheduledMeetings = () => {
       // Apply role-based filtering
       if (userRole === 'people_manager') {
         // People managers see meetings they scheduled
-        queryBuilder = queryBuilder.eq('manager_id', user.id);
+        queryBuilder = queryBuilder.eq('manager_id', effectiveUserId);
       } else if (userRole === 'employee') {
-        // Employee sees only their own scheduled meetings
-        queryBuilder = queryBuilder.eq('employee_id', user.id);
+        // For employees, we need to find their employee record by email
+        const { data: employeeRecord } = await supabase
+          .from('employees')
+          .select('id')
+          .eq('email', user?.email)
+          .single();
+        
+        if (employeeRecord) {
+          queryBuilder = queryBuilder.eq('employee_id', employeeRecord.id);
+        } else {
+          // If no employee record found, return empty array
+          return [];
+        }
       }
       // For people_developer and general_manager, we'll filter after fetching
       // since we need to check the employee's dedicated_people_developer field
@@ -101,7 +113,7 @@ export const useScheduledMeetings = () => {
         const { data: assignedEmployees, error: employeeError } = await supabase
           .from('employees')
           .select('id')
-          .eq('dedicated_people_developer', user.id);
+          .eq('dedicated_people_developer', effectiveUserId);
 
         if (employeeError) {
           console.error('Error fetching assigned employees:', employeeError);

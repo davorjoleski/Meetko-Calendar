@@ -226,12 +226,13 @@ const groupMeetingsByPeriod = (meetings: any[], timeRange: TimeRange): MoodDataP
 };
 
 export const useMoodData = (timeRange: TimeRange = 'last-6-months') => {
-  const { user, userRole } = useAuth();
+  const { user, userRole, getEffectiveUserId } = useAuth();
   
   return useQuery({
     queryKey: ['mood-data', timeRange, user?.id, userRole],
     queryFn: async () => {
-      if (!user) throw new Error('User not authenticated');
+      const effectiveUserId = getEffectiveUserId();
+      if (!effectiveUserId) throw new Error('User not authenticated');
       
       const { start, end } = getDateRange(timeRange);
       
@@ -257,15 +258,26 @@ export const useMoodData = (timeRange: TimeRange = 'last-6-months') => {
       // Filter based on user role
       if (userRole === 'people_developer') {
         // People Developer sees meetings for employees under their care
-        query = query.eq('employees.dedicated_people_developer', user.id);
+        query = query.eq('employees.dedicated_people_developer', effectiveUserId);
       } else if (userRole === 'people_manager') {
         // People Manager sees meetings for their team members
-        query = query.eq('manager_id', user.id);
+        query = query.eq('manager_id', effectiveUserId);
       } else if (userRole === 'general_manager') {
         // General Manager sees all meetings (no additional filter)
       } else {
-        // Employee sees only their own meetings
-        query = query.eq('employee_id', user.id);
+        // Employee sees only their own meetings - need to find employee record by email
+        const { data: employeeRecord } = await supabase
+          .from('employees')
+          .select('id')
+          .eq('email', user?.email)
+          .single();
+        
+        if (employeeRecord) {
+          query = query.eq('employee_id', employeeRecord.id);
+        } else {
+          // If no employee record found, return empty array
+          return [];
+        }
       }
       
       const { data: meetings, error } = await query;

@@ -12,6 +12,8 @@ interface AuthContextType {
   clearUser: () => void;
   users: any[] | undefined;
   signOut: () => Promise<void>;
+  getEffectiveUserId: () => string | null;
+  isUserSwitched: boolean;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -23,6 +25,8 @@ const AuthContext = createContext<AuthContextType>({
   clearUser: () => {},
   users: undefined,
   signOut: async () => {},
+  getEffectiveUserId: () => null,
+  isUserSwitched: false,
 });
 
 export const useAuth = () => {
@@ -223,8 +227,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     clearUser();
   };
 
+  const getEffectiveUserId = () => {
+    // For database operations, always use the switched user's ID
+    return currentUser?.id || null;
+  };
+
+  const isUserSwitched = currentUser && supabaseSession && (currentUser.id !== supabaseSession.user.id);
+
   return (
-    <AuthContext.Provider value={{ user, session, userRole, loading, switchUser, clearUser, users, signOut }}>
+    <AuthContext.Provider value={{ user, session, userRole, loading, switchUser, clearUser, users, signOut, getEffectiveUserId, isUserSwitched }}>
       {children}
     </AuthContext.Provider>
   );

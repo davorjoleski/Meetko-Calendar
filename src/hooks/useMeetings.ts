@@ -3,12 +3,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
 export const useMeetings = () => {
-  const { user, userRole } = useAuth();
+  const { user, userRole, getEffectiveUserId } = useAuth();
   
   return useQuery({
     queryKey: ['meetings', user?.id, userRole],
     queryFn: async () => {
-      if (!user) {
+      const effectiveUserId = getEffectiveUserId();
+      if (!effectiveUserId) {
         return [];
       }
 
@@ -50,9 +51,21 @@ export const useMeetings = () => {
 
       // Filter based on user role
       if (userRole === 'people_developer' || userRole === 'people_manager') {
-        queryBuilder = queryBuilder.eq('manager_id', user.id);
+        queryBuilder = queryBuilder.eq('manager_id', effectiveUserId);
       } else if (userRole === 'employee') {
-        queryBuilder = queryBuilder.eq('employee_id', user.id);
+        // For employees, we need to find their employee record by email
+        const { data: employeeRecord } = await supabase
+          .from('employees')
+          .select('id')
+          .eq('email', user?.email)
+          .single();
+        
+        if (employeeRecord) {
+          queryBuilder = queryBuilder.eq('employee_id', employeeRecord.id);
+        } else {
+          // If no employee record found, return empty array
+          return [];
+        }
       }
 
       const { data: meetings, error } = await queryBuilder;

@@ -79,7 +79,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   preFilledData,
 }) => {
   const { data: employees = [], isLoading: employeesLoading } = useEmployees();
-  const { user } = useAuth();
+  const { user, getEffectiveUserId } = useAuth();
   const { toast } = useToast();
   const completeScheduledMeeting = useCompleteScheduledMeeting();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -114,7 +114,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const selectedStatus = form.watch('status');
 
   const onSubmit = async (data: FormData) => {
-    if (!user?.id) {
+    const effectiveUserId = getEffectiveUserId();
+    if (!effectiveUserId) {
       toast({
         title: 'Error',
         description: 'You must be logged in to register a meeting.',
@@ -178,7 +179,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       if (isCompletingScheduledMeeting && scheduledMeetingId) {
         // Complete a scheduled meeting
         const meetingData = {
-          manager_id: user.id,
+          manager_id: effectiveUserId,
           employee_id: data.employee_id,
           date: meetingDateTime.toISOString(),
           summary: `Meeting completed on ${format(meetingDateTime, 'PPP')}`,
@@ -197,7 +198,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         // Create a new meeting record
         const meetingData = {
           employee_id: data.employee_id,
-          manager_id: user.id,
+          manager_id: effectiveUserId,
           date: meetingDateTime.toISOString(),
           mood_score: data.mood_score,
           status: data.status,

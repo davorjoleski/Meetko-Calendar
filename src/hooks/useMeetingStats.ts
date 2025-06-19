@@ -12,12 +12,13 @@ interface MeetingStats {
 }
 
 export const useMeetingStats = () => {
-  const { user, userRole } = useAuth();
+  const { user, userRole, getEffectiveUserId } = useAuth();
   
   return useQuery({
     queryKey: ['meeting-stats', user?.id, userRole],
     queryFn: async (): Promise<MeetingStats> => {
-      if (!user) throw new Error('User not authenticated');
+      const effectiveUserId = getEffectiveUserId();
+      if (!effectiveUserId) throw new Error('User not authenticated');
       
       const now = new Date();
       const currentYear = now.getUTCFullYear();
@@ -28,6 +29,29 @@ export const useMeetingStats = () => {
       const thisMonthEnd = new Date(Date.UTC(currentYear, currentMonth + 1, 0, 23, 59, 59, 999));
       const lastMonthStart = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
       const lastMonthEnd = new Date(Date.UTC(currentYear, currentMonth, 0, 23, 59, 59, 999));
+      
+      // For employee role, we need to get their employee record first
+      let employeeId = null;
+      if (userRole === 'employee') {
+        const { data: employeeRecord } = await supabase
+          .from('employees')
+          .select('id')
+          .eq('email', user?.email)
+          .single();
+        
+        if (!employeeRecord) {
+          // If no employee record found, return empty stats
+          return {
+            thisMonth: 0,
+            lastMonth: 0,
+            teamMembers: 0,
+            avgMood: 0,
+            actionItems: 0,
+            overdueActionItems: 0
+          };
+        }
+        employeeId = employeeRecord.id;
+      }
       
       // Helper function to create base query with role-based filtering
       const createBaseQuery = () => {
@@ -49,15 +73,15 @@ export const useMeetingStats = () => {
         // Apply role-based filtering
         if (userRole === 'people_developer') {
           // People developers see meetings for employees they are assigned to
-          query = query.eq('employees.dedicated_people_developer', user.id);
+          query = query.eq('employees.dedicated_people_developer', effectiveUserId);
         } else if (userRole === 'people_manager') {
           // People managers see meetings they conducted
-          query = query.eq('manager_id', user.id);
+          query = query.eq('manager_id', effectiveUserId);
         } else if (userRole === 'general_manager') {
           // General Manager sees all meetings (no additional filter)
         } else {
           // Employee sees only their own meetings
-          query = query.eq('employee_id', user.id);
+          query = query.eq('employee_id', employeeId);
         }
         
         return query;
@@ -90,7 +114,7 @@ export const useMeetingStats = () => {
         const { data: employees, error: employeesError } = await supabase
           .from('employees')
           .select('id')
-          .eq('dedicated_people_developer', user.id);
+          .eq('dedicated_people_developer', effectiveUserId);
         
         if (!employeesError && employees) {
           teamMembersCount = employees.length;
@@ -99,7 +123,7 @@ export const useMeetingStats = () => {
         const { data: employees, error: employeesError } = await supabase
           .from('employees')
           .select('id')
-          .eq('manager_user_id', user.id);
+          .eq('manager_user_id', effectiveUserId);
         
         if (!employeesError && employees) {
           teamMembersCount = employees.length;

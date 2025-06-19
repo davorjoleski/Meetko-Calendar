@@ -52,7 +52,7 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
   onOpenChange,
   preSelectedEmployeeId = '',
 }) => {
-  const { user } = useAuth();
+  const { user, getEffectiveUserId } = useAuth();
   const { data: employees = [] } = useEmployees();
   const createScheduledMeeting = useCreateScheduledMeeting();
   const { toast } = useToast();
@@ -75,7 +75,8 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
   }, [open, preSelectedEmployeeId, form]);
 
   const onSubmit = async (data: ScheduleFormData) => {
-    if (!user) {
+    const effectiveUserId = getEffectiveUserId();
+    if (!effectiveUserId) {
       toast({
         title: 'Error',
         description: 'You must be logged in to schedule a meeting.',
@@ -90,7 +91,7 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
       scheduledDateTime.setHours(parseInt(hours), parseInt(minutes));
 
       await createScheduledMeeting.mutateAsync({
-        manager_id: user.id,
+        manager_id: effectiveUserId,
         employee_id: data.employee_id,
         scheduled_date: scheduledDateTime.toISOString(),
         agenda: data.agenda || null,

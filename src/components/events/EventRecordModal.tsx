@@ -149,7 +149,7 @@ const EventRecordModal: React.FC<EventRecordModalProps> = ({
         <div className="grid gap-4 py-4">
           {/* Employee Selection */}
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="employee" className="text-right">
+            <Label className="text-right">
               Employee *
             </Label>
             <div className="col-span-3">
@@ -170,7 +170,7 @@ const EventRecordModal: React.FC<EventRecordModalProps> = ({
 
           {/* Date & Time Picker */}
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="date" className="text-right">
+            <Label className="text-right">
               Date & Time *
             </Label>
             <div className="col-span-3 flex gap-2">
@@ -208,7 +208,7 @@ const EventRecordModal: React.FC<EventRecordModalProps> = ({
 
           {/* Event Type */}
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="eventType" className="text-right">
+            <Label className="text-right">
               Event Type *
             </Label>
             <div className="col-span-3">
@@ -229,7 +229,7 @@ const EventRecordModal: React.FC<EventRecordModalProps> = ({
 
           {/* Responsible Person */}
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="responsiblePerson" className="text-right">
+            <Label className="text-right">
               Responsible Person *
             </Label>
             <div className="col-span-3">
@@ -250,7 +250,7 @@ const EventRecordModal: React.FC<EventRecordModalProps> = ({
 
           {/* Comment */}
           <div className="grid grid-cols-4 items-start gap-4">
-            <Label htmlFor="comment" className="text-right pt-2">
+            <Label className="text-right pt-2">
               Comment
             </Label>
             <div className="col-span-3">
