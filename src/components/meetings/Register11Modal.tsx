@@ -27,6 +27,8 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Toggle } from '@/components/ui/toggle';
+import { Monitor, Users } from 'lucide-react';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -44,6 +46,7 @@ const topicSchema = z.object({
 
 const formSchema = z.object({
   employee_id: z.string().min(1, 'Please select an employee'),
+  meeting_type: z.enum(['online', 'in_person']),
   meeting_date: z.date({
     required_error: 'Please select a meeting date',
   }),
@@ -75,6 +78,7 @@ interface Register11ModalProps {
     status?: 'healthy' | 'action_needed' | 'critical';
     status_reason?: string;
     action_items?: string;
+    meeting_type?: 'online' | 'in_person';
   };
   isReadOnly?: boolean;
   isEditMode?: boolean;
@@ -101,6 +105,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      meeting_type: preFilledData?.meeting_type || 'online',
       mood_score: preFilledData?.mood_score || 3,
       status: preFilledData?.status || 'healthy',
       meeting_time: preFilledData?.meeting_time || '10:00',
@@ -130,6 +135,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     if (preFilledData && open) {
       form.reset({
         employee_id: preSelectedEmployeeId || '',
+        meeting_type: preFilledData.meeting_type || 'online',
         mood_score: preFilledData.mood_score || 3,
         status: preFilledData.status || 'healthy',
         meeting_time: preFilledData.meeting_time || '10:00',
@@ -145,6 +151,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
   const moodScore = form.watch('mood_score');
   const selectedStatus = form.watch('status');
+  const meetingType = form.watch('meeting_type');
 
   const onSubmit = async (data: FormData) => {
     if (isReadOnly) return;
@@ -295,6 +302,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       // Reset form and close modal
       if (!isEditMode) {
         form.reset({
+          meeting_type: 'online',
           mood_score: 3,
           status: 'healthy',
           meeting_time: '10:00',
@@ -321,6 +329,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const handleCancel = () => {
     if (!isEditMode) {
       form.reset({
+        meeting_type: 'online',
         mood_score: 3,
         status: 'healthy',
         meeting_time: '10:00',
@@ -378,6 +387,41 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="meeting_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Meeting Type *</FormLabel>
+                  <FormControl>
+                    <div className="flex items-center space-x-2">
+                      <Toggle
+                        pressed={field.value === 'online'}
+                        onPressedChange={(pressed) => field.onChange(pressed ? 'online' : 'in_person')}
+                        disabled={isReadOnly}
+                        className="flex items-center space-x-2 px-4 py-2"
+                        variant="outline"
+                      >
+                        <Monitor className="w-4 h-4" />
+                        <span>Online</span>
+                      </Toggle>
+                      <Toggle
+                        pressed={field.value === 'in_person'}
+                        onPressedChange={(pressed) => field.onChange(pressed ? 'in_person' : 'online')}
+                        disabled={isReadOnly}
+                        className="flex items-center space-x-2 px-4 py-2"
+                        variant="outline"
+                      >
+                        <Users className="w-4 h-4" />
+                        <span>In Person</span>
+                      </Toggle>
+                    </div>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
