@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
-export type TimeRange = 'this-month' | 'last-month' | 'last-3-months' | 'last-6-months' | 'last-year' | 'this-quarter-last-year';
+export type TimeRange = 'this-month' | 'last-month' | 'last-3-months' | 'last-6-months' | 'last-year' | 'this-year' | 'this-quarter-last-year';
 
 interface MoodDataPoint {
   period: string;
@@ -44,6 +44,12 @@ const getDateRange = (timeRange: TimeRange) => {
       return {
         start: new Date(currentYear - 1, 0, 1),
         end: new Date(currentYear - 1, 11, 31)
+      };
+    
+    case 'this-year':
+      return {
+        start: new Date(currentYear, 0, 1),
+        end: now
       };
     
     case 'this-quarter-last-year':
@@ -148,6 +154,18 @@ const groupMeetingsByPeriod = (meetings: any[], timeRange: TimeRange): MoodDataP
         break;
       }
       
+      case 'this-year': {
+        // Generate months from January to current month
+        for (let i = 0; i <= now.getMonth(); i++) {
+          periods.push({
+            period: monthNames[i],
+            monthIndex: i,
+            year: now.getFullYear()
+          });
+        }
+        break;
+      }
+      
       case 'this-quarter-last-year': {
         // Generate months for the same quarter last year
         const currentQuarter = Math.floor(now.getMonth() / 3);
@@ -193,6 +211,7 @@ const groupMeetingsByPeriod = (meetings: any[], timeRange: TimeRange): MoodDataP
       
       case 'last-3-months':
       case 'last-6-months':
+      case 'this-year':
       case 'this-quarter-last-year': {
         periodKey = monthNames[meetingDate.getMonth()];
         break;

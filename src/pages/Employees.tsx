@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
+import SharedActionButtons from '../components/layout/SharedActionButtons';
 import EmployeeTable from '../components/employees/EmployeeTable';
 import EmployeeFilters from '../components/employees/EmployeeFilters';
 import UserSwitcher from '../components/UserSwitcher';
@@ -48,6 +49,7 @@ const Employees = () => {
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
         <UserSwitcher />
+        <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
         <SidebarInset className="flex-1 overflow-auto">

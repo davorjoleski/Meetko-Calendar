@@ -3,11 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Calendar, Users, TrendingUp, Clock } from 'lucide-react';
 import MeetingTable from '@/components/meetings/MeetingTable';
 import MeetingFilters from '@/components/meetings/MeetingFilters';
-import Register11Button from '@/components/meetings/Register11Button';
 import ScheduledMeetingsTable from '@/components/meetings/ScheduledMeetingsTable';
 import { useAuth } from '../hooks/useAuth';
 import { useMeetingStats } from '../hooks/useMeetingStats';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
+import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
@@ -80,6 +80,7 @@ const Meetings = () => {
   return <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
         <UserSwitcher />
+        <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
         <SidebarInset className="flex-1 overflow-auto">
@@ -96,7 +97,6 @@ const Meetings = () => {
                     </p>
                   </div>
                 </div>
-                {(userRole === 'people_developer' || userRole === 'people_manager') && <Register11Button />}
               </div>
 
               {/* Stats Cards */}

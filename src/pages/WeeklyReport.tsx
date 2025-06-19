@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
+import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -71,6 +72,7 @@ const WeeklyReport = () => {
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
         <UserSwitcher />
+        <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
         <SidebarInset className="flex-1 overflow-auto">

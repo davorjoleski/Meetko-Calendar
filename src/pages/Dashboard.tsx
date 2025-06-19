@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
+import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
 import RoleBasedHeader from '../components/dashboard/RoleBasedHeader';
 import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
@@ -12,16 +13,11 @@ import PeopleCareTable from '../components/dashboard/PeopleCareTable';
 import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
 import UpcomingScheduledMeetings from '../components/dashboard/UpcomingScheduledMeetings';
-import Register11Button from '../components/meetings/Register11Button';
-import Schedule11Modal from '../components/meetings/Schedule11Modal';
-import { Button } from '../components/ui/button';
-import { Calendar } from 'lucide-react';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const Dashboard = () => {
   const { user, userRole, loading, isUserSwitched } = useAuth();
   const navigate = useNavigate();
-  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
 
   // Redirect to login if no user and data has loaded
   useEffect(() => {
@@ -51,21 +47,7 @@ const Dashboard = () => {
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
         <UserSwitcher />
-        
-        {/* Schedule and + 1:1 Buttons for non-employee users */}
-        {userRole !== 'employee' && (
-          <div className="fixed top-4 right-4 z-50 flex items-center space-x-2">
-            <Button
-              variant="outline"
-              onClick={() => setScheduleModalOpen(true)}
-            >
-              <Calendar className="w-4 h-4 mr-2" />
-              Schedule
-            </Button>
-            <Register11Button />
-          </div>
-        )}
-        
+        <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
         <SidebarInset className="flex-1 overflow-auto">
@@ -137,11 +119,6 @@ const Dashboard = () => {
           </div>
         </SidebarInset>
       </div>
-      
-      <Schedule11Modal
-        open={scheduleModalOpen}
-        onOpenChange={setScheduleModalOpen}
-      />
     </SidebarProvider>
   );
 };
