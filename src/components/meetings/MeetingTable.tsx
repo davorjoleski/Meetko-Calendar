@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -34,6 +35,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
   const [selectedMeetingForEdit, setSelectedMeetingForEdit] = useState<any>(null);
 
   const getInitials = (firstName: string, lastName: string) => {
+    if (!firstName || !lastName) return 'UN';
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
   };
 
@@ -83,16 +85,40 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     }
   };
 
-  const hasActionItems = (actionPoints: any[]) => {
-    return actionPoints && actionPoints.length > 0 && actionPoints.some(item => item.status === 'pending');
+  const parseActionPoints = (actionPoints: any): any[] => {
+    if (!actionPoints) return [];
+    if (Array.isArray(actionPoints)) return actionPoints;
+    if (typeof actionPoints === 'string') {
+      try {
+        return JSON.parse(actionPoints);
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  };
+
+  const hasActionItems = (actionPoints: any) => {
+    const parsedActions = parseActionPoints(actionPoints);
+    return parsedActions && parsedActions.length > 0 && parsedActions.some(item => item.status === 'pending');
+  };
+
+  // Parse employee name from employee_name field
+  const parseEmployeeName = (employeeName: string) => {
+    if (!employeeName) return { firstName: 'Unknown', lastName: 'Employee' };
+    const nameParts = employeeName.trim().split(' ');
+    return {
+      firstName: nameParts[0] || 'Unknown',
+      lastName: nameParts.slice(1).join(' ') || 'Employee'
+    };
   };
 
   // Filter meetings based on search term and filters
   const filteredMeetings = meetings.filter((meeting) => {
     // Search filter
     if (searchTerm) {
-      const employeeName = `${meeting.employee?.first_name || ''} ${meeting.employee?.last_name || ''}`.toLowerCase();
-      const managerName = `${meeting.manager?.full_name || ''}`.toLowerCase();
+      const employeeName = meeting.employee_name?.toLowerCase() || '';
+      const managerName = meeting.manager_name?.toLowerCase() || '';
       const searchLower = searchTerm.toLowerCase();
       
       if (!employeeName.includes(searchLower) && !managerName.includes(searchLower)) {
@@ -110,7 +136,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
 
     // Actions filter
     if (selectedActions !== 'all') {
-      const hasActions = hasActionItems(meeting.action_points || []);
+      const hasActions = hasActionItems(meeting.action_points);
       if (selectedActions === 'with_actions' && !hasActions) return false;
       if (selectedActions === 'without_actions' && hasActions) return false;
     }
@@ -143,9 +169,12 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     if (!meeting) return {};
 
     const meetingDate = new Date(meeting.date);
-    const topics = meeting.action_points?.filter((item: any) => item.type === 'topic') || [];
-    const followUp = meeting.followups?.map((item: any) => item.description).join('\n') || '';
-    const actionItems = meeting.action_points?.filter((item: any) => item.type === 'action_item')
+    const actionPoints = parseActionPoints(meeting.action_points);
+    const topics = actionPoints.filter((item: any) => item.type === 'topic') || [];
+    const followUp = Array.isArray(meeting.followups) 
+      ? meeting.followups.map((item: any) => item.description).join('\n') 
+      : '';
+    const actionItems = actionPoints.filter((item: any) => item.type === 'action_item')
       .map((item: any) => item.description).join('\n') || '';
 
     return {
@@ -206,14 +235,9 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
           <TableBody>
             {filteredMeetings.map((meeting) => {
               const { date, time } = formatDateTime(meeting.date);
-              const actionItems = meeting.action_points || [];
-              const pendingActions = actionItems.filter((item: any) => item.status === 'pending').length;
-
-              // Safety check for employee data
-              if (!meeting.employee) {
-                console.warn('Meeting missing employee data:', meeting.id);
-                return null;
-              }
+              const actionPoints = parseActionPoints(meeting.action_points);
+              const pendingActions = actionPoints.filter((item: any) => item.status === 'pending').length;
+              const { firstName, lastName } = parseEmployeeName(meeting.employee_name);
 
               return (
                 <TableRow key={meeting.id}>
@@ -221,15 +245,15 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                     <div className="flex items-center space-x-3">
                       <Avatar className="h-8 w-8">
                         <AvatarFallback className="text-xs">
-                          {getInitials(meeting.employee.first_name, meeting.employee.last_name)}
+                          {getInitials(firstName, lastName)}
                         </AvatarFallback>
                       </Avatar>
                       <div>
                         <div className="font-medium text-gray-900">
-                          {meeting.employee.first_name} {meeting.employee.last_name}
+                          {meeting.employee_name || 'Unknown Employee'}
                         </div>
                         <div className="text-sm text-gray-500">
-                          {meeting.employee.department} • {meeting.employee.position}
+                          {meeting.department || 'Unknown Department'} • {meeting.position || 'Unknown Position'}
                         </div>
                       </div>
                     </div>
@@ -261,7 +285,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-1 text-sm text-gray-600">
                         <MessageSquare className="w-3 h-3" />
-                        <span>{actionItems.length}</span>
+                        <span>{actionPoints.length}</span>
                       </div>
                       {pendingActions > 0 && (
                         <Badge variant="secondary" className="text-xs">
