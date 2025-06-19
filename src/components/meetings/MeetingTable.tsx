@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -343,7 +342,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                                 <ul className="space-y-1">
                                   {pendingActions.map((action: any, index: number) => (
                                     <li key={index} className="text-xs">
-                                      • {action.description || action.topic || 'Action item'}
+                                      {action.description || action.topic || 'Action item'}
                                     </li>
                                   ))}
                                 </ul>
