@@ -10,6 +10,7 @@ import Home from "./pages/Home";
 import Employees from "./pages/Employees";
 import EmployeeDetails from "./pages/EmployeeDetails";
 import Meetings from "./pages/Meetings";
+import WeeklyReport from "./pages/WeeklyReport";
 import SelectUser from "./pages/SelectUser";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
@@ -30,6 +31,7 @@ const App = () => (
             <Route path="/employees" element={<Employees />} />
             <Route path="/employees/:id" element={<EmployeeDetails />} />
             <Route path="/meetings" element={<Meetings />} />
+            <Route path="/weekly-report" element={<WeeklyReport />} />
             <Route path="/select-user" element={<SelectUser />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

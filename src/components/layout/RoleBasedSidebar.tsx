@@ -6,7 +6,8 @@ import {
   Calendar,
   BarChart3,
   Users,
-  Heart
+  Heart,
+  FileText
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -51,6 +52,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           { name: 'Employee Wellness', icon: Heart, href: '/wellness', current: location.pathname === '/wellness' },
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'Weekly Report', icon: FileText, href: '/weekly-report', current: location.pathname === '/weekly-report' },
           { name: 'Reports', icon: BarChart3, href: '/reports', current: location.pathname === '/reports' },
         ];
 
