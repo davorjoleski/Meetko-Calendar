@@ -335,6 +335,7 @@ export type Database = {
           full_name: string | null
           id: string
           notification_settings: Json | null
+          password: string
           phone: string | null
           position: string | null
           role: Database["public"]["Enums"]["user_role"] | null
@@ -351,6 +352,7 @@ export type Database = {
           full_name?: string | null
           id: string
           notification_settings?: Json | null
+          password: string
           phone?: string | null
           position?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
@@ -367,6 +369,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           notification_settings?: Json | null
+          password?: string
           phone?: string | null
           position?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null

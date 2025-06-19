@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -6,12 +5,14 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
-import { Mail, Lock } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 const Login = () => {
   const { user, users, switchUser, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Redirect to dashboard if user is already logged in
@@ -21,11 +22,16 @@ const Login = () => {
     }
   }, [user, navigate]);
 
-  const handleEmailLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!email.trim()) {
       toast.error('Please enter your email address');
+      return;
+    }
+
+    if (!password.trim()) {
+      toast.error('Please enter your password');
       return;
     }
 
@@ -36,18 +42,24 @@ const Login = () => {
       const existingUser = users?.find(user => user.email.toLowerCase() === email.toLowerCase());
 
       if (existingUser) {
-        // User exists in our system
-        switchUser(existingUser);
-        
-        toast.success(`Welcome back, ${existingUser.full_name}!`, {
-          action: {
-            label: 'Switch User',
-            onClick: () => navigate('/select-user')
-          }
-        });
-        
-        // Navigate to dashboard
-        navigate('/');
+        // Check password
+        if (existingUser.password === password) {
+          // Password is correct, log user in
+          switchUser(existingUser);
+          
+          toast.success(`Welcome back, ${existingUser.full_name}!`, {
+            action: {
+              label: 'Switch User',
+              onClick: () => navigate('/select-user')
+            }
+          });
+          
+          // Navigate to dashboard
+          navigate('/');
+        } else {
+          // Incorrect password
+          toast.error('Incorrect password. Please try again.');
+        }
       } else {
         // User doesn't exist in our system
         toast.error('Email not found in the system. Please contact your administrator.');
@@ -58,6 +70,11 @@ const Login = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleQuickLogin = (userEmail: string) => {
+    setEmail(userEmail);
+    setPassword('Intertec123!@#'); // Auto-fill the password for development
   };
 
   if (isLoading || authLoading) {
@@ -85,7 +102,7 @@ const Login = () => {
           <div className="mb-4 p-3 bg-orange-100 border border-orange-300 rounded-lg text-center">
             <p className="text-sm text-orange-800">
               🔧 <strong>Development Mode</strong><br />
-              Auto-login enabled - Enter any registered email below
+              Password: <code className="bg-orange-200 px-1 rounded">Intertec123!@#</code>
             </p>
           </div>
         )}
@@ -100,11 +117,11 @@ const Login = () => {
             </div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">MeetKo</h1>
             <h2 className="text-2xl font-bold text-gray-800 mb-2">Hi, Welcome back! 👋</h2>
-            <p className="text-gray-600">Enter your email address to continue.</p>
+            <p className="text-gray-600">Enter your credentials to continue.</p>
           </div>
 
           {/* Login Form */}
-          <form onSubmit={handleEmailLogin} className="space-y-6">
+          <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm font-medium text-gray-700">
                 Email Address
@@ -125,9 +142,40 @@ const Login = () => {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                Password
+              </Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 pr-10 h-12 text-base"
+                  disabled={isLoading}
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  disabled={isLoading}
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
             <Button
               type="submit"
-              disabled={isLoading || !email.trim()}
+              disabled={isLoading || !email.trim() || !password.trim()}
               className="w-full h-12 text-base font-medium"
             >
               {isLoading ? (
@@ -164,7 +212,7 @@ const Login = () => {
                       variant="outline"
                       size="sm"
                       className="w-full text-left justify-start h-auto p-3"
-                      onClick={() => setEmail(user.email)}
+                      onClick={() => handleQuickLogin(user.email)}
                       disabled={isLoading}
                     >
                       <div className="flex flex-col items-start">
