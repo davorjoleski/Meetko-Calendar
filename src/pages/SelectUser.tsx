@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../integrations/supabase/client';
 import { Button } from '../components/ui/button';
 import { User, ArrowLeft, RefreshCw, LogOut, Shield } from 'lucide-react';
 
@@ -35,34 +34,12 @@ const SelectUser = () => {
 
   // Check if the current user is authorized to access this page
   useEffect(() => {
-    const checkAuthorization = async () => {
+    const checkAuthorization = () => {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
-        
-        if (error) {
-          console.error('Error getting session:', error);
-        }
-
-        const isDevelopment = import.meta.env.DEV || process.env.NODE_ENV === 'development';
-        
-        // In development mode, allow access if auto-logged user is dimitar.siljanovski@intertec.io
-        // In production, require OAuth session with the correct email
-        let isAuthorizedUser = false;
-        
-        if (isDevelopment && currentUser?.email === 'dimitar.siljanovski@intertec.io') {
-          // Development mode: Allow access if auto-logged as authorized user
-          isAuthorizedUser = true;
-          console.log('Development mode: Access granted for auto-logged user');
-        } else if (session?.user?.email === 'dimitar.siljanovski@intertec.io') {
-          // Production mode: Require OAuth session with correct email
-          isAuthorizedUser = true;
-          console.log('Production mode: Access granted for OAuth user');
-        }
+        // Allow access if current user is dimitar.siljanovski@intertec.io
+        const isAuthorizedUser = currentUser?.email === 'dimitar.siljanovski@intertec.io';
         
         console.log('Authorization check:', {
-          isDevelopment,
-          hasSession: !!session,
-          sessionUserEmail: session?.user?.email,
           currentUserEmail: currentUser?.email,
           isAuthorized: isAuthorizedUser
         });
@@ -114,8 +91,7 @@ const SelectUser = () => {
             </div>
             <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Restricted</h1>
             <p className="text-gray-600 mb-6">
-              This page is only accessible to authorized administrators (dimitar.siljanovski@intertec.io). 
-              You will be redirected to the dashboard shortly.
+              This page is only accessible to authorized administrators. Please log in with the administrator email (dimitar.siljanovski@intertec.io) to access user switching functionality.
             </p>
             <div className="space-y-3">
               <Button
