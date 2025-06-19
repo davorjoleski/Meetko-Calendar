@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -165,14 +164,25 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     return true;
   });
 
-  const handleEditMeeting = (meeting: any) => {
-    setSelectedMeetingForEdit(meeting);
-    setEditMeetingModalOpen(true);
-  };
-
   const canEditMeeting = (meeting: any) => {
     const effectiveUserId = getEffectiveUserId();
+    console.log('Checking edit permissions:', {
+      effectiveUserId,
+      meetingManagerId: meeting.manager_id,
+      canEdit: effectiveUserId === meeting.manager_id
+    });
     return effectiveUserId === meeting.manager_id;
+  };
+
+  const handleEditMeeting = (meeting: any) => {
+    console.log('Opening edit modal for meeting:', {
+      meetingId: meeting.id,
+      managerId: meeting.manager_id,
+      currentUser: getEffectiveUserId(),
+      canEdit: canEditMeeting(meeting)
+    });
+    setSelectedMeetingForEdit(meeting);
+    setEditMeetingModalOpen(true);
   };
 
   const convertMeetingToPreFilledData = (meeting: any) => {
@@ -250,6 +260,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
               const pendingActions = actionPoints.filter((item: any) => item.status === 'pending').length;
               const { firstName, lastName } = parseEmployeeName(meeting.employee_name);
               const { firstName: managerFirstName, lastName: managerLastName } = parseManagerName(meeting.manager_name);
+              const userCanEdit = canEditMeeting(meeting);
 
               return (
                 <TableRow key={meeting.id}>
@@ -331,7 +342,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                       className="flex items-center gap-1"
                     >
                       <Edit className="h-3 w-3" />
-                      {canEditMeeting(meeting) ? 'Edit' : 'View'}
+                      {userCanEdit ? 'Edit' : 'View'}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -355,7 +366,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
           existingMeetingId={selectedMeetingForEdit.id}
           preFilledData={convertMeetingToPreFilledData(selectedMeetingForEdit)}
           isReadOnly={!canEditMeeting(selectedMeetingForEdit)}
-          isEditMode={true}
+          isEditMode={canEditMeeting(selectedMeetingForEdit)}
         />
       )}
     </>
