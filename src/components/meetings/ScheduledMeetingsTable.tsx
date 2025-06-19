@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback } from '../ui/avatar';
+import { Input } from '../ui/input';
 import {
   Table,
   TableBody,
@@ -10,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, X, CheckCircle } from 'lucide-react';
+import { Calendar, Clock, X, CheckCircle, Search } from 'lucide-react';
 import { useScheduledMeetings, useCancelScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
@@ -23,6 +24,15 @@ const ScheduledMeetingsTable = () => {
   const { toast } = useToast();
   const [completeMeetingModalOpen, setCompleteMeetingModalOpen] = useState(false);
   const [selectedMeetingForCompletion, setSelectedMeetingForCompletion] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Filter meetings based on search term
+  const filteredMeetings = scheduledMeetings.filter((meeting) => {
+    if (!searchTerm) return true;
+    
+    const employeeName = `${meeting.employee?.first_name || ''} ${meeting.employee?.last_name || ''}`.toLowerCase();
+    return employeeName.includes(searchTerm.toLowerCase());
+  });
 
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -123,7 +133,7 @@ const ScheduledMeetingsTable = () => {
 
   const getSelectedMeetingData = () => {
     if (!selectedMeetingForCompletion) return null;
-    return scheduledMeetings.find(m => m.id === selectedMeetingForCompletion);
+    return filteredMeetings.find(m => m.id === selectedMeetingForCompletion);
   };
 
   const selectedMeeting = getSelectedMeetingData();
@@ -131,6 +141,19 @@ const ScheduledMeetingsTable = () => {
   return (
     <>
       <div className="bg-white rounded-lg border border-gray-200">
+        {/* Search input */}
+        <div className="p-4 border-b border-gray-200">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Input
+              placeholder="Search by employee name..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+        </div>
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -142,7 +165,7 @@ const ScheduledMeetingsTable = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {scheduledMeetings.map((meeting) => {
+            {filteredMeetings.map((meeting) => {
               const { date, time } = formatDateTime(meeting.scheduled_date);
               const dueStatus = getDueStatus(meeting.scheduled_date);
 
@@ -221,9 +244,11 @@ const ScheduledMeetingsTable = () => {
           </TableBody>
         </Table>
 
-        {scheduledMeetings.length === 0 && (
+        {filteredMeetings.length === 0 && (
           <div className="p-8 text-center">
-            <p className="text-gray-500">No scheduled meetings found.</p>
+            <p className="text-gray-500">
+              {searchTerm ? 'No meetings found matching your search.' : 'No scheduled meetings found.'}
+            </p>
           </div>
         )}
       </div>
