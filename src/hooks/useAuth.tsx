@@ -195,11 +195,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }
 
-      // REMOVED: Dangerous default user auto-login logic
-      // Users should only be logged in through proper OAuth authentication
-      // No automatic login should happen for security reasons
+      // DEVELOPMENT: Auto-login as dimitar.siljanovski@intertec.io if no user is selected
+      if (!currentUser && !supabaseSession) {
+        const devUser = users.find(user => user.email === 'dimitar.siljanovski@intertec.io');
+        if (devUser) {
+          console.log('🔧 Development mode: Auto-logging in as dimitar.siljanovski@intertec.io');
+          setCurrentUser(devUser);
+          saveUserToStorage(devUser);
+        }
+      }
     }
-  }, [users, currentUser]);
+  }, [users, currentUser, supabaseSession]);
 
   const user = currentUser;
   const session = supabaseSession;

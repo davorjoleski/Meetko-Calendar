@@ -29,6 +29,7 @@ const Login = () => {
   useEffect(() => {
     // Only redirect if we have a user and we're not currently processing auth
     if (user && !isProcessingAuth) {
+      console.log('🔧 Development mode: Redirecting to dashboard with auto-logged user:', user.email);
       navigate('/');
     }
   }, [user, navigate, isProcessingAuth]);
@@ -157,6 +158,16 @@ const Login = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-400 via-purple-500 to-blue-600 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
+        {/* Development Mode Banner */}
+        {!user && (
+          <div className="mb-4 p-3 bg-orange-100 border border-orange-300 rounded-lg text-center">
+            <p className="text-sm text-orange-800">
+              🔧 <strong>Development Mode</strong><br />
+              Auto-logging in as dimitar.siljanovski@intertec.io...
+            </p>
+          </div>
+        )}
+        
         <div className="bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl p-8 border border-white/20">
           {/* Header */}
           <div className="text-center mb-8">
