@@ -113,7 +113,7 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "employees_dedicated_people_developer_id_fkey"
+            foreignKeyName: "employees_dedicated_people_developer_fkey"
             columns: ["dedicated_people_developer"]
             isOneToOne: false
             referencedRelation: "users"

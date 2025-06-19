@@ -131,14 +131,6 @@ const ScheduledMeetingsTable = () => {
   return (
     <>
       <div className="bg-white rounded-lg border border-gray-200">
-        <div className="p-6 border-b border-gray-200">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900">
-              Scheduled Meetings ({scheduledMeetings.length})
-            </h3>
-          </div>
-        </div>
-
         <Table>
           <TableHeader>
             <TableRow>
@@ -257,4 +249,4 @@ const ScheduledMeetingsTable = () => {
   );
 };
 
-export default ScheduledMeetingsTable; 
+export default ScheduledMeetingsTable;
