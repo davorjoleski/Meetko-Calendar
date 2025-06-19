@@ -278,7 +278,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                             {meeting.employee_name || 'Unknown Employee'}
                           </div>
                           <div className="text-sm text-gray-500">
-                            {meeting.department || 'Unknown Department'} • {meeting.position || 'Unknown Position'}
+                            {meeting.department || 'Unknown Department'}
                           </div>
                         </div>
                       </div>
