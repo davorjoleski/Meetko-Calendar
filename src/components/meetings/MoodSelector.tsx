@@ -1,25 +1,30 @@
 
 import React from 'react';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { Slider } from '@/components/ui/slider';
-import { cn } from '@/lib/utils';
 import { Control } from 'react-hook-form';
-
-const moodData = {
-  1: { emoji: '😔', description: 'Very unhappy', color: 'text-red-500' },
-  2: { emoji: '😟', description: 'Unhappy', color: 'text-orange-500' },
-  3: { emoji: '😐', description: 'Neutral', color: 'text-yellow-500' },
-  4: { emoji: '😊', description: 'Happy', color: 'text-green-400' },
-  5: { emoji: '😄', description: 'Very happy', color: 'text-green-500' },
-};
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Button } from '@/components/ui/button';
+import { Smile, Meh, Frown } from 'lucide-react';
 
 interface MoodSelectorProps {
   control: Control<any>;
   moodScore: number;
+  disabled?: boolean;
 }
 
-const MoodSelector: React.FC<MoodSelectorProps> = ({ control, moodScore }) => {
-  const currentMood = moodData[moodScore as keyof typeof moodData];
+const MoodSelector: React.FC<MoodSelectorProps> = ({ control, moodScore, disabled = false }) => {
+  const moodOptions = [
+    { value: 1, label: 'Very Unhappy', icon: Frown, color: 'text-red-500' },
+    { value: 2, label: 'Unhappy', icon: Frown, color: 'text-red-400' },
+    { value: 3, label: 'Neutral', icon: Meh, color: 'text-yellow-500' },
+    { value: 4, label: 'Happy', icon: Smile, color: 'text-green-400' },
+    { value: 5, label: 'Very Happy', icon: Smile, color: 'text-green-500' },
+  ];
 
   return (
     <FormField
@@ -27,34 +32,35 @@ const MoodSelector: React.FC<MoodSelectorProps> = ({ control, moodScore }) => {
       name="mood_score"
       render={({ field }) => (
         <FormItem>
-          <FormLabel>Mood *</FormLabel>
-          <div className="space-y-4">
-            <div className="flex items-center justify-center space-x-4">
-              <span className="text-4xl">{currentMood.emoji}</span>
-              <div className="text-center">
-                <div className={cn('font-medium', currentMood.color)}>
-                  {currentMood.description}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  Score: {moodScore}
-                </div>
-              </div>
+          <FormLabel>Employee Mood Score *</FormLabel>
+          <FormControl>
+            <div className="flex gap-2">
+              {moodOptions.map((option) => {
+                const Icon = option.icon;
+                const isSelected = field.value === option.value;
+                
+                return (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    variant={isSelected ? 'default' : 'outline'}
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => !disabled && field.onChange(option.value)}
+                    className={`flex flex-col items-center gap-1 h-16 w-16 ${
+                      isSelected ? '' : option.color
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="text-xs">{option.value}</span>
+                  </Button>
+                );
+              })}
             </div>
-            <FormControl>
-              <Slider
-                min={1}
-                max={5}
-                step={1}
-                value={[field.value]}
-                onValueChange={(value) => field.onChange(value[0])}
-                className="w-full"
-              />
-            </FormControl>
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Very unhappy</span>
-              <span>Very happy</span>
-            </div>
-          </div>
+          </FormControl>
+          <p className="text-sm text-muted-foreground">
+            Current: {moodOptions.find(opt => opt.value === moodScore)?.label}
+          </p>
           <FormMessage />
         </FormItem>
       )}

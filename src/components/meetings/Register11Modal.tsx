@@ -64,11 +64,20 @@ interface Register11ModalProps {
   onOpenChange: (open: boolean) => void;
   preSelectedEmployeeId?: string;
   scheduledMeetingId?: string;
+  existingMeetingId?: string;
   preFilledData?: {
     agenda?: string;
     meeting_date?: Date;
     meeting_time?: string;
+    topics?: Array<{ topic: string; notes?: string }>;
+    follow_up?: string;
+    mood_score?: number;
+    status?: 'healthy' | 'action_needed' | 'critical';
+    status_reason?: string;
+    action_items?: string;
   };
+  isReadOnly?: boolean;
+  isEditMode?: boolean;
 }
 
 const Register11Modal: React.FC<Register11ModalProps> = ({
@@ -76,7 +85,10 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   onOpenChange,
   preSelectedEmployeeId,
   scheduledMeetingId,
+  existingMeetingId,
   preFilledData,
+  isReadOnly = false,
+  isEditMode = false,
 }) => {
   const { data: employees = [], isLoading: employeesLoading } = useEmployees();
   const { user, getEffectiveUserId } = useAuth();
@@ -89,12 +101,15 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      mood_score: 3,
-      status: 'healthy',
+      mood_score: preFilledData?.mood_score || 3,
+      status: preFilledData?.status || 'healthy',
       meeting_time: preFilledData?.meeting_time || '10:00',
       agenda: preFilledData?.agenda || '',
       meeting_date: preFilledData?.meeting_date,
-      topics: [{ topic: '', notes: '' }],
+      topics: preFilledData?.topics || [{ topic: '', notes: '' }],
+      follow_up: preFilledData?.follow_up || '',
+      status_reason: preFilledData?.status_reason || '',
+      action_items: preFilledData?.action_items || '',
     },
   });
 
@@ -110,10 +125,30 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     }
   }, [preSelectedEmployeeId, open, form]);
 
+  // Update form when preFilledData changes
+  useEffect(() => {
+    if (preFilledData && open) {
+      form.reset({
+        employee_id: preSelectedEmployeeId || '',
+        mood_score: preFilledData.mood_score || 3,
+        status: preFilledData.status || 'healthy',
+        meeting_time: preFilledData.meeting_time || '10:00',
+        agenda: preFilledData.agenda || '',
+        meeting_date: preFilledData.meeting_date,
+        topics: preFilledData.topics || [{ topic: '', notes: '' }],
+        follow_up: preFilledData.follow_up || '',
+        status_reason: preFilledData.status_reason || '',
+        action_items: preFilledData.action_items || '',
+      });
+    }
+  }, [preFilledData, open, form, preSelectedEmployeeId]);
+
   const moodScore = form.watch('mood_score');
   const selectedStatus = form.watch('status');
 
   const onSubmit = async (data: FormData) => {
+    if (isReadOnly) return;
+
     const effectiveUserId = getEffectiveUserId();
     if (!effectiveUserId) {
       toast({
@@ -176,7 +211,34 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         });
       }
 
-      if (isCompletingScheduledMeeting && scheduledMeetingId) {
+      if (isEditMode && existingMeetingId) {
+        // Update existing meeting
+        const meetingData = {
+          employee_id: data.employee_id,
+          date: meetingDateTime.toISOString(),
+          mood_score: data.mood_score,
+          status: data.status,
+          status_reason: data.status_reason || null,
+          agenda: data.agenda || null,
+          action_points: actionPoints,
+          followups: followups,
+        };
+
+        const { error: updateError } = await supabase
+          .from('meetings')
+          .update(meetingData)
+          .eq('id', existingMeetingId);
+
+        if (updateError) {
+          console.error('Error updating meeting:', updateError);
+          throw updateError;
+        }
+
+        toast({
+          title: 'Meeting Updated',
+          description: 'Meeting has been updated successfully.',
+        });
+      } else if (isCompletingScheduledMeeting && scheduledMeetingId) {
         // Complete a scheduled meeting
         const meetingData = {
           manager_id: effectiveUserId,
@@ -222,29 +284,33 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       }
 
       toast({
-        title: isCompletingScheduledMeeting ? 'Meeting Completed' : 'Meeting Registered',
-        description: isCompletingScheduledMeeting 
-          ? 'Scheduled meeting has been completed successfully.'
-          : `One-on-one meeting has been successfully scheduled for ${format(meetingDateTime, 'PPP')} at ${format(meetingDateTime, 'p')}.`,
+        title: isEditMode ? 'Meeting Updated' : isCompletingScheduledMeeting ? 'Meeting Completed' : 'Meeting Registered',
+        description: isEditMode 
+          ? 'Meeting has been updated successfully.'
+          : isCompletingScheduledMeeting 
+            ? 'Scheduled meeting has been completed successfully.'
+            : `One-on-one meeting has been successfully scheduled for ${format(meetingDateTime, 'PPP')} at ${format(meetingDateTime, 'p')}.`,
       });
 
-      // Reset form
-      form.reset({
-        mood_score: 3,
-        status: 'healthy',
-        meeting_time: '10:00',
-        topics: [{ topic: '', notes: '' }],
-      });
+      // Reset form and close modal
+      if (!isEditMode) {
+        form.reset({
+          mood_score: 3,
+          status: 'healthy',
+          meeting_time: '10:00',
+          topics: [{ topic: '', notes: '' }],
+        });
+      }
       onOpenChange(false);
 
-      // Refresh the page to show the new meeting
+      // Refresh the page to show updates
       window.location.reload();
 
     } catch (error) {
-      console.error('Error registering meeting:', error);
+      console.error('Error with meeting:', error);
       toast({
         title: 'Error',
-        description: 'Failed to register the meeting. Please try again.',
+        description: `Failed to ${isEditMode ? 'update' : 'register'} the meeting. Please try again.`,
         variant: 'destructive',
       });
     } finally {
@@ -253,28 +319,37 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   };
 
   const handleCancel = () => {
-    form.reset({
-      mood_score: 3,
-      status: 'healthy',
-      meeting_time: '10:00',
-      topics: [{ topic: '', notes: '' }],
-    });
+    if (!isEditMode) {
+      form.reset({
+        mood_score: 3,
+        status: 'healthy',
+        meeting_time: '10:00',
+        topics: [{ topic: '', notes: '' }],
+      });
+    }
     onOpenChange(false);
+  };
+
+  const getModalTitle = () => {
+    if (isReadOnly) return 'View Meeting Details';
+    if (isEditMode) return 'Edit Meeting';
+    if (isCompletingScheduledMeeting) return 'Complete Scheduled Meeting';
+    return 'Register 1:1 Meeting';
+  };
+
+  const getModalDescription = () => {
+    if (isReadOnly) return 'View the details of this completed meeting.';
+    if (isEditMode) return 'Edit the details of this completed meeting.';
+    if (isCompletingScheduledMeeting) return 'Complete your scheduled meeting by recording the discussion topics, mood, and follow-up actions.';
+    return 'Record a completed one-on-one meeting with an employee, including discussion topics, mood assessment, and action items.';
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
-            {isCompletingScheduledMeeting ? 'Complete Scheduled Meeting' : 'Register 1:1 Meeting'}
-          </DialogTitle>
-          <DialogDescription>
-            {isCompletingScheduledMeeting 
-              ? 'Complete your scheduled meeting by recording the discussion topics, mood, and follow-up actions.'
-              : 'Record a completed one-on-one meeting with an employee, including discussion topics, mood assessment, and action items.'
-            }
-          </DialogDescription>
+          <DialogTitle>{getModalTitle()}</DialogTitle>
+          <DialogDescription>{getModalDescription()}</DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
@@ -288,7 +363,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
-                    disabled={employeesLoading}
+                    disabled={employeesLoading || isReadOnly}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -308,7 +383,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               )}
             />
 
-            <DateTimeSelector control={form.control} />
+            <DateTimeSelector control={form.control} disabled={isReadOnly} />
 
             <FormField
               control={form.control}
@@ -320,6 +395,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     <Textarea
                       placeholder="Meeting agenda and objectives..."
                       className="min-h-[80px]"
+                      disabled={isReadOnly}
                       {...field}
                     />
                   </FormControl>
@@ -333,6 +409,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               fields={fields}
               append={append}
               remove={remove}
+              disabled={isReadOnly}
             />
 
             <FormField
@@ -345,6 +422,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     <Textarea
                       placeholder="Follow-up items and next steps..."
                       className="min-h-[80px]"
+                      disabled={isReadOnly}
                       {...field}
                     />
                   </FormControl>
@@ -353,9 +431,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               )}
             />
 
-            <MoodSelector control={form.control} moodScore={moodScore} />
+            <MoodSelector control={form.control} moodScore={moodScore} disabled={isReadOnly} />
 
-            <StatusSelector control={form.control} selectedStatus={selectedStatus} />
+            <StatusSelector control={form.control} selectedStatus={selectedStatus} disabled={isReadOnly} />
 
             <div className="flex gap-3 pt-4">
               <Button
@@ -365,15 +443,20 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 className="flex-1"
                 disabled={isSubmitting}
               >
-                Cancel
+                {isReadOnly ? 'Close' : 'Cancel'}
               </Button>
-              <Button
-                type="submit"
-                className="flex-1"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Registering...' : 'Register Meeting'}
-              </Button>
+              {!isReadOnly && (
+                <Button
+                  type="submit"
+                  className="flex-1"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting 
+                    ? (isEditMode ? 'Updating...' : 'Registering...') 
+                    : (isEditMode ? 'Update Meeting' : 'Register Meeting')
+                  }
+                </Button>
+              )}
             </div>
           </form>
         </Form>
