@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/hooks/useAuth'
 import { toast } from 'sonner'
 import { useQuery } from '@tanstack/react-query'
+import AIConversationList from '@/components/ai/AIConversationList'
 
 interface Conversation {
   id: string
@@ -21,7 +22,7 @@ export default function AskAI() {
   const [isLoading, setIsLoading] = useState(false)
   const { user } = useAuth()
 
-  const { data: conversations, refetch } = useQuery({
+  const { data: conversations, refetch, isLoading: conversationsLoading } = useQuery({
     queryKey: ['ai-conversations', user?.id],
     queryFn: async () => {
       if (!user?.id) return []
@@ -83,7 +84,7 @@ export default function AskAI() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="max-w-4xl mx-auto p-6">
+      <div className="max-w-6xl mx-auto p-6">
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <Brain className="w-8 h-8 text-blue-600" />
@@ -94,7 +95,7 @@ export default function AskAI() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <div>
             <Card>
               <CardHeader>
@@ -112,6 +113,7 @@ export default function AskAI() {
                       onChange={(e) => setQuestion(e.target.value)}
                       rows={4}
                       disabled={isLoading}
+                      className="resize-none"
                     />
                   </div>
                   <Button
@@ -137,38 +139,10 @@ export default function AskAI() {
           </div>
 
           <div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Conversations</CardTitle>
-                <CardDescription>
-                  Your recent AI conversations
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4 max-h-96 overflow-y-auto">
-                  {conversations?.length === 0 ? (
-                    <p className="text-gray-500 text-center py-4">
-                      No conversations yet. Ask your first question!
-                    </p>
-                  ) : (
-                    conversations?.map((conv) => (
-                      <div key={conv.id} className="border-b pb-3 last:border-b-0">
-                        <div className="text-sm font-medium text-gray-900 mb-1">
-                          Q: {conv.question}
-                        </div>
-                        <div className="text-sm text-gray-600 mb-2">
-                          A: {conv.answer}
-                        </div>
-                        <div className="text-xs text-gray-400">
-                          {new Date(conv.created_at).toLocaleDateString()} at{' '}
-                          {new Date(conv.created_at).toLocaleTimeString()}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+            <AIConversationList 
+              conversations={conversations || []} 
+              isLoading={conversationsLoading} 
+            />
           </div>
         </div>
       </div>
