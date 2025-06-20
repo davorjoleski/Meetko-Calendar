@@ -115,3 +115,35 @@ export const useMeetings = () => {
     enabled: !!user,
   });
 };
+
+// New hook to get ALL meetings without role-based filtering
+// This is needed for People Developers to see meetings conducted by other managers
+export const useAllMeetings = () => {
+  const { user } = useAuth();
+  
+  return useQuery({
+    queryKey: ['all-meetings'],
+    queryFn: async () => {
+      if (!user) {
+        return [];
+      }
+
+      const { data: meetings, error } = await supabase
+        .from('meetings')
+        .select(`
+          id,
+          date,
+          manager_id,
+          employee_id
+        `)
+        .order('date', { ascending: false });
+      
+      if (error) {
+        throw error;
+      }
+
+      return meetings || [];
+    },
+    enabled: !!user,
+  });
+};

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { ArrowUpDown, ArrowUp, ArrowDown, Calendar } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
 import {
@@ -9,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Mail, Calendar } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 import { useMeetings } from '../../hooks/useMeetings';
 import { useAuth } from '../../hooks/useAuth';
@@ -20,41 +21,20 @@ interface MyTeamTableProps {
   userRole: string;
 }
 
+type SortField = 'name' | 'lastMeeting';
+type SortDirection = 'asc' | 'desc' | null;
+
 const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
   const { data: employees, isLoading: employeesLoading, error: employeesError } = useEmployees();
   const { data: meetings, isLoading: meetingsLoading } = useMeetings();
   const { user } = useAuth();
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
 
   const isLoading = employeesLoading || meetingsLoading;
   const error = employeesError;
-
-  if (isLoading) {
-    return (
-      <div className="bg-white rounded-lg border border-gray-200">
-        <div className="p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">My Team</h3>
-        </div>
-        <div className="p-8 text-center">
-          <p className="text-gray-500">Loading team members...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-white rounded-lg border border-gray-200">
-        <div className="p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">My Team</h3>
-        </div>
-        <div className="p-8 text-center">
-          <p className="text-red-500">Error loading team members: {error.message}</p>
-        </div>
-      </div>
-    );
-  }
 
   // Filter employees based on manager user ID for both roles
   const getTeamMembers = () => {
@@ -91,6 +71,62 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     
     return employeeMeetings.length > 0 ? employeeMeetings[0].date : null;
+  };
+
+  // Sort functionality
+  const sortedTeamMembers = useMemo(() => {
+    if (!sortField || !sortDirection) return teamMembers;
+
+    return [...teamMembers].sort((a, b) => {
+      let aValue: string | number;
+      let bValue: string | number;
+
+      switch (sortField) {
+        case 'name':
+          aValue = `${a.first_name} ${a.last_name || ''}`.toLowerCase();
+          bValue = `${b.first_name} ${b.last_name || ''}`.toLowerCase();
+          break;
+        case 'lastMeeting':
+          const aLastMeeting = getLastMeetingDate(a.id);
+          const bLastMeeting = getLastMeetingDate(b.id);
+          aValue = aLastMeeting ? new Date(aLastMeeting).getTime() : 0;
+          bValue = bLastMeeting ? new Date(bLastMeeting).getTime() : 0;
+          break;
+        default:
+          return 0;
+      }
+
+      if (sortDirection === 'asc') {
+        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+      } else {
+        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+      }
+    });
+  }, [teamMembers, sortField, sortDirection, meetings, user]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      // Cycle through: asc -> desc -> null
+      if (sortDirection === 'asc') {
+        setSortDirection('desc');
+      } else if (sortDirection === 'desc') {
+        setSortField(null);
+        setSortDirection(null);
+      }
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="h-4 w-4" />;
+    }
+    if (sortDirection === 'asc') {
+      return <ArrowUp className="h-4 w-4" />;
+    }
+    return <ArrowDown className="h-4 w-4" />;
   };
 
   const getInitials = (firstName: string, lastName?: string) => {
@@ -138,13 +174,40 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
     setScheduleModalOpen(true);
   };
 
+  // Early returns AFTER all hooks are called
+  if (isLoading) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">My Team</h3>
+        </div>
+        <div className="p-8 text-center">
+          <p className="text-gray-500">Loading team members...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200">
+        <div className="p-6 border-b border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900">My Team</h3>
+        </div>
+        <div className="p-8 text-center">
+          <p className="text-red-500">Error loading team members: {error.message}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="bg-white rounded-lg border border-gray-200">
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold text-gray-900">
-              My Team ({teamMembers.length})
+              My Team ({sortedTeamMembers.length})
             </h3>
           </div>
         </div>
@@ -152,13 +215,31 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Employee</TableHead>
-              <TableHead>Last 1:1</TableHead>
+              <TableHead>
+                <Button 
+                  variant="ghost" 
+                  className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                  onClick={() => handleSort('name')}
+                >
+                  Employee
+                  {getSortIcon('name')}
+                </Button>
+              </TableHead>
+              <TableHead>
+                <Button 
+                  variant="ghost" 
+                  className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                  onClick={() => handleSort('lastMeeting')}
+                >
+                  Last 1:1
+                  {getSortIcon('lastMeeting')}
+                </Button>
+              </TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {teamMembers.map((employee) => {
+            {sortedTeamMembers.map((employee) => {
               const lastMeetingDate = getLastMeetingDate(employee.id);
               const isOverdue = isOverdue1on1(lastMeetingDate);
               
@@ -206,7 +287,7 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
           </TableBody>
         </Table>
 
-        {teamMembers.length === 0 && (
+        {sortedTeamMembers.length === 0 && (
           <div className="p-8 text-center">
             <p className="text-gray-500">No team members found.</p>
           </div>

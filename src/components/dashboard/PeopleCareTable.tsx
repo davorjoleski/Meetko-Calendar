@@ -20,7 +20,8 @@ import {
   PaginationPrevious,
 } from '../ui/pagination';
 import { useEmployees } from '../../hooks/useEmployees';
-import { useMeetings } from '../../hooks/useMeetings';
+import { useMeetings, useAllMeetings } from '../../hooks/useMeetings';
+import { useUsers } from '../../hooks/useUsers';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Button from '../meetings/Register11Button';
 import Schedule11Modal from '../meetings/Schedule11Modal';
@@ -35,6 +36,8 @@ type SortDirection = 'asc' | 'desc' | null;
 const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const { data: employees, isLoading: employeesLoading, error: employeesError } = useEmployees();
   const { data: meetings, isLoading: meetingsLoading } = useMeetings();
+  const { data: allMeetings, isLoading: allMeetingsLoading } = useAllMeetings();
+  const { data: users, isLoading: usersLoading } = useUsers();
   const { user } = useAuth();
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
@@ -43,7 +46,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
   const itemsPerPage = 20;
 
-  const isLoading = employeesLoading || meetingsLoading;
+  const isLoading = employeesLoading || meetingsLoading || allMeetingsLoading || usersLoading;
   const error = employeesError;
 
   // Get the last 1:1 meeting date for a specific employee with current user (People Developer)
@@ -63,30 +66,37 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     return employeeMeetings.length > 0 ? employeeMeetings[0].date : null;
   };
 
-  // Mock data for last 1:1 meetings with other managers (keeping this as mock for now)
-  const generateMockLast1on1WithOthers = (employeeId: string) => {
-    const hash = employeeId.split('').reduce((a, b) => {
-      a = ((a << 5) - a) + b.charCodeAt(0);
-      return a & a;
-    }, 0);
+  // Get the last 1:1 meeting with other managers (not current user)
+  const getLastMeetingWithOthers = (employeeId: string) => {
+    if (!allMeetings || !users || !user) return null;
     
-    const daysAgo = Math.abs((hash * 2) % 200) + 1;
-    const date = new Date();
-    date.setDate(date.getDate() - daysAgo);
+    const currentUserId = user.id;
     
-    // Mock manager names
-    const mockManagers = [
-      'Manager A',
-      'Manager B', 
-      'Manager C',
-      'Manager D'
-    ];
+
     
-    const managerIndex = Math.abs(hash) % mockManagers.length;
+    // Find meetings for this employee that were NOT conducted by current user
+    const otherManagerMeetings = allMeetings
+      .filter(meeting => 
+        meeting.employee_id === employeeId && 
+        meeting.manager_id !== currentUserId
+      )
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    
+
+    
+    if (otherManagerMeetings.length === 0) return null;
+    
+    const lastMeeting = otherManagerMeetings[0];
+    
+    // Find the manager's name from users table
+    const manager = users.find(u => u.id === lastMeeting.manager_id);
+    const managerName = manager?.full_name || manager?.email || 'Unknown Manager';
+    
+
     
     return {
-      date: date.toISOString().split('T')[0],
-      managerName: mockManagers[managerIndex]
+      date: lastMeeting.date,
+      managerName: managerName
     };
   };
 
@@ -130,8 +140,10 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           bValue = bLastMeeting ? new Date(bLastMeeting).getTime() : 0;
           break;
         case 'lastMeetingWithOthers':
-          aValue = new Date(generateMockLast1on1WithOthers(a.id).date).getTime();
-          bValue = new Date(generateMockLast1on1WithOthers(b.id).date).getTime();
+          const aLastMeetingWithOthers = getLastMeetingWithOthers(a.id);
+          const bLastMeetingWithOthers = getLastMeetingWithOthers(b.id);
+          aValue = aLastMeetingWithOthers ? new Date(aLastMeetingWithOthers.date).getTime() : 0;
+          bValue = bLastMeetingWithOthers ? new Date(bLastMeetingWithOthers.date).getTime() : 0;
           break;
         default:
           return 0;
@@ -143,7 +155,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
         return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
       }
     });
-  }, [peopleUnderCare, sortField, sortDirection, meetings, user]);
+  }, [peopleUnderCare, sortField, sortDirection, meetings, allMeetings, user, users]);
 
   // Pagination logic
   const totalPages = Math.ceil(sortedPeopleUnderCare.length / itemsPerPage);
@@ -310,7 +322,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           {currentPageData.length > 0 ? (
             currentPageData.map((employee) => {
               const lastMeetingWithMe = getLastMeetingWithMe(employee.id);
-              const mockLast1on1WithOthers = generateMockLast1on1WithOthers(employee.id);
+              const lastMeetingWithOthers = getLastMeetingWithOthers(employee.id);
               const isOverdue = isOverdue1on1(lastMeetingWithMe);
               
               return (
@@ -335,8 +347,14 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                   </TableCell>
                   <TableCell>
                     <div className="text-gray-900">
-                      <div>{calculateTimeSinceLast1on1(mockLast1on1WithOthers.date)}</div>
-                      <div className="text-sm text-gray-500">with {mockLast1on1WithOthers.managerName}</div>
+                      {lastMeetingWithOthers ? (
+                        <>
+                          <div>{calculateTimeSinceLast1on1(lastMeetingWithOthers.date)}</div>
+                          <div className="text-sm text-gray-500">with {lastMeetingWithOthers.managerName}</div>
+                        </>
+                      ) : (
+                        <div className="text-gray-400">No meetings with others</div>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
