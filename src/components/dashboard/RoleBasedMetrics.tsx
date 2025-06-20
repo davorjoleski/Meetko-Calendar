@@ -71,6 +71,22 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
     }).length;
   };
 
+  // Calculate 1:1 meetings for last month (for trend calculation)
+  const getLastMonthly11Count = () => {
+    if (!meetings || !user) return 0;
+    
+    const now = new Date();
+    const lastMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
+    const lastMonthYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+    
+    return meetings.filter(meeting => {
+      const meetingDate = new Date(meeting.date);
+      return meetingDate.getMonth() === lastMonth && 
+             meetingDate.getFullYear() === lastMonthYear &&
+             meeting.manager_id === user.id;
+    }).length;
+  };
+
   // Calculate people with overdue 1:1s (more than 40 days since last meeting)
   const getOverdue11Count = () => {
     if (!employees || !meetings || !user) return 0;
@@ -114,7 +130,91 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
   const peopleUnderCareCount = getPeopleUnderCareCount();
   const scheduledMeetingsCount = getScheduledMeetingsThisMonth();
   const monthly11Count = getMonthly11Count();
+  const lastMonthly11Count = getLastMonthly11Count();
   const overdue11Count = getOverdue11Count();
+
+  // Calculate trend for team meetings
+  const getTeamMeetingsTrend = () => {
+    if (lastMonthly11Count === 0) {
+      return monthly11Count > 0 ? { trend: 'up' as const, value: `+${monthly11Count}` } : { trend: 'neutral' as const, value: '0' };
+    }
+    
+    const difference = monthly11Count - lastMonthly11Count;
+    if (difference > 0) {
+      return { trend: 'up' as const, value: `+${difference}` };
+    } else if (difference < 0) {
+      return { trend: 'down' as const, value: `${difference}` };
+    } else {
+      return { trend: 'neutral' as const, value: '0' };
+    }
+  };
+
+  const teamMeetingsTrend = getTeamMeetingsTrend();
+
+  // Calculate average team mood for People Manager
+  const getTeamAverageMood = () => {
+    if (!meetings || !user) return { average: 0, trend: 'neutral' as const, trendValue: '0' };
+    
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    const lastMonth = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
+    const lastMonthYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+    
+    // Get current month meetings with mood scores
+    const currentMonthMeetings = meetings.filter(meeting => {
+      const meetingDate = new Date(meeting.date);
+      return meetingDate.getMonth() === currentMonth && 
+             meetingDate.getFullYear() === currentYear &&
+             meeting.manager_id === user.id &&
+             meeting.mood_score && meeting.mood_score > 0;
+    });
+    
+    // Get last month meetings with mood scores
+    const lastMonthMeetings = meetings.filter(meeting => {
+      const meetingDate = new Date(meeting.date);
+      return meetingDate.getMonth() === lastMonth && 
+             meetingDate.getFullYear() === lastMonthYear &&
+             meeting.manager_id === user.id &&
+             meeting.mood_score && meeting.mood_score > 0;
+    });
+    
+    // Calculate current month average
+    const currentAverage = currentMonthMeetings.length > 0
+      ? currentMonthMeetings.reduce((sum, meeting) => sum + meeting.mood_score, 0) / currentMonthMeetings.length
+      : 0;
+    
+    // Calculate last month average
+    const lastAverage = lastMonthMeetings.length > 0
+      ? lastMonthMeetings.reduce((sum, meeting) => sum + meeting.mood_score, 0) / lastMonthMeetings.length
+      : 0;
+    
+    // Calculate trend
+    let trend: 'up' | 'down' | 'neutral' = 'neutral';
+    let trendValue = '0';
+    
+    if (lastAverage > 0) {
+      const difference = currentAverage - lastAverage;
+      if (difference > 0.1) {
+        trend = 'up';
+        trendValue = `+${difference.toFixed(1)}`;
+      } else if (difference < -0.1) {
+        trend = 'down';
+        trendValue = `${difference.toFixed(1)}`;
+      }
+    } else if (currentAverage > 0) {
+      trend = 'up';
+      trendValue = `+${currentAverage.toFixed(1)}`;
+    }
+    
+    return {
+      average: currentAverage,
+      trend,
+      trendValue
+    };
+  };
+
+  const teamMoodData = getTeamAverageMood();
 
   if (isLoading) {
     return (
@@ -231,17 +331,17 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
           />
           <MetricCard
             title="Team Meetings"
-            value="15"
+            value={monthly11Count}
             subtitle="This month"
-            trend="up"
-            trendValue="+3"
+            trend={teamMeetingsTrend.trend}
+            trendValue={teamMeetingsTrend.value}
           />
           <MetricCard
             title="Team Mood"
-            value="4.5"
+            value={teamMoodData.average.toFixed(1)}
             subtitle="Out of 5.0"
-            trend="up"
-            trendValue="+0.2"
+            trend={teamMoodData.trend}
+            trendValue={teamMoodData.trendValue}
           />
         </div>
       );
