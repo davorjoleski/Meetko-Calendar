@@ -25,11 +25,19 @@ serve(async (req) => {
       }
     )
 
-    // Get current user
-    const { data: { user } } = await supabaseClient.auth.getUser()
-    if (!user) {
-      throw new Error('User not authenticated')
+    // Get current user - improved error handling
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
+      throw new Error('No authorization header provided')
     }
+
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser()
+    if (userError || !user) {
+      console.error('Auth error:', userError)
+      throw new Error(`Authentication failed: ${userError?.message || 'User not found'}`)
+    }
+
+    console.log('User authenticated:', user.id)
 
     // First, get database schema information to help the AI understand the data structure
     const { data: employees } = await supabaseClient
@@ -83,7 +91,9 @@ serve(async (req) => {
     })
 
     if (!response.ok) {
-      throw new Error(`Anthropic API error: ${response.statusText}`)
+      const errorText = await response.text()
+      console.error('Anthropic API error:', response.status, errorText)
+      throw new Error(`Anthropic API error: ${response.status} ${response.statusText}`)
     }
 
     const data = await response.json()
