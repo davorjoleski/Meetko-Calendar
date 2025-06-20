@@ -22,28 +22,34 @@ export default function AskAI() {
   const { user } = useAuth()
 
   const { data: conversations, refetch } = useQuery({
-    queryKey: ['ai-conversations'],
+    queryKey: ['ai-conversations', user?.id],
     queryFn: async () => {
+      if (!user?.id) return []
+      
       const { data, error } = await supabase
         .from('ai_conversations')
         .select('*')
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(10)
       
       if (error) throw error
       return data as Conversation[]
     },
-    enabled: !!user
+    enabled: !!user?.id
   })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!question.trim() || !user) return
+    if (!question.trim() || !user?.id) return
 
     setIsLoading(true)
     try {
       const { data, error } = await supabase.functions.invoke('ask-ai', {
-        body: { question: question.trim() }
+        body: { 
+          question: question.trim(),
+          userId: user.id
+        }
       })
 
       if (error) throw error
@@ -65,9 +71,9 @@ export default function AskAI() {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <Brain className="w-12 h-12 mx-auto mb-4 text-blue-600" />
-            <CardTitle>Please log in</CardTitle>
+            <CardTitle>Please select a user</CardTitle>
             <CardDescription>
-              You need to be logged in to ask AI questions about your data.
+              You need to select a user to ask AI questions about your data.
             </CardDescription>
           </CardHeader>
         </Card>

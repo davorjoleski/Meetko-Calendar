@@ -13,33 +13,38 @@ serve(async (req) => {
   }
 
   try {
-    const { question } = await req.json()
+    const { question, userId } = await req.json()
     
+    if (!question) {
+      throw new Error('Question is required')
+    }
+
+    if (!userId) {
+      throw new Error('User ID is required')
+    }
+
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      {
-        global: {
-          headers: { Authorization: req.headers.get('Authorization')! },
-        },
-      }
+      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
     )
 
-    // Get current user - improved error handling
-    const authHeader = req.headers.get('Authorization')
-    if (!authHeader) {
-      throw new Error('No authorization header provided')
-    }
+    console.log('Processing question for user:', userId)
 
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser()
+    // Verify user exists in your users table
+    const { data: user, error: userError } = await supabaseClient
+      .from('users')
+      .select('id, full_name, role')
+      .eq('id', userId)
+      .single()
+
     if (userError || !user) {
-      console.error('Auth error:', userError)
-      throw new Error(`Authentication failed: ${userError?.message || 'User not found'}`)
+      console.error('User verification error:', userError)
+      throw new Error('User not found or invalid')
     }
 
-    console.log('User authenticated:', user.id)
+    console.log('User verified:', user.full_name)
 
-    // First, get database schema information to help the AI understand the data structure
+    // Get database schema information to help the AI understand the data structure
     const { data: employees } = await supabaseClient
       .from('employees')
       .select('*')
@@ -99,11 +104,11 @@ serve(async (req) => {
     const data = await response.json()
     const answer = data.content[0].text
 
-    // Save the conversation to the database
+    // Save the conversation to the database using the provided user ID
     const { error: saveError } = await supabaseClient
       .from('ai_conversations')
       .insert({
-        user_id: user.id,
+        user_id: userId,
         question,
         answer
       })
