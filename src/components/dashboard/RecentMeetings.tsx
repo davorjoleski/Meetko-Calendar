@@ -164,7 +164,7 @@ const RecentMeetings = () => {
                         {/* Main Meeting Row */}
                         <div className="flex items-center justify-between p-4">
                           <div className="flex items-center space-x-3 flex-1">
-                            <div className="text-2xl">{getMoodEmoji(meeting.mood_score)}</div>
+                            <div className="text-2xl hidden md:block">{getMoodEmoji(meeting.mood_score)}</div>
                             <div className="flex-1">
                               <div className="flex items-center space-x-2">
                                 <span className="font-medium text-gray-900">
