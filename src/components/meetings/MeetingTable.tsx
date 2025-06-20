@@ -142,30 +142,41 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
       }
     }
 
-    // Mood filter
+    // Mood filter - now matching the exact values from MeetingFilters
     if (selectedMood !== 'all') {
       const moodScore = meeting.mood_score || 3;
-      if (selectedMood === 'positive' && moodScore < 4) return false;
-      if (selectedMood === 'neutral' && (moodScore < 3 || moodScore > 3)) return false;
-      if (selectedMood === 'negative' && moodScore > 2) return false;
+      const selectedMoodNumber = parseInt(selectedMood);
+      if (moodScore !== selectedMoodNumber) return false;
     }
 
-    // Actions filter
+    // Actions filter - now matching the status values from MeetingFilters
     if (selectedActions !== 'all') {
-      const hasActions = hasActionItems(meeting.action_points);
-      if (selectedActions === 'with_actions' && !hasActions) return false;
-      if (selectedActions === 'without_actions' && hasActions) return false;
+      const meetingStatus = meeting.status || 'healthy';
+      if (selectedActions !== meetingStatus) return false;
     }
 
-    // Date range filter
+    // Date range filter - now matching the values from MeetingFilters
     if (selectedDateRange !== 'all') {
       const meetingDate = new Date(meeting.date);
       const now = new Date();
-      const daysDiff = Math.floor((now.getTime() - meetingDate.getTime()) / (1000 * 60 * 60 * 24));
       
-      if (selectedDateRange === 'last_week' && daysDiff > 7) return false;
-      if (selectedDateRange === 'last_month' && daysDiff > 30) return false;
-      if (selectedDateRange === 'last_quarter' && daysDiff > 90) return false;
+      if (selectedDateRange === 'this-week') {
+        const startOfWeek = new Date(now);
+        startOfWeek.setDate(now.getDate() - now.getDay());
+        startOfWeek.setHours(0, 0, 0, 0);
+        if (meetingDate < startOfWeek) return false;
+      } else if (selectedDateRange === 'this-month') {
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        if (meetingDate < startOfMonth) return false;
+      } else if (selectedDateRange === 'last-30-days') {
+        const thirtyDaysAgo = new Date(now);
+        thirtyDaysAgo.setDate(now.getDate() - 30);
+        if (meetingDate < thirtyDaysAgo) return false;
+      } else if (selectedDateRange === 'last-60-days') {
+        const sixtyDaysAgo = new Date(now);
+        sixtyDaysAgo.setDate(now.getDate() - 60);
+        if (meetingDate < sixtyDaysAgo) return false;
+      }
     }
 
     return true;

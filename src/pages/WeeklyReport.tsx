@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
+import { useWeeklyReportData, EmployeeStatusData } from '../hooks/useWeeklyReportData';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
@@ -12,32 +13,250 @@ import { Progress } from '../components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { 
   Calendar, 
-  User, 
   TrendingUp, 
   TrendingDown, 
   AlertTriangle, 
   CheckCircle, 
   Clock, 
   Target,
-  Brain,
   Lightbulb,
   Shield,
-  Users,
   BarChart3,
   Activity,
-  ArrowRight,
-  MessageSquare,
-  Heart,
-  Zap,
-  Star,
   Award,
-  AlertCircle
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  User,
+  MessageSquare,
+  Eye
 } from 'lucide-react';
+
+// Helper functions for week calculations
+const getWeekNumber = (date: Date): number => {
+  const firstDayOfYear = new Date(date.getFullYear(), 0, 1);
+  const pastDaysOfYear = (date.getTime() - firstDayOfYear.getTime()) / 86400000;
+  return Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+};
+
+const getWeekDateRange = (year: number, weekNumber: number): { start: Date; end: Date } => {
+  const firstDayOfYear = new Date(year, 0, 1);
+  const daysToAdd = (weekNumber - 1) * 7 - firstDayOfYear.getDay();
+  const startDate = new Date(year, 0, 1 + daysToAdd);
+  const endDate = new Date(startDate);
+  endDate.setDate(startDate.getDate() + 6);
+  return { start: startDate, end: endDate };
+};
+
+const formatDateRange = (start: Date, end: Date): string => {
+  const startMonth = start.toLocaleDateString('en-US', { month: 'short' });
+  const endMonth = end.toLocaleDateString('en-US', { month: 'short' });
+  const startDay = start.getDate();
+  const endDay = end.getDate();
+  
+  if (startMonth === endMonth) {
+    return `${startDay}-${endDay} ${startMonth}`;
+  } else {
+    return `${startDay} ${startMonth} - ${endDay} ${endMonth}`;
+  }
+};
+
+interface EmployeeStatusCardProps {
+  employee: EmployeeStatusData;
+  statusColor: 'red' | 'yellow' | 'green';
+}
+
+const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) => {
+  const [showActionPoints, setShowActionPoints] = useState(false);
+  
+  const colorClasses = {
+    red: {
+      bg: 'bg-gradient-to-r from-red-50 to-red-100',
+      border: 'border-red-200',
+      icon: 'bg-red-100 text-red-600',
+      badge: 'bg-red-100 text-red-800',
+      text: 'text-red-900'
+    },
+    yellow: {
+      bg: 'bg-gradient-to-r from-yellow-50 to-yellow-100',
+      border: 'border-yellow-200',
+      icon: 'bg-yellow-100 text-yellow-600',
+      badge: 'bg-yellow-100 text-yellow-800',
+      text: 'text-yellow-900'
+    },
+    green: {
+      bg: 'bg-gradient-to-r from-green-50 to-green-100',
+      border: 'border-green-200',
+      icon: 'bg-green-100 text-green-600',
+      badge: 'bg-green-100 text-green-800',
+      text: 'text-green-900'
+    }
+  };
+
+  const colors = colorClasses[statusColor];
+  const allActionItems = [...employee.actionPoints, ...employee.followups];
+  const hasActionItems = allActionItems.length > 0;
+
+  return (
+    <div className={`${colors.bg} ${colors.border} border rounded-lg p-4`}>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-4">
+          <div className={`w-12 h-12 ${colors.icon} rounded-full flex items-center justify-center`}>
+            <User className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className={`font-semibold text-lg ${colors.text}`}>{employee.employeeName}</h3>
+            <p className="text-sm text-gray-600">{employee.position} • {employee.department}</p>
+            <div className="flex items-center gap-2 mt-1">
+              <Badge className={colors.badge} variant="secondary">
+                {employee.status.replace('_', ' ').toUpperCase()}
+              </Badge>
+              <Badge variant="outline" className="text-xs">
+                Meeting: {new Date(employee.meetingDate).toLocaleDateString()}
+              </Badge>
+            </div>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className={`text-2xl font-bold ${colors.text}`}>{employee.moodScore}</div>
+          <div className="text-sm text-gray-600">Mood Score</div>
+          {hasActionItems && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="mt-2"
+              onClick={() => setShowActionPoints(!showActionPoints)}
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              {showActionPoints ? 'Hide' : 'View'} Action Points ({allActionItems.length})
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {showActionPoints && hasActionItems && (
+        <div className="mt-4 pt-4 border-t border-gray-200">
+          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+            <MessageSquare className="w-4 h-4" />
+            Action Points & Follow-ups
+          </h4>
+          <div className="space-y-3">
+            {allActionItems.map((item, index) => (
+              <div key={index} className="bg-white p-3 rounded border border-gray-200">
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex-1">
+                    <div className="font-medium text-gray-900">{item.title || 'Action Item'}</div>
+                    {item.description && (
+                      <div className="text-sm text-gray-600 mt-1">{item.description}</div>
+                    )}
+                    {item.notes && (
+                      <div className="text-sm text-gray-500 mt-1 italic">{item.notes}</div>
+                    )}
+                  </div>
+                  <div className="flex gap-2 ml-4">
+                    {item.priority && (
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs ${
+                          item.priority === 'high' ? 'border-red-300 text-red-700' :
+                          item.priority === 'medium' ? 'border-yellow-300 text-yellow-700' :
+                          'border-green-300 text-green-700'
+                        }`}
+                      >
+                        P: {item.priority}
+                      </Badge>
+                    )}
+                    {item.urgency && (
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs ${
+                          item.urgency === 'high' ? 'border-purple-300 text-purple-700' :
+                          item.urgency === 'medium' ? 'border-orange-300 text-orange-700' :
+                          'border-blue-300 text-blue-700'
+                        }`}
+                      >
+                        U: {item.urgency}
+                      </Badge>
+                    )}
+                    {item.status && (
+                      <Badge 
+                        className={`text-xs ${
+                          item.status === 'completed' ? 'bg-green-100 text-green-800' :
+                          item.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}
+                      >
+                        {item.status}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                {item.created_at && (
+                  <div className="text-xs text-gray-500">
+                    Created: {new Date(item.created_at).toLocaleDateString()}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!hasActionItems && (
+        <div className="text-center py-4 text-gray-500">
+          <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-50" />
+          <p className="text-sm">No action points recorded for this meeting</p>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const WeeklyReport = () => {
   const { user, userRole, loading } = useAuth();
   const navigate = useNavigate();
-  const [selectedPerson, setSelectedPerson] = useState('Sarah Chen');
+  
+  // Week selection state
+  const currentDate = new Date();
+  const currentWeek = getWeekNumber(currentDate);
+  const currentYear = currentDate.getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [selectedWeek, setSelectedWeek] = useState(currentWeek);
+  
+  // Calculate available weeks (show last 12 weeks including current)
+  const getAvailableWeeks = () => {
+    const weeks = [];
+    const today = new Date();
+    
+    for (let i = 11; i >= 0; i--) {
+      const weekDate = new Date(today);
+      weekDate.setDate(today.getDate() - (i * 7));
+      const weekNum = getWeekNumber(weekDate);
+      const year = weekDate.getFullYear();
+      const { start, end } = getWeekDateRange(year, weekNum);
+      
+      weeks.push({
+        week: weekNum,
+        year: year,
+        start,
+        end,
+        label: `W${weekNum}`,
+        dateRange: formatDateRange(start, end),
+        isCurrentWeek: weekNum === currentWeek && year === currentYear
+      });
+    }
+    
+    return weeks;
+  };
+  
+  const availableWeeks = getAvailableWeeks();
+  const selectedWeekData = availableWeeks.find(w => w.week === selectedWeek && w.year === selectedYear) || availableWeeks[availableWeeks.length - 1];
+
+  // Fetch weekly report data for selected week
+  const { data: weeklyData, isLoading: weeklyDataLoading, error: weeklyDataError } = useWeeklyReportData(
+    selectedWeekData.start,
+    selectedWeekData.end
+  );
 
   // Redirect to login if no user and data has loaded
   useEffect(() => {
@@ -68,6 +287,22 @@ const WeeklyReport = () => {
     return null;
   }
 
+  const handleWeekChange = (week: number, year: number) => {
+    setSelectedWeek(week);
+    setSelectedYear(year);
+  };
+
+  const navigateWeek = (direction: 'prev' | 'next') => {
+    const currentIndex = availableWeeks.findIndex(w => w.week === selectedWeek && w.year === selectedYear);
+    if (direction === 'prev' && currentIndex > 0) {
+      const prevWeek = availableWeeks[currentIndex - 1];
+      handleWeekChange(prevWeek.week, prevWeek.year);
+    } else if (direction === 'next' && currentIndex < availableWeeks.length - 1) {
+      const nextWeek = availableWeeks[currentIndex + 1];
+      handleWeekChange(nextWeek.week, nextWeek.year);
+    }
+  };
+
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
@@ -78,7 +313,7 @@ const WeeklyReport = () => {
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
             {/* Header */}
-            <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center justify-between mb-6">
               <div className="flex items-center space-x-4">
                 <SidebarTrigger className="mr-2" />
                 <div>
@@ -87,6 +322,74 @@ const WeeklyReport = () => {
                 </div>
               </div>
             </div>
+
+            {/* Week Selection Widget */}
+            <Card className="mb-8 border-l-4 border-l-indigo-500">
+              <CardHeader className="pb-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-indigo-100 rounded-lg">
+                      <Calendar className="w-6 h-6 text-indigo-600" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-lg">Report Period</CardTitle>
+                      <CardDescription>
+                        {selectedWeekData.label} ({selectedWeekData.dateRange}) • {selectedWeekData.isCurrentWeek ? 'Current Week' : 'Historical Data'}
+                      </CardDescription>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigateWeek('prev')}
+                      disabled={availableWeeks.findIndex(w => w.week === selectedWeek && w.year === selectedYear) === 0}
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigateWeek('next')}
+                      disabled={availableWeeks.findIndex(w => w.week === selectedWeek && w.year === selectedYear) === availableWeeks.length - 1}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {availableWeeks.map((week) => (
+                    <Button
+                      key={`${week.year}-${week.week}`}
+                      variant={week.week === selectedWeek && week.year === selectedYear ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => handleWeekChange(week.week, week.year)}
+                      className={`min-w-fit ${week.isCurrentWeek ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                    >
+                      <div className="text-center">
+                        <div className="font-semibold">{week.label}</div>
+                        <div className="text-xs opacity-75">{week.dateRange}</div>
+                      </div>
+                    </Button>
+                  ))}
+                </div>
+                {selectedWeekData && (
+                  <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                    <div className="text-sm text-gray-600">
+                      <strong>Selected Period:</strong> Week {selectedWeekData.week} of {selectedWeekData.year} 
+                      ({selectedWeekData.start.toLocaleDateString()} - {selectedWeekData.end.toLocaleDateString()})
+                      {selectedWeekData.isCurrentWeek && (
+                        <Badge variant="outline" className="ml-2 bg-blue-50 text-blue-700 border-blue-200">
+                          Current Week
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
             {/* GM Executive Summary Widget (#16) */}
             <Card className="mb-8 border-l-4 border-l-blue-500">
@@ -98,11 +401,23 @@ const WeeklyReport = () => {
                     </div>
                     <div>
                       <CardTitle className="text-xl">GM Executive Summary</CardTitle>
-                      <CardDescription>Week of January 13-19, 2025 • 47 People Under Care</CardDescription>
+                      <CardDescription>
+                        Week of {selectedWeekData.start.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} - {selectedWeekData.end.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} • {weeklyData?.peopleUnderCare || 0} People Under Care
+                      </CardDescription>
                     </div>
                   </div>
-                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                    All Systems Healthy
+                  <Badge variant="outline" className={
+                    weeklyData?.criticalCount > 0 
+                      ? "bg-red-50 text-red-700 border-red-200"
+                      : weeklyData?.actionNeededCount > 0 
+                        ? "bg-yellow-50 text-yellow-700 border-yellow-200"
+                        : "bg-green-50 text-green-700 border-green-200"
+                  }>
+                    {weeklyData?.criticalCount > 0 
+                      ? "Critical Issues Detected"
+                      : weeklyData?.actionNeededCount > 0 
+                        ? "Action Items Pending"
+                        : "All Systems Healthy"}
                   </Badge>
                 </div>
               </CardHeader>
@@ -112,21 +427,45 @@ const WeeklyReport = () => {
                   <div className="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-lg border border-green-200">
                     <div className="flex items-center justify-between mb-2">
                       <CheckCircle className="w-5 h-5 text-green-600" />
-                      <TrendingUp className="w-4 h-4 text-green-500" />
+                      {weeklyData?.trends.healthyChange >= 0 ? (
+                        <TrendingUp className="w-4 h-4 text-green-500" />
+                      ) : (
+                        <TrendingDown className="w-4 h-4 text-red-500" />
+                      )}
                     </div>
-                    <div className="text-2xl font-bold text-green-900">34</div>
+                    <div className="text-2xl font-bold text-green-900">
+                      {weeklyDataLoading ? '...' : weeklyData?.healthyCount || 0}
+                    </div>
                     <div className="text-sm text-green-700">Healthy Status</div>
-                    <div className="text-xs text-green-600 mt-1">+3 from last week</div>
+                    <div className="text-xs text-green-600 mt-1">
+                      {weeklyDataLoading ? '...' : 
+                        weeklyData?.trends.healthyChange > 0 ? `+${weeklyData.trends.healthyChange} from last week` :
+                        weeklyData?.trends.healthyChange < 0 ? `${weeklyData.trends.healthyChange} from last week` :
+                        'Same as last week'
+                      }
+                    </div>
                   </div>
                   
                   <div className="bg-gradient-to-br from-yellow-50 to-yellow-100 p-4 rounded-lg border border-yellow-200">
                     <div className="flex items-center justify-between mb-2">
                       <AlertTriangle className="w-5 h-5 text-yellow-600" />
-                      <TrendingDown className="w-4 h-4 text-yellow-500" />
+                      {weeklyData?.trends.actionNeededChange <= 0 ? (
+                        <TrendingDown className="w-4 h-4 text-green-500" />
+                      ) : (
+                        <TrendingUp className="w-4 h-4 text-yellow-500" />
+                      )}
                     </div>
-                    <div className="text-2xl font-bold text-yellow-900">11</div>
+                    <div className="text-2xl font-bold text-yellow-900">
+                      {weeklyDataLoading ? '...' : weeklyData?.actionNeededCount || 0}
+                    </div>
                     <div className="text-sm text-yellow-700">Action Needed</div>
-                    <div className="text-xs text-yellow-600 mt-1">-2 from last week</div>
+                    <div className="text-xs text-yellow-600 mt-1">
+                      {weeklyDataLoading ? '...' : 
+                        weeklyData?.trends.actionNeededChange > 0 ? `+${weeklyData.trends.actionNeededChange} from last week` :
+                        weeklyData?.trends.actionNeededChange < 0 ? `${weeklyData.trends.actionNeededChange} from last week` :
+                        'Same as last week'
+                      }
+                    </div>
                   </div>
                   
                   <div className="bg-gradient-to-br from-red-50 to-red-100 p-4 rounded-lg border border-red-200">
@@ -134,19 +473,39 @@ const WeeklyReport = () => {
                       <Shield className="w-5 h-5 text-red-600" />
                       <AlertCircle className="w-4 h-4 text-red-500" />
                     </div>
-                    <div className="text-2xl font-bold text-red-900">2</div>
+                    <div className="text-2xl font-bold text-red-900">
+                      {weeklyDataLoading ? '...' : weeklyData?.criticalCount || 0}
+                    </div>
                     <div className="text-sm text-red-700">Critical</div>
-                    <div className="text-xs text-red-600 mt-1">Immediate attention</div>
+                    <div className="text-xs text-red-600 mt-1">
+                      {weeklyDataLoading ? '...' : 
+                        weeklyData?.criticalCount > 0 ? 'Immediate attention' :
+                        weeklyData?.trends.criticalChange < 0 ? 'Improved from last week' :
+                        'No critical issues'
+                      }
+                    </div>
                   </div>
                   
                   <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-lg border border-blue-200">
                     <div className="flex items-center justify-between mb-2">
                       <Activity className="w-5 h-5 text-blue-600" />
-                      <Star className="w-4 h-4 text-blue-500" />
+                      {weeklyData?.trends.moodChange >= 0 ? (
+                        <TrendingUp className="w-4 h-4 text-blue-500" />
+                      ) : (
+                        <TrendingDown className="w-4 h-4 text-red-500" />
+                      )}
                     </div>
-                    <div className="text-2xl font-bold text-blue-900">4.2</div>
+                    <div className="text-2xl font-bold text-blue-900">
+                      {weeklyDataLoading ? '...' : weeklyData?.avgMoodScore || 0}
+                    </div>
                     <div className="text-sm text-blue-700">Avg Mood Score</div>
-                    <div className="text-xs text-blue-600 mt-1">+0.3 improvement</div>
+                    <div className="text-xs text-blue-600 mt-1">
+                      {weeklyDataLoading ? '...' : 
+                        weeklyData?.trends.moodChange > 0 ? `+${weeklyData.trends.moodChange} improvement` :
+                        weeklyData?.trends.moodChange < 0 ? `${weeklyData.trends.moodChange} decline` :
+                        'No change from last week'
+                      }
+                    </div>
                   </div>
                 </div>
 
@@ -156,24 +515,37 @@ const WeeklyReport = () => {
                     <AlertTriangle className="w-5 h-5 text-red-600" />
                     <h3 className="font-semibold text-red-900">Critical Alerts Requiring GM Attention</h3>
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between bg-white p-3 rounded border border-red-100">
-                      <div className="flex items-center gap-3">
-                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                        <span className="font-medium">Alex Rodriguez - Engineering</span>
-                        <Badge variant="destructive" className="text-xs">Critical</Badge>
-                      </div>
-                      <div className="text-sm text-gray-600">Mood declined 60% over 3 meetings</div>
+                  {weeklyDataLoading ? (
+                    <div className="text-center py-4">
+                      <div className="animate-pulse text-gray-500">Loading alerts...</div>
                     </div>
-                    <div className="flex items-center justify-between bg-white p-3 rounded border border-red-100">
-                      <div className="flex items-center gap-3">
-                        <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                        <span className="font-medium">Maria Santos - Design</span>
-                        <Badge variant="destructive" className="text-xs">Critical</Badge>
-                      </div>
-                      <div className="text-sm text-gray-600">No contact for 45 days</div>
+                  ) : weeklyData?.criticalAlerts.length > 0 ? (
+                    <div className="space-y-2">
+                      {weeklyData.criticalAlerts.map((alert, index) => (
+                        <div key={index} className="flex items-center justify-between bg-white p-3 rounded border border-red-100">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-2 h-2 rounded-full ${
+                              alert.severity === 'critical' ? 'bg-red-500' : 'bg-yellow-500'
+                            }`}></div>
+                            <span className="font-medium">{alert.employeeName} - {alert.department}</span>
+                            <Badge 
+                              variant={alert.severity === 'critical' ? "destructive" : "outline"} 
+                              className="text-xs"
+                            >
+                              {alert.severity === 'critical' ? 'Critical' : 'Warning'}
+                            </Badge>
+                          </div>
+                          <div className="text-sm text-gray-600">{alert.description}</div>
+                        </div>
+                      ))}
                     </div>
-                  </div>
+                  ) : (
+                    <div className="text-center py-4 bg-white rounded border border-green-200">
+                      <CheckCircle className="w-8 h-8 text-green-500 mx-auto mb-2" />
+                      <div className="text-green-700 font-medium">No Critical Alerts</div>
+                      <div className="text-sm text-green-600">All team members are in good standing</div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Key Insights */}
@@ -249,300 +621,184 @@ const WeeklyReport = () => {
                     <div>
                       <div className="flex justify-between text-sm mb-2">
                         <span>Meeting Completion Rate</span>
-                        <span className="font-medium">87%</span>
+                        <span className="font-medium">
+                          {weeklyDataLoading ? '...' : `${weeklyData?.meetingCompletionRate || 0}%`}
+                        </span>
                       </div>
-                      <Progress value={87} className="h-2" />
+                      <Progress value={weeklyData?.meetingCompletionRate || 0} className="h-2" />
                     </div>
                     <div>
                       <div className="flex justify-between text-sm mb-2">
                         <span>Action Items Resolved</span>
-                        <span className="font-medium">92%</span>
+                        <span className="font-medium">
+                          {weeklyDataLoading ? '...' : `${weeklyData?.actionItemsResolvedRate || 0}%`}
+                        </span>
                       </div>
-                      <Progress value={92} className="h-2" />
+                      <Progress value={weeklyData?.actionItemsResolvedRate || 0} className="h-2" />
                     </div>
                     <div>
                       <div className="flex justify-between text-sm mb-2">
                         <span>People Development Goals</span>
-                        <span className="font-medium">78%</span>
+                        <span className="font-medium">
+                          {weeklyDataLoading ? '...' : 
+                            weeklyData?.actionItems.total > 0 
+                              ? `${Math.round(((weeklyData.actionItems.total - weeklyData.actionItems.overdue) / weeklyData.actionItems.total) * 100)}%`
+                              : '100%'
+                          }
+                        </span>
                       </div>
-                      <Progress value={78} className="h-2" />
+                      <Progress 
+                        value={
+                          weeklyData?.actionItems.total > 0 
+                            ? Math.round(((weeklyData.actionItems.total - weeklyData.actionItems.overdue) / weeklyData.actionItems.total) * 100)
+                            : 100
+                        } 
+                        className="h-2" 
+                      />
                     </div>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Pre-Meeting Intelligence Panel (#13) */}
-            <Card className="border-l-4 border-l-purple-500">
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-purple-100 rounded-lg">
-                      <Brain className="w-6 h-6 text-purple-600" />
+            {/* Employee Status Components */}
+            <div className="space-y-6">
+              {/* Critical Employees */}
+              <Card className="border-l-4 border-l-red-500">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-red-100 rounded-lg">
+                        <AlertTriangle className="w-6 h-6 text-red-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl text-red-900">Status: Critical</CardTitle>
+                        <CardDescription>
+                          Employees requiring immediate attention • {weeklyData?.employeesByStatus.critical.length || 0} employee(s)
+                        </CardDescription>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle className="text-xl">Pre-Meeting Intelligence Panel</CardTitle>
-                      <CardDescription>AI-powered insights for your next 1:1 meetings</CardDescription>
-                    </div>
+                    <Badge variant="destructive">
+                      {weeklyData?.employeesByStatus.critical.length || 0} Critical
+                    </Badge>
                   </div>
-                  <Button variant="outline" size="sm">
-                    <Calendar className="w-4 h-4 mr-2" />
-                    Schedule Meeting
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Tabs defaultValue="sarah" className="w-full">
-                  <TabsList className="grid w-full grid-cols-4">
-                    <TabsTrigger value="sarah" className="text-xs">Sarah Chen</TabsTrigger>
-                    <TabsTrigger value="alex" className="text-xs">Alex Rodriguez</TabsTrigger>
-                    <TabsTrigger value="maria" className="text-xs">Maria Santos</TabsTrigger>
-                    <TabsTrigger value="john" className="text-xs">John Kim</TabsTrigger>
-                  </TabsList>
-                  
-                  <TabsContent value="sarah" className="space-y-6 mt-6">
-                    {/* Person Header */}
-                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                          <User className="w-6 h-6 text-green-600" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-lg">Sarah Chen</h3>
-                          <p className="text-sm text-gray-600">Senior Product Manager • Engineering</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Badge className="bg-green-100 text-green-800">Healthy</Badge>
-                            <Badge variant="outline" className="text-xs">Last meeting: 5 days ago</Badge>
-                          </div>
-                        </div>
+                </CardHeader>
+                <CardContent>
+                  {weeklyDataLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="text-gray-500">Loading critical employees...</div>
+                    </div>
+                  ) : weeklyData?.employeesByStatus.critical.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500">
+                      <CheckCircle className="w-12 h-12 mx-auto mb-3 text-green-500" />
+                      <p className="text-lg font-medium text-green-700">No Critical employees to be reported</p>
+                      <p className="text-sm text-gray-600">All employees in the selected week are in good standing</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {weeklyData?.employeesByStatus.critical.map((employee, index) => (
+                        <EmployeeStatusCard 
+                          key={`${employee.employeeId}-${employee.meetingId}`}
+                          employee={employee} 
+                          statusColor="red"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Action Needed Employees */}
+              <Card className="border-l-4 border-l-yellow-500">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-yellow-100 rounded-lg">
+                        <Clock className="w-6 h-6 text-yellow-600" />
                       </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-green-600">4.5</div>
-                        <div className="text-sm text-gray-600">Mood Score</div>
-                        <div className="flex items-center gap-1 text-xs text-green-600">
-                          <TrendingUp className="w-3 h-3" />
-                          +0.5 trending up
-                        </div>
+                      <div>
+                        <CardTitle className="text-xl text-yellow-900">Status: Action Needed</CardTitle>
+                        <CardDescription>
+                          Employees requiring follow-up actions • {weeklyData?.employeesByStatus.action_needed.length || 0} employee(s)
+                        </CardDescription>
                       </div>
                     </div>
+                    <Badge className="bg-yellow-100 text-yellow-800">
+                      {weeklyData?.employeesByStatus.action_needed.length || 0} Action Needed
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {weeklyDataLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="text-gray-500">Loading action needed employees...</div>
+                    </div>
+                  ) : weeklyData?.employeesByStatus.action_needed.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500">
+                      <CheckCircle className="w-12 h-12 mx-auto mb-3 text-green-500" />
+                      <p className="text-lg font-medium text-green-700">No Action Needed employees to be reported</p>
+                      <p className="text-sm text-gray-600">All employees are either healthy or have been addressed</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {weeklyData?.employeesByStatus.action_needed.map((employee, index) => (
+                        <EmployeeStatusCard 
+                          key={`${employee.employeeId}-${employee.meetingId}`}
+                          employee={employee} 
+                          statusColor="yellow"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {/* Context & Recent Changes */}
-                      <div className="space-y-4">
-                        <h4 className="font-semibold flex items-center gap-2">
-                          <Activity className="w-4 h-4 text-blue-500" />
-                          Recent Context
-                        </h4>
-                        <div className="space-y-3">
-                          <div className="p-3 bg-blue-50 rounded-lg border-l-4 border-blue-400">
-                            <div className="flex items-center gap-2 mb-1">
-                              <TrendingUp className="w-4 h-4 text-blue-600" />
-                              <span className="font-medium text-blue-900">Mood Improvement</span>
-                            </div>
-                            <p className="text-sm text-blue-800">Mood increased from 4.0 to 4.5 over last 2 meetings. Positive response to new project assignment.</p>
-                          </div>
-                          <div className="p-3 bg-green-50 rounded-lg border-l-4 border-green-400">
-                            <div className="flex items-center gap-2 mb-1">
-                              <Award className="w-4 h-4 text-green-600" />
-                              <span className="font-medium text-green-900">Recent Achievement</span>
-                            </div>
-                            <p className="text-sm text-green-800">Successfully launched new feature ahead of schedule. Team recognition received.</p>
-                          </div>
-                          <div className="p-3 bg-yellow-50 rounded-lg border-l-4 border-yellow-400">
-                            <div className="flex items-center gap-2 mb-1">
-                              <Clock className="w-4 h-4 text-yellow-600" />
-                              <span className="font-medium text-yellow-900">Workload Concern</span>
-                            </div>
-                            <p className="text-sm text-yellow-800">Mentioned feeling stretched thin across 3 projects. Monitor for burnout signs.</p>
-                          </div>
-                        </div>
-
-                        <h4 className="font-semibold flex items-center gap-2 mt-6">
-                          <MessageSquare className="w-4 h-4 text-purple-500" />
-                          Outstanding Action Items
-                        </h4>
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between p-2 bg-white border rounded">
-                            <span className="text-sm">Career development plan review</span>
-                            <Badge variant="outline" className="text-xs">Due in 3 days</Badge>
-                          </div>
-                          <div className="flex items-center justify-between p-2 bg-white border rounded">
-                            <span className="text-sm">Team lead training enrollment</span>
-                            <Badge className="bg-green-100 text-green-800 text-xs">Completed</Badge>
-                          </div>
-                        </div>
+              {/* Healthy Employees */}
+              <Card className="border-l-4 border-l-green-500">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-green-100 rounded-lg">
+                        <CheckCircle className="w-6 h-6 text-green-600" />
                       </div>
-
-                      {/* AI Suggestions */}
-                      <div className="space-y-4">
-                        <h4 className="font-semibold flex items-center gap-2">
-                          <Zap className="w-4 h-4 text-yellow-500" />
-                          AI-Powered Suggestions
-                        </h4>
-                        
-                        <div className="p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg border border-purple-200">
-                          <h5 className="font-medium text-purple-900 mb-2 flex items-center gap-2">
-                            <Lightbulb className="w-4 h-4" />
-                            Recommended Discussion Topics
-                          </h5>
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-sm">
-                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                              <span>Explore leadership opportunities given recent success</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm">
-                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                              <span>Discuss workload prioritization strategies</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm">
-                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                              <span>Address career growth timeline expectations</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="p-4 bg-gradient-to-br from-orange-50 to-red-50 rounded-lg border border-orange-200">
-                          <h5 className="font-medium text-orange-900 mb-2 flex items-center gap-2">
-                            <Shield className="w-4 h-4" />
-                            Risk Factors to Monitor
-                          </h5>
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-sm">
-                              <AlertTriangle className="w-3 h-3 text-orange-600" />
-                              <span>Potential burnout from multiple projects</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm">
-                              <Clock className="w-3 h-3 text-orange-600" />
-                              <span>Watch for declining work-life balance signals</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="p-4 bg-gradient-to-br from-green-50 to-blue-50 rounded-lg border border-green-200">
-                          <h5 className="font-medium text-green-900 mb-2 flex items-center gap-2">
-                            <Target className="w-4 h-4" />
-                            Success Metrics for This Meeting
-                          </h5>
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-sm">
-                              <CheckCircle className="w-3 h-3 text-green-600" />
-                              <span>Maintain or improve mood score (target: 4.5+)</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm">
-                              <CheckCircle className="w-3 h-3 text-green-600" />
-                              <span>Clear action plan for workload management</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm">
-                              <CheckCircle className="w-3 h-3 text-green-600" />
-                              <span>Defined next steps for leadership development</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex gap-2">
-                          <Button size="sm" className="flex-1">
-                            <Calendar className="w-4 h-4 mr-2" />
-                            Start Meeting
-                          </Button>
-                          <Button variant="outline" size="sm">
-                            <MessageSquare className="w-4 h-4 mr-2" />
-                            Send Pre-Meeting Note
-                          </Button>
-                        </div>
+                      <div>
+                        <CardTitle className="text-xl text-green-900">Status: Healthy</CardTitle>
+                        <CardDescription>
+                          Employees in good standing • {weeklyData?.employeesByStatus.healthy.length || 0} employee(s)
+                        </CardDescription>
                       </div>
                     </div>
-                  </TabsContent>
+                    <Badge className="bg-green-100 text-green-800">
+                      {weeklyData?.employeesByStatus.healthy.length || 0} Healthy
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {weeklyDataLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="text-gray-500">Loading healthy employees...</div>
+                    </div>
+                  ) : weeklyData?.employeesByStatus.healthy.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500">
+                      <AlertTriangle className="w-12 h-12 mx-auto mb-3 text-yellow-500" />
+                      <p className="text-lg font-medium text-yellow-700">No Healthy employees to be reported</p>
+                      <p className="text-sm text-gray-600">This may indicate issues that need attention</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {weeklyData?.employeesByStatus.healthy.map((employee, index) => (
+                        <EmployeeStatusCard 
+                          key={`${employee.employeeId}-${employee.meetingId}`}
+                          employee={employee} 
+                          statusColor="green"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
 
-                  <TabsContent value="alex" className="space-y-6 mt-6">
-                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg border border-red-200">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                          <User className="w-6 h-6 text-red-600" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-lg">Alex Rodriguez</h3>
-                          <p className="text-sm text-gray-600">Senior Developer • Engineering</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Badge variant="destructive">Critical</Badge>
-                            <Badge variant="outline" className="text-xs">Last meeting: 3 days ago</Badge>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-red-600">2.1</div>
-                        <div className="text-sm text-gray-600">Mood Score</div>
-                        <div className="flex items-center gap-1 text-xs text-red-600">
-                          <TrendingDown className="w-3 h-3" />
-                          -1.4 trending down
-                        </div>
-                      </div>
-                    </div>
-                    <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                      <h4 className="font-semibold text-red-900 mb-2 flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4" />
-                        Critical Alert: Immediate Intervention Required
-                      </h4>
-                      <p className="text-sm text-red-800 mb-3">
-                        Mood has declined 60% over the last 3 meetings. Multiple concerning signals detected.
-                      </p>
-                      <Button variant="destructive" size="sm">
-                        <Shield className="w-4 h-4 mr-2" />
-                        Escalate to GM
-                      </Button>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="maria" className="space-y-6 mt-6">
-                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg border border-yellow-200">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-                          <User className="w-6 h-6 text-yellow-600" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-lg">Maria Santos</h3>
-                          <p className="text-sm text-gray-600">UX Designer • Design</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Badge className="bg-yellow-100 text-yellow-800">Action Needed</Badge>
-                            <Badge variant="outline" className="text-xs">No contact: 45 days</Badge>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-gray-400">N/A</div>
-                        <div className="text-sm text-gray-600">Mood Score</div>
-                        <div className="text-xs text-gray-500">No recent data</div>
-                      </div>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="john" className="space-y-6 mt-6">
-                    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                          <User className="w-6 h-6 text-blue-600" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-lg">John Kim</h3>
-                          <p className="text-sm text-gray-600">Data Analyst • Analytics</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Badge className="bg-green-100 text-green-800">Healthy</Badge>
-                            <Badge variant="outline" className="text-xs">Last meeting: 1 week ago</Badge>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold text-blue-600">4.1</div>
-                        <div className="text-sm text-gray-600">Mood Score</div>
-                        <div className="flex items-center gap-1 text-xs text-blue-600">
-                          <Activity className="w-3 h-3" />
-                          Stable
-                        </div>
-                      </div>
-                    </div>
-                  </TabsContent>
-                </Tabs>
-              </CardContent>
-            </Card>
           </div>
         </SidebarInset>
       </div>
