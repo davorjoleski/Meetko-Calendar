@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
@@ -7,7 +8,8 @@ import {
   BarChart3,
   Users,
   Heart,
-  FileText
+  FileText,
+  Brain
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -35,7 +37,8 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
   
   const getNavigationItems = () => {
     const baseItems = [
-      { name: 'Dashboard', icon: LayoutDashboard, href: '/', current: location.pathname === '/' }
+      { name: 'Dashboard', icon: LayoutDashboard, href: '/', current: location.pathname === '/' },
+      { name: 'Ask AI', icon: Brain, href: '/ask-ai', current: location.pathname === '/ask-ai' }
     ];
 
     switch (userRole) {

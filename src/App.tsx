@@ -13,6 +13,7 @@ import Meetings from "./pages/Meetings";
 import WeeklyReport from "./pages/WeeklyReport";
 import SelectUser from "./pages/SelectUser";
 import Login from "./pages/Login";
+import AskAI from "./pages/AskAI";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +34,7 @@ const App = () => (
             <Route path="/meetings" element={<Meetings />} />
             <Route path="/weekly-report" element={<WeeklyReport />} />
             <Route path="/select-user" element={<SelectUser />} />
+            <Route path="/ask-ai" element={<AskAI />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
