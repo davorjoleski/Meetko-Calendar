@@ -116,7 +116,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     const currentDate = new Date();
     
     const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     
     if (diffDays < 30) {
       return `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
