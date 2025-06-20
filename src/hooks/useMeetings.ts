@@ -53,6 +53,7 @@ export const useMeetings = () => {
 
       // Filter based on user role
       if (userRole === 'people_developer' || userRole === 'people_manager') {
+        // Both People Developer and People Manager see meetings they personally conducted
         queryBuilder = queryBuilder.eq('manager_id', effectiveUserId);
       } else if (userRole === 'employee') {
         // For employees, we need to find their employee record by email

@@ -9,6 +9,7 @@ interface MeetingStats {
   avgMood: number;
   actionItems: number;
   overdueActionItems: number;
+  currentMonthName: string;
 }
 
 export const useMeetingStats = () => {
@@ -24,11 +25,16 @@ export const useMeetingStats = () => {
       const currentYear = now.getUTCFullYear();
       const currentMonth = now.getUTCMonth();
       
-      // Calculate date ranges in UTC to match database
+      // Calculate date ranges - THIS MONTH: from 1st to TODAY (not end of month)
       const thisMonthStart = new Date(Date.UTC(currentYear, currentMonth, 1));
-      const thisMonthEnd = new Date(Date.UTC(currentYear, currentMonth + 1, 0, 23, 59, 59, 999));
+      const thisMonthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
+      
+      // LAST MONTH: full month for comparison
       const lastMonthStart = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
       const lastMonthEnd = new Date(Date.UTC(currentYear, currentMonth, 0, 23, 59, 59, 999));
+      
+      // Get current month name
+      const currentMonthName = now.toLocaleDateString('en-US', { month: 'long' });
       
       // For employee role, we need to get their employee record first
       let employeeId = null;
@@ -47,7 +53,8 @@ export const useMeetingStats = () => {
             teamMembers: 0,
             avgMood: 0,
             actionItems: 0,
-            overdueActionItems: 0
+            overdueActionItems: 0,
+            currentMonthName,
           };
         }
         employeeId = employeeRecord.id;
@@ -61,19 +68,13 @@ export const useMeetingStats = () => {
           mood_score,
           action_points,
           employee_id,
-          manager_id,
-          employees!inner(
-            id,
-            first_name,
-            last_name,
-            dedicated_people_developer
-          )
+          manager_id
         `);
         
         // Apply role-based filtering
         if (userRole === 'people_developer') {
-          // People developers see meetings for employees they are assigned to
-          query = query.eq('employees.dedicated_people_developer', effectiveUserId);
+          // People developers see meetings they personally conducted
+          query = query.eq('manager_id', effectiveUserId);
         } else if (userRole === 'people_manager') {
           // People managers see meetings they conducted
           query = query.eq('manager_id', effectiveUserId);
@@ -87,7 +88,7 @@ export const useMeetingStats = () => {
         return query;
       };
       
-      // Get meetings for this month
+      // Get meetings for this month (from 1st to today)
       const { data: thisMonthMeetings, error: thisMonthError } = await createBaseQuery()
         .gte('date', thisMonthStart.toISOString())
         .lte('date', thisMonthEnd.toISOString());
@@ -97,7 +98,7 @@ export const useMeetingStats = () => {
         throw thisMonthError;
       }
       
-      // Get meetings for last month
+      // Get meetings for last month (full month for comparison)
       const { data: lastMonthMeetings, error: lastMonthError } = await createBaseQuery()
         .gte('date', lastMonthStart.toISOString())
         .lte('date', lastMonthEnd.toISOString());
@@ -111,6 +112,7 @@ export const useMeetingStats = () => {
       let teamMembersCount = 0;
       
       if (userRole === 'people_developer') {
+        // For People Developer, show employees under their care (for Team Members widget)
         const { data: employees, error: employeesError } = await supabase
           .from('employees')
           .select('id')
@@ -176,6 +178,7 @@ export const useMeetingStats = () => {
         avgMood: Math.round(avgMood * 10) / 10, // Round to 1 decimal
         actionItems: totalActionItems,
         overdueActionItems: overdueActionItems,
+        currentMonthName,
       };
     },
     enabled: !!user && !!userRole,

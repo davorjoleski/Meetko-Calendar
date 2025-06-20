@@ -216,6 +216,9 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
 
   const teamMoodData = getTeamAverageMood();
 
+  // Get current month name for display
+  const currentMonthName = new Date().toLocaleDateString('en-US', { month: 'long' });
+
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -285,9 +288,9 @@ const RoleBasedMetrics: React.FC<RoleBasedMetricsProps> = ({ userRole }) => {
             <MetricCard
               title="1:1 Meetings"
               value={monthly11Count}
-              subtitle="This month"
-              trend="up"
-              trendValue="+5"
+              subtitle={`This month (${currentMonthName})`}
+              trend={teamMeetingsTrend.trend}
+              trendValue={teamMeetingsTrend.value}
               clickable={true}
               onClick={() => setMonthlyMeetingsModalOpen(true)}
             />

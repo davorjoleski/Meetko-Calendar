@@ -3,6 +3,8 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 import {
   Table,
   TableBody,
@@ -11,10 +13,11 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, MessageSquare, TrendingUp, TrendingDown, Minus, Edit, Monitor, Users } from 'lucide-react';
+import { Calendar, Clock, MessageSquare, TrendingUp, TrendingDown, Minus, Edit, Monitor, Users, CheckCircle, Loader2 } from 'lucide-react';
 import { useMeetings } from '../../hooks/useMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface MeetingTableProps {
   searchTerm: string;
@@ -31,8 +34,11 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
 }) => {
   const { user, getEffectiveUserId } = useAuth();
   const { data: meetings = [], isLoading, error } = useMeetings();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [editMeetingModalOpen, setEditMeetingModalOpen] = useState(false);
   const [selectedMeetingForEdit, setSelectedMeetingForEdit] = useState<any>(null);
+  const [completingItems, setCompletingItems] = useState<Set<string>>(new Set());
 
   const getInitials = (firstName: string, lastName: string) => {
     if (!firstName || !lastName) return 'UN';
@@ -200,6 +206,85 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     return 'Online';
   };
 
+  const handleCompleteActionItem = async (meetingId: string, actionItemId: string) => {
+    const itemKey = `${meetingId}-${actionItemId}`;
+    
+    try {
+      // Add to completing items to show loading state
+      setCompletingItems(prev => new Set([...prev, itemKey]));
+
+      // Fetch the current meeting data
+      const { data: meeting, error: fetchError } = await supabase
+        .from('meetings')
+        .select('action_points')
+        .eq('id', meetingId)
+        .single();
+
+      if (fetchError) {
+        throw fetchError;
+      }
+
+      // Parse and update the action points
+      const actionPoints = parseActionPoints(meeting.action_points);
+      const updatedActionPoints = actionPoints.map((item: any) => {
+        if (item.id === actionItemId) {
+          return {
+            ...item,
+            status: 'completed',
+            completed_at: new Date().toISOString(),
+            status_of_completion: 'Marked as completed from meeting table'
+          };
+        }
+        return item;
+      });
+
+      // Update the meeting with the new action points
+      const { error: updateError } = await supabase
+        .from('meetings')
+        .update({ action_points: updatedActionPoints })
+        .eq('id', meetingId);
+
+      if (updateError) {
+        throw updateError;
+      }
+
+      // Update the local cache with optimistic update
+      queryClient.setQueryData(['meetings'], (oldData: any) => {
+        if (!oldData) return oldData;
+        
+        return oldData.map((mtg: any) => {
+          if (mtg.id === meetingId) {
+            return {
+              ...mtg,
+              action_points: updatedActionPoints
+            };
+          }
+          return mtg;
+        });
+      });
+
+      toast({
+        title: 'Action Item Completed',
+        description: 'The action item has been marked as completed.',
+      });
+
+    } catch (error) {
+      console.error('Error updating action item:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update action item. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      // Remove from completing items
+      setCompletingItems(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(itemKey);
+        return newSet;
+      });
+    }
+  };
+
   const convertMeetingToPreFilledData = (meeting: any) => {
     if (!meeting) return {};
 
@@ -225,8 +310,12 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
       }),
       topics: topics.length > 0 ? topics.map((topic: any) => ({
         topic: topic.description || '',
-        notes: topic.notes || ''
-      })) : [{ topic: '', notes: '' }],
+        notes: topic.notes || '',
+        priority: topic.priority || 'medium',
+        urgency: topic.urgency || 'medium',
+        status: topic.status || 'pending',
+        status_of_completion: topic.status_of_completion || ''
+      })) : [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
       follow_up: followUp,
       mood_score: meeting.mood_score || 3,
       status: meeting.status || 'healthy',
@@ -348,27 +437,334 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-4">
-                        <div className="flex items-center space-x-1 text-sm text-gray-600">
-                          <MessageSquare className="w-3 h-3" />
-                          <span>{actionPoints.length}</span>
-                        </div>
-                        {pendingActions.length > 0 && (
+                        {actionPoints.length > 0 && (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Badge variant="secondary" className="text-xs cursor-help">
-                                {pendingActions.length} pending
+                              <Badge variant="outline" className="text-xs cursor-help hover:bg-gray-50">
+                                {pendingActions.length > 0 
+                                  ? `${pendingActions.length} pending` 
+                                  : 'All completed'}
                               </Badge>
                             </TooltipTrigger>
-                            <TooltipContent className="max-w-sm">
-                              <div className="space-y-2">
-                                <p className="font-medium text-sm">Pending Action Items:</p>
-                                <ul className="space-y-1">
-                                  {pendingActions.map((action: any, index: number) => (
-                                    <li key={index} className="text-xs">
-                                      {action.description || action.topic || 'Action item'}
-                                    </li>
-                                  ))}
-                                </ul>
+                            <TooltipContent 
+                              side="left" 
+                              className="w-96 p-0 bg-white border border-gray-200 shadow-lg rounded-lg"
+                            >
+                              <div className="max-h-96 overflow-y-auto">
+                                {/* Header */}
+                                <div className="px-4 py-3 bg-gray-50 border-b border-gray-200 rounded-t-lg">
+                                  <h4 className="font-semibold text-gray-900">Meeting Details</h4>
+                                  <p className="text-sm text-gray-600">
+                                    {meeting.employee_name} • {formatDateTime(meeting.date).date}
+                                  </p>
+                                </div>
+
+                                {/* Content */}
+                                <div className="p-4 space-y-4">
+                                  {/* Discussion Topics */}
+                                  {actionPoints.filter((item: any) => item.type === 'topic').length > 0 && (
+                                    <div>
+                                      <h5 className="font-semibold text-blue-700 mb-2 flex items-center gap-2">
+                                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                        Discussion Topics
+                                      </h5>
+                                      <div className="space-y-3">
+                                                                                 {actionPoints
+                                           .filter((item: any) => item.type === 'topic')
+                                           .map((item: any, index: number) => {
+                                             const itemKey = `${meeting.id}-${item.id}`;
+                                             const isCompleting = completingItems.has(itemKey);
+                                             const isCompleted = item.status === 'completed';
+                                             
+                                             return (
+                                               <div 
+                                                 key={index} 
+                                                 className={`p-3 rounded-lg border-l-4 ${
+                                                   isCompleted 
+                                                     ? 'bg-green-50 border-l-green-500' 
+                                                     : 'bg-blue-50 border-l-blue-500'
+                                                 }`}
+                                               >
+                                                 <div className="flex items-start justify-between">
+                                                   <div className="flex-1">
+                                                     <div className="flex items-center gap-2 mb-1">
+                                                       {isCompleted && (
+                                                         <CheckCircle className="h-4 w-4 text-green-600" />
+                                                       )}
+                                                       <p className={`font-medium ${
+                                                         isCompleted ? 'text-green-900 line-through' : 'text-gray-900'
+                                                       }`}>
+                                                         {item.description}
+                                                       </p>
+                                                     </div>
+                                                     {item.notes && (
+                                                       <p className={`text-sm mb-2 ${
+                                                         isCompleted ? 'text-green-700' : 'text-gray-600'
+                                                       }`}>
+                                                         {item.notes}
+                                                       </p>
+                                                     )}
+                                                     {isCompleted && item.completed_at && (
+                                                       <p className="text-xs text-green-600 mb-2">
+                                                         ✓ Completed on {new Date(item.completed_at).toLocaleDateString()}
+                                                       </p>
+                                                     )}
+                                                     <div className="flex items-center gap-2 text-xs">
+                                                       <Badge 
+                                                         variant="outline" 
+                                                         className={`text-xs ${
+                                                           item.priority === 'high' ? 'border-red-300 text-red-700' :
+                                                           item.priority === 'medium' ? 'border-yellow-300 text-yellow-700' :
+                                                           'border-green-300 text-green-700'
+                                                         }`}
+                                                       >
+                                                         P: {item.priority || 'medium'}
+                                                       </Badge>
+                                                       <Badge 
+                                                         variant="outline" 
+                                                         className={`text-xs ${
+                                                           item.urgency === 'high' ? 'border-purple-300 text-purple-700' :
+                                                           item.urgency === 'medium' ? 'border-orange-300 text-orange-700' :
+                                                           'border-blue-300 text-blue-700'
+                                                         }`}
+                                                       >
+                                                         U: {item.urgency || 'medium'}
+                                                       </Badge>
+                                                       {isCompleted && (
+                                                         <Badge variant="outline" className="text-xs border-green-300 text-green-700">
+                                                           ✓ Completed
+                                                         </Badge>
+                                                       )}
+                                                     </div>
+                                                   </div>
+                                                   {item.status === 'pending' && userCanEdit && (
+                                                     <Button
+                                                       size="sm"
+                                                       variant="outline"
+                                                       className="ml-2 text-xs h-6 px-2"
+                                                       onClick={() => handleCompleteActionItem(meeting.id, item.id)}
+                                                       disabled={isCompleting}
+                                                     >
+                                                       {isCompleting ? (
+                                                         <>
+                                                           <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                                           Completing...
+                                                         </>
+                                                       ) : (
+                                                         'Mark Complete'
+                                                       )}
+                                                     </Button>
+                                                   )}
+                                                 </div>
+                                               </div>
+                                             );
+                                           })}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Action Items */}
+                                  {actionPoints.filter((item: any) => item.type === 'action_item').length > 0 && (
+                                    <div>
+                                      <h5 className="font-semibold text-orange-700 mb-2 flex items-center gap-2">
+                                        <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+                                        Action Items
+                                      </h5>
+                                      <div className="space-y-3">
+                                                                                 {actionPoints
+                                           .filter((item: any) => item.type === 'action_item')
+                                           .map((item: any, index: number) => {
+                                             const itemKey = `${meeting.id}-${item.id}`;
+                                             const isCompleting = completingItems.has(itemKey);
+                                             const isCompleted = item.status === 'completed';
+                                             
+                                             return (
+                                               <div 
+                                                 key={index} 
+                                                 className={`p-3 rounded-lg border-l-4 ${
+                                                   isCompleted 
+                                                     ? 'bg-green-50 border-l-green-500' 
+                                                     : 'bg-orange-50 border-l-orange-500'
+                                                 }`}
+                                               >
+                                                 <div className="flex items-start justify-between">
+                                                   <div className="flex-1">
+                                                     <div className="flex items-center gap-2 mb-1">
+                                                       {isCompleted && (
+                                                         <CheckCircle className="h-4 w-4 text-green-600" />
+                                                       )}
+                                                       <p className={`font-medium ${
+                                                         isCompleted ? 'text-green-900 line-through' : 'text-gray-900'
+                                                       }`}>
+                                                         {item.description}
+                                                       </p>
+                                                     </div>
+                                                     {item.notes && (
+                                                       <p className={`text-sm mb-2 ${
+                                                         isCompleted ? 'text-green-700' : 'text-gray-600'
+                                                       }`}>
+                                                         {item.notes}
+                                                       </p>
+                                                     )}
+                                                     {isCompleted && item.completed_at && (
+                                                       <p className="text-xs text-green-600 mb-2">
+                                                         ✓ Completed on {new Date(item.completed_at).toLocaleDateString()}
+                                                       </p>
+                                                     )}
+                                                     <div className="flex items-center gap-2 text-xs">
+                                                       <Badge 
+                                                         variant="outline" 
+                                                         className={`text-xs ${
+                                                           item.priority === 'high' ? 'border-red-300 text-red-700' :
+                                                           item.priority === 'medium' ? 'border-yellow-300 text-yellow-700' :
+                                                           'border-green-300 text-green-700'
+                                                         }`}
+                                                       >
+                                                         P: {item.priority || 'medium'}
+                                                       </Badge>
+                                                       <Badge 
+                                                         variant="outline" 
+                                                         className={`text-xs ${
+                                                           item.urgency === 'high' ? 'border-purple-300 text-purple-700' :
+                                                           item.urgency === 'medium' ? 'border-orange-300 text-orange-700' :
+                                                           'border-blue-300 text-blue-700'
+                                                         }`}
+                                                       >
+                                                         U: {item.urgency || 'medium'}
+                                                       </Badge>
+                                                       {isCompleted && (
+                                                         <Badge variant="outline" className="text-xs border-green-300 text-green-700">
+                                                           ✓ Completed
+                                                         </Badge>
+                                                       )}
+                                                     </div>
+                                                   </div>
+                                                   {item.status === 'pending' && userCanEdit && (
+                                                     <Button
+                                                       size="sm"
+                                                       variant="outline"
+                                                       className="ml-2 text-xs h-6 px-2"
+                                                       onClick={() => handleCompleteActionItem(meeting.id, item.id)}
+                                                       disabled={isCompleting}
+                                                     >
+                                                       {isCompleting ? (
+                                                         <>
+                                                           <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                                           Completing...
+                                                         </>
+                                                       ) : (
+                                                         'Mark Complete'
+                                                       )}
+                                                     </Button>
+                                                   )}
+                                                 </div>
+                                               </div>
+                                             );
+                                           })}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Follow-up Items */}
+                                  {meeting.followups && Array.isArray(meeting.followups) && meeting.followups.length > 0 && (
+                                    <div>
+                                      <h5 className="font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                                        <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
+                                        Follow-up Items
+                                      </h5>
+                                                                             <div className="space-y-3">
+                                         {meeting.followups.map((item: any, index: number) => {
+                                           const itemKey = `${meeting.id}-${item.id}`;
+                                           const isCompleting = completingItems.has(itemKey);
+                                           const isCompleted = item.status === 'completed';
+                                           
+                                           return (
+                                             <div 
+                                               key={index} 
+                                               className={`p-3 rounded-lg border-l-4 ${
+                                                 isCompleted 
+                                                   ? 'bg-green-50 border-l-green-500' 
+                                                   : 'bg-gray-50 border-l-gray-500'
+                                               }`}
+                                             >
+                                               <div className="flex items-start justify-between">
+                                                 <div className="flex-1">
+                                                   <div className="flex items-center gap-2 mb-1">
+                                                     {isCompleted && (
+                                                       <CheckCircle className="h-4 w-4 text-green-600" />
+                                                     )}
+                                                     <p className={`font-medium ${
+                                                       isCompleted ? 'text-green-900 line-through' : 'text-gray-900'
+                                                     }`}>
+                                                       {item.description}
+                                                     </p>
+                                                   </div>
+                                                   {isCompleted && item.completed_at && (
+                                                     <p className="text-xs text-green-600 mb-2">
+                                                       ✓ Completed on {new Date(item.completed_at).toLocaleDateString()}
+                                                     </p>
+                                                   )}
+                                                   <div className="flex items-center gap-2 text-xs">
+                                                     <Badge 
+                                                       variant="outline" 
+                                                       className={`text-xs ${
+                                                         item.priority === 'high' ? 'border-red-300 text-red-700' :
+                                                         item.priority === 'medium' ? 'border-yellow-300 text-yellow-700' :
+                                                         'border-green-300 text-green-700'
+                                                       }`}
+                                                     >
+                                                       P: {item.priority || 'medium'}
+                                                     </Badge>
+                                                     <Badge 
+                                                       variant="outline" 
+                                                       className={`text-xs ${
+                                                         item.urgency === 'high' ? 'border-purple-300 text-purple-700' :
+                                                         item.urgency === 'medium' ? 'border-orange-300 text-orange-700' :
+                                                         'border-blue-300 text-blue-700'
+                                                       }`}
+                                                     >
+                                                       U: {item.urgency || 'medium'}
+                                                     </Badge>
+                                                     {isCompleted && (
+                                                       <Badge variant="outline" className="text-xs border-green-300 text-green-700">
+                                                         ✓ Completed
+                                                       </Badge>
+                                                     )}
+                                                   </div>
+                                                 </div>
+                                                 {item.status === 'pending' && userCanEdit && (
+                                                   <Button
+                                                     size="sm"
+                                                     variant="outline"
+                                                     className="ml-2 text-xs h-6 px-2"
+                                                     onClick={() => handleCompleteActionItem(meeting.id, item.id)}
+                                                     disabled={isCompleting}
+                                                   >
+                                                     {isCompleting ? (
+                                                       <>
+                                                         <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                                         Completing...
+                                                       </>
+                                                     ) : (
+                                                       'Mark Complete'
+                                                     )}
+                                                   </Button>
+                                                 )}
+                                               </div>
+                                             </div>
+                                           );
+                                         })}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Footer */}
+                                <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 rounded-b-lg">
+                                  <p className="text-xs text-gray-500">
+                                    Created: {formatDateTime(meeting.date).date}
+                                  </p>
+                                </div>
                               </div>
                             </TooltipContent>
                           </Tooltip>

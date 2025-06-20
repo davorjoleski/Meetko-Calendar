@@ -42,6 +42,10 @@ import DateTimeSelector from './DateTimeSelector';
 const topicSchema = z.object({
   topic: z.string().min(1, 'Topic is required'),
   notes: z.string().optional(),
+  priority: z.enum(['low', 'medium', 'high']).optional(),
+  urgency: z.enum(['low', 'medium', 'high']).optional(),
+  status: z.enum(['pending', 'completed', 'cancelled']).optional(),
+  status_of_completion: z.string().optional(),
 });
 
 const formSchema = z.object({
@@ -73,7 +77,14 @@ interface Register11ModalProps {
     agenda?: string;
     meeting_date?: Date;
     meeting_time?: string;
-    topics?: Array<{ topic: string; notes?: string }>;
+    topics?: Array<{ 
+      topic: string; 
+      notes?: string;
+      priority?: 'low' | 'medium' | 'high';
+      urgency?: 'low' | 'medium' | 'high';
+      status?: 'pending' | 'completed' | 'cancelled';
+      status_of_completion?: string;
+    }>;
     follow_up?: string;
     mood_score?: number;
     status?: 'healthy' | 'action_needed' | 'critical';
@@ -114,11 +125,11 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       meeting_time: preFilledData?.meeting_time || '10:00',
       agenda: preFilledData?.agenda || '',
       meeting_date: preFilledData?.meeting_date,
-      topics: preFilledData?.topics || [{ topic: '', notes: '' }],
+      topics: preFilledData?.topics || [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
       follow_up: preFilledData?.follow_up || '',
-              status_reason: preFilledData?.status_reason || '',
-        action_items: preFilledData?.action_items || '',
-        personal_message: preFilledData?.personal_message || '',
+      status_reason: preFilledData?.status_reason || '',
+      action_items: preFilledData?.action_items || '',
+      personal_message: preFilledData?.personal_message || '',
     },
   });
 
@@ -175,7 +186,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         meeting_time: preFilledData.meeting_time || '10:00',
         agenda: preFilledData.agenda || '',
         meeting_date: preFilledData.meeting_date,
-        topics: preFilledData.topics || [{ topic: '', notes: '' }],
+        topics: preFilledData.topics || [{ topic: '', notes: '', priority: 'medium', urgency: 'medium' }],
         follow_up: preFilledData.follow_up || '',
         status_reason: preFilledData.status_reason || '',
         action_items: preFilledData.action_items || '',
@@ -222,9 +233,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
             type: 'topic',
             description: topic.topic,
             notes: topic.notes || '',
-            status: 'pending',
-            priority: 'medium',
-            created_at: new Date().toISOString()
+            status: topic.status || 'pending',
+            status_of_completion: topic.status_of_completion || '',
+            priority: topic.priority || 'medium',
+            urgency: topic.urgency || 'medium',
+            created_at: new Date().toISOString(),
+            completed_at: topic.status === 'completed' ? new Date().toISOString() : null
           });
         });
       }
@@ -236,7 +250,11 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           id: `followup-${Date.now()}`,
           description: data.follow_up,
           status: 'pending',
-          created_at: new Date().toISOString()
+          status_of_completion: '',
+          priority: 'medium',
+          urgency: 'medium',
+          created_at: new Date().toISOString(),
+          completed_at: null
         });
       }
 
@@ -247,8 +265,11 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           type: 'action_item',
           description: data.action_items,
           status: 'pending',
+          status_of_completion: '',
           priority: 'high',
+          urgency: 'high',
           created_at: new Date().toISOString(),
+          completed_at: null,
           notes: 'Action needed item'
         });
       }
@@ -347,7 +368,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           mood_score: 3,
           status: 'healthy',
           meeting_time: '10:00',
-          topics: [{ topic: '', notes: '' }],
+          topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
           personal_message: '',
         });
       }
@@ -375,7 +396,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         mood_score: 3,
         status: 'healthy',
         meeting_time: '10:00',
-        topics: [{ topic: '', notes: '' }],
+        topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
         personal_message: '',
       });
     }

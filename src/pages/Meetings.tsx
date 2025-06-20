@@ -6,6 +6,8 @@ import MeetingFilters from '@/components/meetings/MeetingFilters';
 import ScheduledMeetingsTable from '@/components/meetings/ScheduledMeetingsTable';
 import { useAuth } from '../hooks/useAuth';
 import { useMeetingStats } from '../hooks/useMeetingStats';
+import usePendingActionItems from '../hooks/usePendingActionItems';
+import PendingActionItemsModal from '../components/meetings/PendingActionItemsModal';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
@@ -23,10 +25,12 @@ const Meetings = () => {
     isLoading: statsLoading,
     error: statsError
   } = useMeetingStats();
+  const { data: pendingItems = [] } = usePendingActionItems();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMood, setSelectedMood] = useState('all');
   const [selectedActions, setSelectedActions] = useState('all');
   const [selectedDateRange, setSelectedDateRange] = useState('all');
+  const [actionItemsModalOpen, setActionItemsModalOpen] = useState(false);
 
   // Redirect to login if no user and data has loaded, but give time for auto-login in development
   useEffect(() => {
@@ -103,13 +107,33 @@ const Meetings = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">This Month</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      {statsLoading ? 'This Month' : `This month (${stats?.currentMonthName || 'Loading...'})`}
+                    </CardTitle>
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    {statsLoading ? <div className="text-2xl font-bold animate-pulse bg-gray-200 h-8 w-12 rounded"></div> : statsError ? <div className="text-2xl font-bold text-red-500">--</div> : <div className="text-2xl font-bold">{stats?.thisMonth || 0}</div>}
+                    {statsLoading ? (
+                      <div className="text-2xl font-bold animate-pulse bg-gray-200 h-8 w-12 rounded"></div>
+                    ) : statsError ? (
+                      <div className="text-2xl font-bold text-red-500">--</div>
+                    ) : (
+                      <div className="text-2xl font-bold">{stats?.thisMonth || 0}</div>
+                    )}
                     <p className="text-xs text-muted-foreground">
-                      {statsLoading ? <span className="animate-pulse bg-gray-200 h-3 w-20 rounded inline-block"></span> : stats && stats.lastMonth !== undefined ? stats.thisMonth > stats.lastMonth ? `+${stats.thisMonth - stats.lastMonth} from last month` : stats.thisMonth < stats.lastMonth ? `${stats.thisMonth - stats.lastMonth} from last month` : 'Same as last month' : 'No comparison data'}
+                      {statsLoading ? (
+                        <span className="animate-pulse bg-gray-200 h-3 w-20 rounded inline-block"></span>
+                      ) : stats && stats.lastMonth !== undefined ? (
+                        stats.thisMonth > stats.lastMonth ? (
+                          `+${stats.thisMonth - stats.lastMonth} from last month`
+                        ) : stats.thisMonth < stats.lastMonth ? (
+                          `${stats.thisMonth - stats.lastMonth} from last month`
+                        ) : (
+                          'Same as last month'
+                        )
+                      ) : (
+                        'No comparison data'
+                      )}
                     </p>
                   </CardContent>
                 </Card>
@@ -117,14 +141,16 @@ const Meetings = () => {
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">
-                      {userRole === 'general_manager' ? 'Total Employees' : 'Team Members'}
+                      {userRole === 'general_manager' ? 'Total Employees' : 
+                       userRole === 'people_developer' ? 'People Under Care' : 'Team Members'}
                     </CardTitle>
                     <Users className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
                     {statsLoading ? <div className="text-2xl font-bold animate-pulse bg-gray-200 h-8 w-12 rounded"></div> : statsError ? <div className="text-2xl font-bold text-red-500">--</div> : <div className="text-2xl font-bold">{stats?.teamMembers || 0}</div>}
                     <p className="text-xs text-muted-foreground">
-                      {userRole === 'general_manager' ? 'Total employees' : 'Active direct reports'}
+                      {userRole === 'general_manager' ? 'Total employees' : 
+                       userRole === 'people_developer' ? 'Employees assigned to you' : 'Active direct reports'}
                     </p>
                   </CardContent>
                 </Card>
@@ -144,15 +170,20 @@ const Meetings = () => {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card 
+                  className="cursor-pointer hover:bg-gray-50 transition-colors duration-200"
+                  onClick={() => setActionItemsModalOpen(true)}
+                >
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Action Items</CardTitle>
                     <Clock className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    {statsLoading ? <div className="text-2xl font-bold animate-pulse bg-gray-200 h-8 w-12 rounded"></div> : statsError ? <div className="text-2xl font-bold text-red-500">--</div> : <div className="text-2xl font-bold">{stats?.actionItems || 0}</div>}
+                    <div className="text-2xl font-bold">{pendingItems.length}</div>
                     <p className="text-xs text-muted-foreground">
-                      {statsLoading ? <span className="animate-pulse bg-gray-200 h-3 w-16 rounded inline-block"></span> : `${stats?.overdueActionItems || 0} overdue items`}
+                      {pendingItems.length === 0 
+                        ? 'All items completed' 
+                        : `${pendingItems.length} pending item${pendingItems.length === 1 ? '' : 's'}`}
                     </p>
                   </CardContent>
                 </Card>
@@ -180,9 +211,18 @@ const Meetings = () => {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle>My completed meetings</CardTitle>
+                      <CardTitle>
+                        {userRole === 'people_developer' ? 'Meetings I Conducted' : 'My completed meetings'}
+                      </CardTitle>
                       <CardDescription>
-                        {userRole === 'general_manager' ? 'View and manage all team one-on-one meetings' : userRole === 'employee' ? 'View your one-on-one meetings and action items' : 'View and manage your team\'s one-on-one meetings'}
+                        {userRole === 'general_manager' ? 
+                          'View and manage all team one-on-one meetings' : 
+                          userRole === 'employee' ? 
+                            'View your one-on-one meetings and action items' : 
+                            userRole === 'people_developer' ?
+                              'View and manage one-on-one meetings you personally conducted' :
+                              'View and manage your team\'s one-on-one meetings'
+                        }
                       </CardDescription>
                     </div>
                   </div>
@@ -198,6 +238,12 @@ const Meetings = () => {
           </div>
         </SidebarInset>
       </div>
+
+      {/* Pending Action Items Modal */}
+      <PendingActionItemsModal 
+        open={actionItemsModalOpen}
+        onOpenChange={setActionItemsModalOpen}
+      />
     </SidebarProvider>;
 };
 export default Meetings;
