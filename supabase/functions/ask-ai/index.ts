@@ -45,11 +45,11 @@ serve(async (req) => {
     console.log('User verified:', user.full_name)
 
     // Fetch comprehensive database data for AI context
-    const [employeesResult, meetingsResult, usersResult, eventsResult, scheduledMeetingsResult] = await Promise.all([
+    const [employeesResult, meetingsResult, usersResult, timelineEventsResult, scheduledMeetingsResult] = await Promise.all([
       supabaseClient.from('employees').select('*').limit(100),
       supabaseClient.from('meetings').select('*').limit(100),
       supabaseClient.from('users').select('id, full_name, email, role, department, position').limit(100),
-      supabaseClient.from('events').select('*').limit(100),
+      supabaseClient.from('employee_timeline_events').select('*').limit(100),
       supabaseClient.from('scheduled_meetings').select('*').limit(100)
     ])
 
@@ -126,8 +126,8 @@ serve(async (req) => {
     4. USERS TABLE:
     ${JSON.stringify(usersResult.data?.slice(0, 3) || [], null, 2)}
 
-    5. EVENTS TABLE:
-    ${JSON.stringify(eventsResult.data?.slice(0, 3) || [], null, 2)}
+    5. EMPLOYEE TIMELINE EVENTS TABLE:
+    ${JSON.stringify(timelineEventsResult.data?.slice(0, 3) || [], null, 2)}
 
     INSTRUCTIONS:
     - Always provide specific, data-driven answers based on the actual data shown above

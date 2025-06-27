@@ -77,8 +77,8 @@ export const useScheduledMeetings = () => {
         .order('scheduled_date', { ascending: true });
 
       // Apply role-based filtering
-      if (userRole === 'people_manager') {
-        // People managers see meetings they scheduled
+      if (userRole === 'people_manager' || userRole === 'people_developer') {
+        // Both People managers and People developers see only meetings they personally scheduled
         queryBuilder = queryBuilder.eq('manager_id', effectiveUserId);
       } else if (userRole === 'employee') {
         // For employees, we need to find their employee record by email
@@ -95,8 +95,7 @@ export const useScheduledMeetings = () => {
           return [];
         }
       }
-      // For people_developer and general_manager, we'll filter after fetching
-      // since we need to check the employee's dedicated_people_developer field
+      // For general_manager, no additional filtering needed (see all scheduled meetings)
 
       const { data, error } = await queryBuilder;
       
@@ -106,25 +105,6 @@ export const useScheduledMeetings = () => {
       }
 
       let filteredData = data || [];
-
-      // Apply post-fetch filtering for people_developer
-      if (userRole === 'people_developer') {
-        // Get employees assigned to this people developer
-        const { data: assignedEmployees, error: employeeError } = await supabase
-          .from('employees')
-          .select('id')
-          .eq('dedicated_people_developer', effectiveUserId);
-
-        if (employeeError) {
-          console.error('Error fetching assigned employees:', employeeError);
-          throw employeeError;
-        }
-
-        const assignedEmployeeIds = assignedEmployees?.map(emp => emp.id) || [];
-        filteredData = filteredData.filter(meeting => 
-          assignedEmployeeIds.includes(meeting.employee_id)
-        );
-      }
 
       return filteredData;
     },
