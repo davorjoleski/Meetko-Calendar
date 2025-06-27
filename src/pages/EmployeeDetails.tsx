@@ -5,7 +5,7 @@ import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
 import { useEmployees } from '../hooks/useEmployees';
-import { ArrowLeft, Edit } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import EmployeeProfileHeader from '../components/employees/EmployeeProfileHeader';
 import EmployeeStatsSection from '../components/employees/EmployeeStatsSection';
@@ -17,8 +17,6 @@ const EmployeeDetails = () => {
   const { id } = useParams<{ id: string }>();
   const { user, userRole, loading } = useAuth();
   const { data: employees, isLoading } = useEmployees();
-
-
 
   // Show loading while auth data is being fetched
   if (loading) {
@@ -70,12 +68,6 @@ const EmployeeDetails = () => {
                 </Link>
                 <span className="text-gray-400">/</span>
                 <span className="text-gray-600">Employee details</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button variant="outline" size="sm">
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit data
-                </Button>
               </div>
             </div>
 
