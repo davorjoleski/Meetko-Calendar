@@ -1,5 +1,4 @@
-
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { ScrollArea, ScrollBar } from '../ui/scroll-area';
@@ -17,6 +16,7 @@ import {
   ChevronRight,
   Calendar
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
 
 interface PerformanceEvent {
   id: string;
@@ -39,6 +39,7 @@ interface PerformanceEvent {
 const EmployeePerformanceTimeline = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeEvent, setActiveEvent] = useState<string | null>(null);
+  const [hasAnimated, setHasAnimated] = useState(false);
 
   const performanceData: PerformanceEvent[] = [
     {
@@ -237,6 +238,38 @@ const EmployeePerformanceTimeline = () => {
     }
   };
 
+  const scrollToCurrent = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ 
+        left: scrollRef.current.scrollWidth, 
+        behavior: 'smooth' 
+      });
+    }
+  };
+
+  // Auto-scroll to current level and trigger confetti on mount
+  useEffect(() => {
+    if (scrollRef.current && !hasAnimated) {
+      // Scroll to the end (current level)
+      setTimeout(() => {
+        if (scrollRef.current) {
+          scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
+        }
+      }, 100);
+
+      // Trigger confetti for excellence standard
+      setTimeout(() => {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6, x: 0.8 },
+          colors: ['#FFD700', '#FFA500', '#FF6347', '#32CD32', '#4169E1']
+        });
+        setHasAnimated(true);
+      }, 800);
+    }
+  }, [hasAnimated]);
+
   return (
     <Card className="mb-8 overflow-hidden bg-gradient-to-br from-slate-50 to-blue-50/30 border-0 shadow-xl">
       <CardHeader className="bg-white/80 backdrop-blur-sm border-b border-gray-100">
@@ -259,6 +292,9 @@ const EmployeePerformanceTimeline = () => {
             <div className="flex space-x-1">
               <Button variant="outline" size="sm" onClick={scrollLeft} className="h-8 w-8 p-0">
                 <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={scrollToCurrent} className="h-8 px-3 text-xs">
+                Current
               </Button>
               <Button variant="outline" size="sm" onClick={scrollRight} className="h-8 w-8 p-0">
                 <ChevronRight className="w-4 h-4" />
@@ -389,21 +425,45 @@ const EmployeePerformanceTimeline = () => {
                 </div>
               ))}
               
-              {/* Timeline End Marker */}
+              {/* Timeline End Marker - Enhanced with Gold Theme */}
               <div className="relative flex flex-col items-center">
                 <div className="relative z-10 mb-6">
-                  <div className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-green-500 to-blue-500 text-white shadow-2xl ring-4 ring-white">
-                    <Star className="w-6 h-6" />
+                  {/* Golden Glow Effect */}
+                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 opacity-30 animate-pulse scale-150 blur-sm"></div>
+                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 opacity-20 animate-pulse scale-125"></div>
+                  <div className="flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 text-white shadow-2xl ring-4 ring-yellow-200 relative overflow-hidden">
+                    {/* Golden Shimmer Effect */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-pulse"></div>
+                    <Star className="w-8 h-8 relative z-10" />
                   </div>
                 </div>
                 <div className="w-80">
-                  <div className="bg-gradient-to-br from-green-50 to-blue-50 rounded-2xl border-2 border-green-200 p-6 text-center">
-                    <div className="text-lg font-bold text-gray-800 mb-2">Current Level</div>
-                    <div className="text-sm text-gray-600">Peak Performance Achieved</div>
-                    <div className="mt-4 flex justify-center">
-                      <Badge className="bg-gradient-to-r from-green-500 to-blue-500 text-white">
-                        Excellence Standard
-                      </Badge>
+                  <div className="bg-gradient-to-br from-yellow-50 via-amber-50 to-orange-50 rounded-2xl border-2 border-yellow-300 p-6 text-center relative overflow-hidden">
+                    {/* Golden Background Pattern */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-yellow-100/50 to-amber-100/50 opacity-50"></div>
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500"></div>
+                    
+                    <div className="relative z-10">
+                      <div className="text-xl font-bold bg-gradient-to-r from-yellow-600 to-amber-600 bg-clip-text text-transparent mb-2">
+                        Current Level
+                      </div>
+                      <div className="text-sm text-amber-700 mb-4">Peak Performance Achieved</div>
+                      <div className="flex justify-center">
+                        <Badge className="bg-gradient-to-r from-yellow-500 via-yellow-600 to-amber-600 text-white border-yellow-400 shadow-lg">
+                          <Star className="w-3 h-3 mr-1" />
+                          Excellence Standard
+                        </Badge>
+                      </div>
+                      
+                      {/* Achievement Stars */}
+                      <div className="flex justify-center mt-4 space-x-1">
+                        {[...Array(5)].map((_, i) => (
+                          <Star 
+                            key={i} 
+                            className="w-4 h-4 text-yellow-500 fill-yellow-400" 
+                          />
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
