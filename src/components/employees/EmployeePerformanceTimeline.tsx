@@ -36,10 +36,17 @@ interface PerformanceEvent {
   trend: 'up' | 'down' | 'stable';
 }
 
-const EmployeePerformanceTimeline = () => {
+interface EmployeePerformanceTimelineProps {
+  employeeId?: string;
+}
+
+const EmployeePerformanceTimeline: React.FC<EmployeePerformanceTimelineProps> = ({ employeeId }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeEvent, setActiveEvent] = useState<string | null>(null);
   const [hasAnimated, setHasAnimated] = useState(false);
+
+  // Check if this is the critical performance employee
+  const isCriticalEmployee = employeeId === 'dd2b19e0-e14b-4a52-9255-51b64914bea5';
 
   const performanceData: PerformanceEvent[] = [
     {
@@ -247,7 +254,7 @@ const EmployeePerformanceTimeline = () => {
     }
   };
 
-  // Auto-scroll to current level and trigger confetti on mount
+  // Auto-scroll to current level and trigger confetti/crying animation on mount
   useEffect(() => {
     if (scrollRef.current && !hasAnimated) {
       // Scroll to the end (current level)
@@ -257,18 +264,42 @@ const EmployeePerformanceTimeline = () => {
         }
       }, 100);
 
-      // Trigger confetti for excellence standard
+      // Trigger animation based on performance level
       setTimeout(() => {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6, x: 0.8 },
-          colors: ['#FFD700', '#FFA500', '#FF6347', '#32CD32', '#4169E1']
-        });
+        if (isCriticalEmployee) {
+          // Trigger crying effect for critical performance
+          const cryingColors = ['#dc2626', '#991b1b', '#7f1d1d'];
+          
+          // Multiple bursts for crying effect
+          const cryingAnimation = () => {
+            confetti({
+              particleCount: 30,
+              spread: 40,
+              origin: { y: 0.8, x: 0.8 },
+              colors: cryingColors,
+              gravity: 1.5,
+              scalar: 0.8,
+              shapes: ['circle']
+            });
+          };
+          
+          // Create multiple crying bursts
+          cryingAnimation();
+          setTimeout(cryingAnimation, 300);
+          setTimeout(cryingAnimation, 600);
+        } else {
+          // Trigger confetti for excellence standard
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6, x: 0.8 },
+            colors: ['#FFD700', '#FFA500', '#FF6347', '#32CD32', '#4169E1']
+          });
+        }
         setHasAnimated(true);
       }, 800);
     }
-  }, [hasAnimated]);
+  }, [hasAnimated, isCriticalEmployee]);
 
   return (
     <Card className="mb-8 overflow-hidden bg-gradient-to-br from-slate-50 to-blue-50/30 border-0 shadow-xl">
@@ -425,44 +456,102 @@ const EmployeePerformanceTimeline = () => {
                 </div>
               ))}
               
-              {/* Timeline End Marker - Enhanced with Gold Theme */}
+              {/* Timeline End Marker - Enhanced with Gold Theme or Critical Red Theme */}
               <div className="relative flex flex-col items-center">
                 <div className="relative z-10 mb-6">
-                  {/* Golden Glow Effect */}
-                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 opacity-30 animate-pulse scale-150 blur-sm"></div>
-                  <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 opacity-20 animate-pulse scale-125"></div>
-                  <div className="flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 text-white shadow-2xl ring-4 ring-yellow-200 relative overflow-hidden">
-                    {/* Golden Shimmer Effect */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-pulse"></div>
-                    <Star className="w-8 h-8 relative z-10" />
-                  </div>
+                  {isCriticalEmployee ? (
+                    <>
+                      {/* Critical Performance - Red with Crying Animation */}
+                      <div className="absolute inset-0 rounded-full bg-gradient-to-r from-red-500 via-red-600 to-red-700 opacity-30 animate-pulse scale-150 blur-sm"></div>
+                      <div className="absolute inset-0 rounded-full bg-gradient-to-r from-red-500 via-red-600 to-red-700 opacity-20 animate-pulse scale-125"></div>
+                      <div className="flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-red-500 via-red-600 to-red-700 text-white shadow-2xl ring-4 ring-red-200 relative overflow-hidden animate-bounce">
+                        {/* Crying Effect */}
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
+                        <div className="relative z-10 flex flex-col items-center">
+                          <div className="text-xl">😢</div>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* Excellence Standard - Golden Glow Effect */}
+                      <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 opacity-30 animate-pulse scale-150 blur-sm"></div>
+                      <div className="absolute inset-0 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 opacity-20 animate-pulse scale-125"></div>
+                      <div className="flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500 text-white shadow-2xl ring-4 ring-yellow-200 relative overflow-hidden">
+                        {/* Golden Shimmer Effect */}
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-pulse"></div>
+                        <Star className="w-8 h-8 relative z-10" />
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div className="w-80">
-                  <div className="bg-gradient-to-br from-yellow-50 via-amber-50 to-orange-50 rounded-2xl border-2 border-yellow-300 p-6 text-center relative overflow-hidden">
-                    {/* Golden Background Pattern */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-yellow-100/50 to-amber-100/50 opacity-50"></div>
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500"></div>
+                  <div className={`${
+                    isCriticalEmployee 
+                      ? 'bg-gradient-to-br from-red-50 via-red-100 to-red-200 border-2 border-red-400' 
+                      : 'bg-gradient-to-br from-yellow-50 via-amber-50 to-orange-50 border-2 border-yellow-300'
+                  } rounded-2xl p-6 text-center relative overflow-hidden`}>
+                    {/* Background Pattern */}
+                    <div className={`absolute inset-0 ${
+                      isCriticalEmployee 
+                        ? 'bg-gradient-to-br from-red-100/50 to-red-200/50' 
+                        : 'bg-gradient-to-br from-yellow-100/50 to-amber-100/50'
+                    } opacity-50`}></div>
+                    <div className={`absolute top-0 left-0 w-full h-1 ${
+                      isCriticalEmployee 
+                        ? 'bg-gradient-to-r from-red-500 via-red-600 to-red-700' 
+                        : 'bg-gradient-to-r from-yellow-400 via-yellow-500 to-amber-500'
+                    }`}></div>
                     
                     <div className="relative z-10">
-                      <div className="text-xl font-bold bg-gradient-to-r from-yellow-600 to-amber-600 bg-clip-text text-transparent mb-2">
+                      <div className={`text-xl font-bold ${
+                        isCriticalEmployee 
+                          ? 'bg-gradient-to-r from-red-600 to-red-800 bg-clip-text text-transparent' 
+                          : 'bg-gradient-to-r from-yellow-600 to-amber-600 bg-clip-text text-transparent'
+                      } mb-2`}>
                         Current Level
                       </div>
-                      <div className="text-sm text-amber-700 mb-4">Peak Performance Achieved</div>
+                      <div className={`text-sm ${
+                        isCriticalEmployee ? 'text-red-700' : 'text-amber-700'
+                      } mb-4`}>
+                        {isCriticalEmployee ? 'Critical Performance - Needs Immediate Attention' : 'Peak Performance Achieved'}
+                      </div>
                       <div className="flex justify-center">
-                        <Badge className="bg-gradient-to-r from-yellow-500 via-yellow-600 to-amber-600 text-white border-yellow-400 shadow-lg">
-                          <Star className="w-3 h-3 mr-1" />
-                          Excellence Standard
+                        <Badge className={`${
+                          isCriticalEmployee 
+                            ? 'bg-gradient-to-r from-red-500 via-red-600 to-red-700 text-white border-red-400' 
+                            : 'bg-gradient-to-r from-yellow-500 via-yellow-600 to-amber-600 text-white border-yellow-400'
+                        } shadow-lg`}>
+                          {isCriticalEmployee ? (
+                            <>
+                              <span className="mr-1">⚠️</span>
+                              Critical
+                            </>
+                          ) : (
+                            <>
+                              <Star className="w-3 h-3 mr-1" />
+                              Excellence Standard
+                            </>
+                          )}
                         </Badge>
                       </div>
                       
-                      {/* Achievement Stars */}
+                      {/* Achievement Stars or Warning Icons */}
                       <div className="flex justify-center mt-4 space-x-1">
-                        {[...Array(5)].map((_, i) => (
-                          <Star 
-                            key={i} 
-                            className="w-4 h-4 text-yellow-500 fill-yellow-400" 
-                          />
-                        ))}
+                        {isCriticalEmployee ? (
+                          [...Array(3)].map((_, i) => (
+                            <div key={i} className="w-4 h-4 text-red-500 animate-pulse">
+                              ⚠️
+                            </div>
+                          ))
+                        ) : (
+                          [...Array(5)].map((_, i) => (
+                            <Star 
+                              key={i} 
+                              className="w-4 h-4 text-yellow-500 fill-yellow-400" 
+                            />
+                          ))
+                        )}
                       </div>
                     </div>
                   </div>

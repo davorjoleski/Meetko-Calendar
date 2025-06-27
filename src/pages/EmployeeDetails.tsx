@@ -79,8 +79,8 @@ const EmployeeDetails = () => {
             {/* Employee Stats Section */}
             <EmployeeStatsSection />
 
-            {/* Performance Timeline - NEW */}
-            <EmployeePerformanceTimeline />
+            {/* Performance Timeline - NEW with employee ID */}
+            <EmployeePerformanceTimeline employeeId={employee.id} />
 
             {/* Main Content Grid - Skills Assessment takes full width */}
             <div className="mt-8">
