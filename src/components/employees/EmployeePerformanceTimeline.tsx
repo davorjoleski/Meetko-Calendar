@@ -46,7 +46,7 @@ const EmployeePerformanceTimeline: React.FC<EmployeePerformanceTimelineProps> = 
   const [hasAnimated, setHasAnimated] = useState(false);
 
   // Check if this is the critical performance employee
-  const isCriticalEmployee = employeeId === 'dd2b19e0-e14b-4a52-9255-51b64914bea5';
+  const isCriticalEmployee = employeeId === '10aae25e-dd8a-459a-8f7a-1026ec50b532';
 
   const performanceData: PerformanceEvent[] = [
     {
