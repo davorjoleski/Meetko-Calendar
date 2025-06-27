@@ -12,7 +12,7 @@ const SelectUser = () => {
 
   const handleLogout = async () => {
     try {
-      // Sign out from both Google OAuth and clear local state
+      // Sign out and clear local state
       await signOut();
       // Redirect to login page
       navigate('/login');

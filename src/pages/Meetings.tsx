@@ -11,7 +11,7 @@ import PendingActionItemsModal from '../components/meetings/PendingActionItemsMo
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
-import { useNavigate } from 'react-router-dom';
+
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 const Meetings = () => {
   const {
@@ -19,7 +19,6 @@ const Meetings = () => {
     userRole,
     loading
   } = useAuth();
-  const navigate = useNavigate();
   const {
     data: stats,
     isLoading: statsLoading,
@@ -32,28 +31,14 @@ const Meetings = () => {
   const [selectedDateRange, setSelectedDateRange] = useState('all');
   const [actionItemsModalOpen, setActionItemsModalOpen] = useState(false);
 
-  // Redirect to login if no user and data has loaded, but give time for auto-login in development
-  useEffect(() => {
-    if (!loading && !user) {
-      const delay = 500;
-      const timer = setTimeout(() => {
-        navigate('/login');
-      }, delay);
-      return () => clearTimeout(timer);
-    }
-  }, [loading, user, navigate]);
-  if (loading || !user && !loading) {
+
+  if (loading) {
     return <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
           <p className="text-gray-600">Loading...</p>
         </div>
       </div>;
-  }
-
-  // Don't render anything if redirecting to login
-  if (!user) {
-    return null;
   }
   const getPageTitle = () => {
     switch (userRole) {

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
@@ -16,23 +16,12 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/
 const EmployeeDetails = () => {
   const { id } = useParams<{ id: string }>();
   const { user, userRole, loading } = useAuth();
-  const navigate = useNavigate();
   const { data: employees, isLoading } = useEmployees();
 
-  // Redirect to login if no user and data has loaded, but give time for auto-login in development
-  useEffect(() => {
-    if (!loading && !user) {
-      const delay = 500;
-      const timer = setTimeout(() => {
-        navigate('/login');
-      }, delay);
-      
-      return () => clearTimeout(timer);
-    }
-  }, [loading, user, navigate]);
+
 
   // Show loading while auth data is being fetched
-  if (loading || (!user && !loading)) {
+  if (loading) {
     return (
       <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
@@ -41,11 +30,6 @@ const EmployeeDetails = () => {
         </div>
       </div>
     );
-  }
-
-  // Don't render anything if redirecting to login
-  if (!user) {
-    return null;
   }
 
   if (isLoading) {

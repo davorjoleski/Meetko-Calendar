@@ -1,27 +1,30 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import * as z from 'zod';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -90,6 +93,7 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
       const [hours, minutes] = data.meeting_time.split(':');
       scheduledDateTime.setHours(parseInt(hours), parseInt(minutes));
 
+      // Create the scheduled meeting in the database
       await createScheduledMeeting.mutateAsync({
         manager_id: effectiveUserId,
         employee_id: data.employee_id,
@@ -126,7 +130,7 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
         <DialogHeader>
           <DialogTitle>Schedule 1:1 Meeting</DialogTitle>
           <DialogDescription>
-            Schedule a future one-on-one meeting with an employee. You can set the date, time, and agenda for the meeting.
+            Schedule a future one-on-one meeting with an employee. Meetings are automatically set to 30 minutes.
           </DialogDescription>
         </DialogHeader>
 
@@ -196,20 +200,13 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
+                        <PopoverContent className="w-auto p-0" align="start">
                           <Calendar
                             mode="single"
                             selected={field.value}
                             onSelect={field.onChange}
-                            disabled={(date) => {
-                              const today = new Date();
-                              today.setHours(0, 0, 0, 0);
-                              const compareDate = new Date(date);
-                              compareDate.setHours(0, 0, 0, 0);
-                              return compareDate < today;
-                            }}
+                            disabled={(date) => date < new Date()}
                             initialFocus
-                            className="pointer-events-auto"
                           />
                         </PopoverContent>
                       </Popover>
@@ -217,17 +214,35 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
                     </FormItem>
                   )}
                 />
+
                 <FormField
                   control={form.control}
                   name="meeting_time"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex-1">
                       <FormControl>
-                        <Input
-                          type="time"
+                        <select
                           {...field}
-                          className="w-32"
-                        />
+                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <option value="09:00">09:00</option>
+                          <option value="09:30">09:30</option>
+                          <option value="10:00">10:00</option>
+                          <option value="10:30">10:30</option>
+                          <option value="11:00">11:00</option>
+                          <option value="11:30">11:30</option>
+                          <option value="12:00">12:00</option>
+                          <option value="12:30">12:30</option>
+                          <option value="13:00">13:00</option>
+                          <option value="13:30">13:30</option>
+                          <option value="14:00">14:00</option>
+                          <option value="14:30">14:30</option>
+                          <option value="15:00">15:00</option>
+                          <option value="15:30">15:30</option>
+                          <option value="16:00">16:00</option>
+                          <option value="16:30">16:30</option>
+                          <option value="17:00">17:00</option>
+                        </select>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -240,8 +255,8 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
               <Button type="button" variant="outline" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button type="submit">
-                Schedule Meeting
+              <Button type="submit" disabled={createScheduledMeeting.isPending}>
+                {createScheduledMeeting.isPending ? 'Scheduling...' : 'Schedule Meeting'}
               </Button>
             </div>
           </form>

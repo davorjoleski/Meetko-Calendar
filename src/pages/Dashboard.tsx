@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
@@ -11,23 +10,18 @@ import MoodChart from '../components/dashboard/MoodChart';
 import MyTeamTable from '../components/dashboard/MyTeamTable';
 import PeopleCareTable from '../components/dashboard/PeopleCareTable';
 import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
+import CompanyMoodChart from '../components/dashboard/CompanyMoodChart';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
 import UpcomingScheduledMeetings from '../components/dashboard/UpcomingScheduledMeetings';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const Dashboard = () => {
   const { user, userRole, loading, isUserSwitched } = useAuth();
-  const navigate = useNavigate();
 
-  // Redirect to login if no user and data has loaded
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate('/login');
-    }
-  }, [loading, user, navigate]);
 
-  // Show loading while data is being fetched or during potential redirect delay
-  if (loading || (!user && !loading)) {
+
+  // Show loading while data is being fetched
+  if (loading) {
     return (
       <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
@@ -36,11 +30,6 @@ const Dashboard = () => {
         </div>
       </div>
     );
-  }
-
-  // Don't render anything if redirecting to login
-  if (!user) {
-    return null;
   }
 
   return (
@@ -110,10 +99,18 @@ const Dashboard = () => {
               )}
               
               {userRole === 'general_manager' && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  <MeetingCompliance />
-                  <MoodChart />
-                </div>
+                <>
+                  {/* Top row for General Manager - Meeting Compliance and Company Mood */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <MeetingCompliance />
+                    <CompanyMoodChart />
+                  </div>
+                  
+                  {/* Bottom row for General Manager - My Team */}
+                  <div className="grid grid-cols-1 gap-8">
+                    <MyTeamTable userRole={userRole} />
+                  </div>
+                </>
               )}
             </div>
           </div>

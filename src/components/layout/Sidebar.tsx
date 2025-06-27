@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
@@ -27,7 +26,7 @@ const Sidebar = () => {
           <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
             <User className="w-5 h-5 text-white" />
           </div>
-          <span className="text-xl font-semibold text-gray-900">HR Meeting Tracker</span>
+          <span className="text-xl font-semibold text-gray-900">Meetko</span>
         </div>
       </div>
 

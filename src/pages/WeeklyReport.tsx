@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+
 import { useWeeklyReportData, EmployeeStatusData } from '../hooks/useWeeklyReportData';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
@@ -214,7 +214,6 @@ const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) 
 
 const WeeklyReport = () => {
   const { user, userRole, loading } = useAuth();
-  const navigate = useNavigate();
   
   // Week selection state
   const currentDate = new Date();
@@ -258,20 +257,10 @@ const WeeklyReport = () => {
     selectedWeekData.end
   );
 
-  // Redirect to login if no user and data has loaded
-  useEffect(() => {
-    if (!loading && !user) {
-      const delay = 500;
-      const timer = setTimeout(() => {
-        navigate('/login');
-      }, delay);
-      
-      return () => clearTimeout(timer);
-    }
-  }, [loading, user, navigate]);
+
 
   // Show loading while data is being fetched
-  if (loading || (!user && !loading)) {
+  if (loading) {
     return (
       <div className="flex h-screen bg-gray-50 items-center justify-center">
         <div className="text-center">
@@ -280,11 +269,6 @@ const WeeklyReport = () => {
         </div>
       </div>
     );
-  }
-
-  // Don't render anything if redirecting to login
-  if (!user) {
-    return null;
   }
 
   const handleWeekChange = (week: number, year: number) => {

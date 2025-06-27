@@ -9,7 +9,8 @@ import {
   Users,
   Heart,
   FileText,
-  Brain
+  Brain,
+  Settings
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -47,6 +48,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           ...baseItems,
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'All Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
         ];
 
       case 'people_developer':

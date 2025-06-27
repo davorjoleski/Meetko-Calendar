@@ -21,7 +21,7 @@ interface MyTeamTableProps {
   userRole: string;
 }
 
-type SortField = 'name' | 'lastMeeting';
+type SortField = 'name' | 'lastMeeting' | 'lastPeopleDeveloperMeeting';
 type SortDirection = 'asc' | 'desc' | null;
 
 const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
@@ -73,6 +73,27 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
     return employeeMeetings.length > 0 ? employeeMeetings[0].date : null;
   };
 
+  // Get the last 1:1 meeting date for a specific employee with their People Developer
+  const getLastPeopleDeveloperMeetingDate = (employeeId: string) => {
+    if (!meetings || !employees) return null;
+    
+    // Find the employee to get their dedicated people developer
+    const employee = employees.find(emp => emp.id === employeeId);
+    if (!employee || !employee.dedicated_people_developer) return null;
+    
+    const peopleDeveloperId = employee.dedicated_people_developer;
+    
+    // Find meetings between the people developer and this specific employee
+    const employeeMeetings = meetings
+      .filter(meeting => 
+        meeting.employee_id === employeeId && 
+        meeting.manager_id === peopleDeveloperId
+      )
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    
+    return employeeMeetings.length > 0 ? employeeMeetings[0].date : null;
+  };
+
   // Sort functionality
   const sortedTeamMembers = useMemo(() => {
     if (!sortField || !sortDirection) return teamMembers;
@@ -92,6 +113,12 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
           aValue = aLastMeeting ? new Date(aLastMeeting).getTime() : 0;
           bValue = bLastMeeting ? new Date(bLastMeeting).getTime() : 0;
           break;
+        case 'lastPeopleDeveloperMeeting':
+          const aLastPDMeeting = getLastPeopleDeveloperMeetingDate(a.id);
+          const bLastPDMeeting = getLastPeopleDeveloperMeetingDate(b.id);
+          aValue = aLastPDMeeting ? new Date(aLastPDMeeting).getTime() : 0;
+          bValue = bLastPDMeeting ? new Date(bLastPDMeeting).getTime() : 0;
+          break;
         default:
           return 0;
       }
@@ -102,7 +129,7 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
         return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
       }
     });
-  }, [teamMembers, sortField, sortDirection, meetings, user]);
+  }, [teamMembers, sortField, sortDirection, meetings, user, employees]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -235,6 +262,16 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
                   {getSortIcon('lastMeeting')}
                 </Button>
               </TableHead>
+              <TableHead>
+                <Button 
+                  variant="ghost" 
+                  className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                  onClick={() => handleSort('lastPeopleDeveloperMeeting')}
+                >
+                  Last 1:1 with PD
+                  {getSortIcon('lastPeopleDeveloperMeeting')}
+                </Button>
+              </TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -262,6 +299,11 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
                   </TableCell>
                   <TableCell>
                     <div className="text-gray-900">{calculateTimeSinceLast1on1(lastMeetingDate)}</div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-gray-900">
+                      {calculateTimeSinceLast1on1(getLastPeopleDeveloperMeetingDate(employee.id))}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end space-x-2">
