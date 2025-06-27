@@ -1,7 +1,9 @@
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
+import { ScrollArea, ScrollBar } from '../ui/scroll-area';
+import { Button } from '../ui/button';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -10,7 +12,10 @@ import {
   Star,
   Users,
   BookOpen,
-  Zap
+  Zap,
+  ChevronLeft,
+  ChevronRight,
+  Calendar
 } from 'lucide-react';
 
 interface PerformanceEvent {
@@ -32,6 +37,9 @@ interface PerformanceEvent {
 }
 
 const EmployeePerformanceTimeline = () => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [activeEvent, setActiveEvent] = useState<string | null>(null);
+
   const performanceData: PerformanceEvent[] = [
     {
       id: '1',
@@ -163,17 +171,34 @@ const EmployeePerformanceTimeline = () => {
   const getEventColor = (type: string) => {
     switch (type) {
       case 'evaluation':
-        return 'bg-blue-500';
+        return 'from-blue-500 to-blue-600';
       case 'achievement':
-        return 'bg-yellow-500';
+        return 'from-yellow-500 to-amber-500';
       case 'training':
-        return 'bg-green-500';
+        return 'from-green-500 to-emerald-500';
       case 'promotion':
-        return 'bg-purple-500';
+        return 'from-purple-500 to-violet-500';
       case 'project':
-        return 'bg-indigo-500';
+        return 'from-indigo-500 to-blue-500';
       default:
-        return 'bg-gray-500';
+        return 'from-gray-500 to-gray-600';
+    }
+  };
+
+  const getEventBorder = (type: string) => {
+    switch (type) {
+      case 'evaluation':
+        return 'border-blue-200';
+      case 'achievement':
+        return 'border-yellow-200';
+      case 'training':
+        return 'border-green-200';
+      case 'promotion':
+        return 'border-purple-200';
+      case 'project':
+        return 'border-indigo-200';
+      default:
+        return 'border-gray-200';
     }
   };
 
@@ -195,104 +220,202 @@ const EmployeePerformanceTimeline = () => {
   };
 
   const getTrendIcon = (trend: string) => {
-    if (trend === 'up') return <TrendingUp className="w-4 h-4 text-green-500" />;
-    if (trend === 'down') return <TrendingDown className="w-4 h-4 text-red-500" />;
+    if (trend === 'up') return <TrendingUp className="w-4 h-4 text-green-600" />;
+    if (trend === 'down') return <TrendingDown className="w-4 h-4 text-red-600" />;
     return null;
   };
 
+  const scrollLeft = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: -400, behavior: 'smooth' });
+    }
+  };
+
+  const scrollRight = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: 400, behavior: 'smooth' });
+    }
+  };
+
   return (
-    <Card className="mb-8">
-      <CardHeader>
-        <CardTitle className="text-xl font-semibold flex items-center">
-          Performance Journey Timeline
-          <Badge variant="secondary" className="ml-3">Last 24 Months</Badge>
-        </CardTitle>
+    <Card className="mb-8 overflow-hidden bg-gradient-to-br from-slate-50 to-blue-50/30 border-0 shadow-xl">
+      <CardHeader className="bg-white/80 backdrop-blur-sm border-b border-gray-100">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 text-white shadow-lg">
+              <Calendar className="w-6 h-6" />
+            </div>
+            <div>
+              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
+                Performance Journey Timeline
+              </CardTitle>
+              <p className="text-sm text-gray-500 mt-1">24-month performance evolution & milestones</p>
+            </div>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-200">
+              Last 24 Months
+            </Badge>
+            <div className="flex space-x-1">
+              <Button variant="outline" size="sm" onClick={scrollLeft} className="h-8 w-8 p-0">
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={scrollRight} className="h-8 w-8 p-0">
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
       </CardHeader>
-      <CardContent>
+      
+      <CardContent className="p-0">
         <div className="relative">
-          {/* Main Timeline Line */}
-          <div className="absolute left-8 top-8 bottom-8 w-1 bg-gradient-to-b from-blue-200 via-purple-200 to-green-200 rounded-full"></div>
+          {/* Timeline Progress Bar */}
+          <div className="absolute top-20 left-8 right-8 h-1 bg-gradient-to-r from-blue-200 via-purple-200 via-green-200 to-yellow-200 rounded-full z-0"></div>
           
-          {/* Timeline Events */}
-          <div className="space-y-8">
-            {performanceData.map((event, index) => (
-              <div key={event.id} className="relative flex items-start">
-                {/* Timeline Dot */}
-                <div className={`relative z-10 flex items-center justify-center w-16 h-16 rounded-full ${getEventColor(event.type)} text-white shadow-lg ring-4 ring-white`}>
-                  {getEventIcon(event.type)}
-                </div>
-                
-                {/* Event Content */}
-                <div className="ml-8 flex-1">
-                  <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow duration-300">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-center space-x-3">
-                        <Badge variant="outline" className="text-xs font-medium">
-                          {event.month} {event.year}
-                        </Badge>
-                        <Badge variant="secondary" className="text-xs">
-                          {getTypeLabel(event.type)}
-                        </Badge>
-                        {getTrendIcon(event.trend)}
-                      </div>
-                      {event.score && (
-                        <div className="text-right">
-                          <div className="text-2xl font-bold text-gray-900">{event.score}</div>
-                          <div className="text-xs text-gray-500">Overall Score</div>
-                        </div>
-                      )}
+          {/* Horizontal Scrollable Container */}
+          <div 
+            ref={scrollRef}
+            className="flex overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 pb-8 pt-6"
+            style={{ scrollbarWidth: 'thin' }}
+          >
+            <div className="flex space-x-8 px-8 min-w-max">
+              {performanceData.map((event, index) => (
+                <div key={event.id} className="relative flex flex-col items-center">
+                  {/* Timeline Dot with Pulse Animation */}
+                  <div className="relative z-10 mb-6">
+                    <div className={`absolute inset-0 rounded-full bg-gradient-to-r ${getEventColor(event.type)} opacity-20 animate-pulse scale-125`}></div>
+                    <div 
+                      className={`relative flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r ${getEventColor(event.type)} text-white shadow-2xl ring-4 ring-white cursor-pointer transform transition-all duration-300 hover:scale-110 hover:shadow-3xl`}
+                      onMouseEnter={() => setActiveEvent(event.id)}
+                      onMouseLeave={() => setActiveEvent(null)}
+                    >
+                      {getEventIcon(event.type)}
                     </div>
-                    
-                    <h3 className="font-semibold text-gray-900 mb-2">{event.title}</h3>
-                    <p className="text-sm text-gray-600 mb-4">{event.description}</p>
-                    
-                    {/* Skills Breakdown for Evaluations */}
-                    {event.skills && (
-                      <div className="bg-gray-50 rounded-lg p-4">
-                        <h4 className="text-sm font-medium text-gray-700 mb-3">Skills Performance</h4>
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                          {Object.entries(event.skills).map(([skill, score]) => (
-                            <div key={skill} className="text-center">
-                              <div className="relative w-12 h-12 mx-auto mb-2">
-                                <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 36 36">
-                                  <path
-                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                    fill="none"
-                                    stroke="#e5e7eb"
-                                    strokeWidth="2"
-                                  />
-                                  <path
-                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                    fill="none"
-                                    stroke={score >= 90 ? "#10b981" : score >= 80 ? "#3b82f6" : "#f59e0b"}
-                                    strokeWidth="2"
-                                    strokeDasharray={`${score}, 100`}
-                                  />
-                                </svg>
-                                <div className="absolute inset-0 flex items-center justify-center">
-                                  <span className="text-xs font-semibold">{score}</span>
-                                </div>
-                              </div>
-                              <div className="text-xs text-gray-600 capitalize">
-                                {skill.replace(/([A-Z])/g, ' $1').trim()}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                    {/* Connection Line to Next Event */}
+                    {index < performanceData.length - 1 && (
+                      <div className="absolute top-8 left-16 w-8 h-0.5 bg-gradient-to-r from-gray-300 to-gray-200"></div>
                     )}
+                  </div>
+                  
+                  {/* Event Card */}
+                  <div 
+                    className={`w-80 transition-all duration-500 transform ${
+                      activeEvent === event.id ? 'scale-105 -translate-y-2' : ''
+                    }`}
+                  >
+                    <div className={`bg-white rounded-2xl shadow-xl border-2 ${getEventBorder(event.type)} overflow-hidden hover:shadow-2xl transition-all duration-300 backdrop-blur-sm bg-white/95`}>
+                      {/* Card Header with Gradient */}
+                      <div className={`h-2 bg-gradient-to-r ${getEventColor(event.type)}`}></div>
+                      
+                      <div className="p-6">
+                        {/* Date and Type Header */}
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center space-x-3">
+                            <Badge variant="outline" className="text-xs font-bold bg-gray-50 border-gray-200">
+                              {event.month} {event.year}
+                            </Badge>
+                            <Badge className={`text-xs bg-gradient-to-r ${getEventColor(event.type)} text-white border-0`}>
+                              {getTypeLabel(event.type)}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            {getTrendIcon(event.trend)}
+                            {event.score && (
+                              <div className="text-right">
+                                <div className="text-2xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
+                                  {event.score}
+                                </div>
+                                <div className="text-xs text-gray-500">Score</div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Title and Description */}
+                        <div className="mb-4">
+                          <h3 className="font-bold text-gray-900 mb-2 text-lg leading-tight">
+                            {event.title}
+                          </h3>
+                          <p className="text-sm text-gray-600 leading-relaxed">
+                            {event.description}
+                          </p>
+                        </div>
+                        
+                        {/* Skills Performance Breakdown */}
+                        {event.skills && (
+                          <div className="bg-gradient-to-br from-gray-50 to-blue-50/30 rounded-xl p-4 border border-gray-100">
+                            <h4 className="text-sm font-bold text-gray-700 mb-3 flex items-center">
+                              <Target className="w-4 h-4 mr-2 text-blue-500" />
+                              Skills Performance
+                            </h4>
+                            <div className="grid grid-cols-2 gap-4">
+                              {Object.entries(event.skills).map(([skill, score]) => (
+                                <div key={skill} className="text-center">
+                                  <div className="relative w-14 h-14 mx-auto mb-2">
+                                    {/* Background Circle */}
+                                    <svg className="w-14 h-14 transform -rotate-90" viewBox="0 0 36 36">
+                                      <path
+                                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                        fill="none"
+                                        stroke="#e5e7eb"
+                                        strokeWidth="2"
+                                      />
+                                      <path
+                                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                        fill="none"
+                                        stroke={score >= 90 ? "#10b981" : score >= 85 ? "#3b82f6" : "#f59e0b"}
+                                        strokeWidth="3"
+                                        strokeDasharray={`${score}, 100`}
+                                        strokeLinecap="round"
+                                        className="drop-shadow-sm"
+                                      />
+                                    </svg>
+                                    <div className="absolute inset-0 flex items-center justify-center">
+                                      <span className="text-sm font-bold text-gray-800">{score}</span>
+                                    </div>
+                                  </div>
+                                  <div className="text-xs text-gray-600 font-medium capitalize">
+                                    {skill.replace(/([A-Z])/g, ' $1').trim()}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              
+              {/* Timeline End Marker */}
+              <div className="relative flex flex-col items-center">
+                <div className="relative z-10 mb-6">
+                  <div className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-green-500 to-blue-500 text-white shadow-2xl ring-4 ring-white">
+                    <Star className="w-6 h-6" />
+                  </div>
+                </div>
+                <div className="w-80">
+                  <div className="bg-gradient-to-br from-green-50 to-blue-50 rounded-2xl border-2 border-green-200 p-6 text-center">
+                    <div className="text-lg font-bold text-gray-800 mb-2">Current Level</div>
+                    <div className="text-sm text-gray-600">Peak Performance Achieved</div>
+                    <div className="mt-4 flex justify-center">
+                      <Badge className="bg-gradient-to-r from-green-500 to-blue-500 text-white">
+                        Excellence Standard
+                      </Badge>
+                    </div>
                   </div>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
           
-          {/* Timeline End */}
-          <div className="relative flex items-center justify-center mt-8">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center text-white shadow-lg">
-              <Star className="w-6 h-6" />
-            </div>
-            <div className="ml-4 text-sm text-gray-500">Current Performance Level</div>
+          {/* Scroll Indicators */}
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
+            {[...Array(Math.ceil(performanceData.length / 3))].map((_, i) => (
+              <div key={i} className="w-2 h-2 rounded-full bg-gray-300"></div>
+            ))}
           </div>
         </div>
       </CardContent>
