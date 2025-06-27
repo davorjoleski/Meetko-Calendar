@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
@@ -200,7 +201,7 @@ const RecentMeetings = () => {
                           </div>
                           
                           <div className="flex items-center space-x-3">
-                            <div className="text-right">
+                            <div className="text-right hidden md:block">
                               <div className="text-sm font-medium text-gray-900">
                                 Mood: {meeting.mood_score || 'N/A'}/5
                               </div>
