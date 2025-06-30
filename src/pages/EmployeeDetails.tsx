@@ -13,6 +13,7 @@ import EmployeeStatsSection from '../components/employees/EmployeeStatsSection';
 import EmployeePerformanceTimeline from '../components/employees/EmployeePerformanceTimeline';
 import EmployeePerformanceMetrics from '../components/employees/EmployeePerformanceMetrics';
 import EmployeeTimeline from '../components/employees/EmployeeTimeline';
+import EventsList from '../components/events/EventsList';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 
 const EmployeeDetails = () => {
@@ -90,6 +91,11 @@ const EmployeeDetails = () => {
             {/* Full Width Timeline */}
             <div className="mt-6">
               <EmployeeTimeline employeeId={employee.id} />
+            </div>
+            
+            {/* Employee Events */}
+            <div className="mt-6">
+              <EventsList employeeId={employee.id} />
             </div>
           </div>
         </SidebarInset>

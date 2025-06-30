@@ -208,4 +208,46 @@ export const useCancelScheduledMeeting = () => {
       queryClient.invalidateQueries({ queryKey: ['scheduled-meetings'] });
     },
   });
+};
+
+export const useConnectScheduledMeeting = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({
+      scheduledMeetingId,
+      existingMeetingId
+    }: {
+      scheduledMeetingId: string;
+      existingMeetingId: string;
+    }) => {
+      // Update the existing meeting to link it to the scheduled meeting
+      const { error: meetingError } = await supabase
+        .from('meetings')
+        .update({
+          scheduled_meeting_id: scheduledMeetingId,
+        })
+        .eq('id', existingMeetingId);
+
+      if (meetingError) throw meetingError;
+
+      // Update the scheduled meeting to mark it as completed and link to the existing meeting
+      const { error: scheduledError } = await supabase
+        .from('scheduled_meetings')
+        .update({
+          completed_meeting_id: existingMeetingId,
+          status: 'completed'
+        })
+        .eq('id', scheduledMeetingId);
+
+      if (scheduledError) throw scheduledError;
+
+      return { scheduledMeetingId, existingMeetingId };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['scheduled-meetings'] });
+      queryClient.invalidateQueries({ queryKey: ['meetings'] });
+      queryClient.invalidateQueries({ queryKey: ['meetings-by-employee'] });
+    },
+  });
 }; 

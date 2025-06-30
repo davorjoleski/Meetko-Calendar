@@ -83,6 +83,54 @@ export type Database = {
           },
         ]
       }
+      events: {
+        Row: {
+          comment: string | null
+          created_at: string
+          employee_id: string
+          event_date: string
+          event_type: string
+          id: string
+          responsible_person_id: string
+          updated_at: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          employee_id: string
+          event_date: string
+          event_type: string
+          id?: string
+          responsible_person_id: string
+          updated_at?: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          employee_id?: string
+          event_date?: string
+          event_type?: string
+          id?: string
+          responsible_person_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_responsible_person_id_fkey"
+            columns: ["responsible_person_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           birth_date: string | null
@@ -99,6 +147,8 @@ export type Database = {
           last_name: string | null
           manager_user_id: string | null
           position: string | null
+          slack_user_id: string | null
+          slack_workspace_id: string | null
           status: string | null
           updated_at: string | null
         }
@@ -117,6 +167,8 @@ export type Database = {
           last_name?: string | null
           manager_user_id?: string | null
           position?: string | null
+          slack_user_id?: string | null
+          slack_workspace_id?: string | null
           status?: string | null
           updated_at?: string | null
         }
@@ -135,6 +187,8 @@ export type Database = {
           last_name?: string | null
           manager_user_id?: string | null
           position?: string | null
+          slack_user_id?: string | null
+          slack_workspace_id?: string | null
           status?: string | null
           updated_at?: string | null
         }
@@ -318,6 +372,8 @@ export type Database = {
           phone: string | null
           position: string | null
           role: Database["public"]["Enums"]["user_role"] | null
+          slack_user_id: string | null
+          slack_workspace_id: string | null
           status: string | null
           theme_preference: string | null
           updated_at: string | null
@@ -335,6 +391,8 @@ export type Database = {
           phone?: string | null
           position?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
+          slack_user_id?: string | null
+          slack_workspace_id?: string | null
           status?: string | null
           theme_preference?: string | null
           updated_at?: string | null
@@ -352,6 +410,8 @@ export type Database = {
           phone?: string | null
           position?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
+          slack_user_id?: string | null
+          slack_workspace_id?: string | null
           status?: string | null
           theme_preference?: string | null
           updated_at?: string | null

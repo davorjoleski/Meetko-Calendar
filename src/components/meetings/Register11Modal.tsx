@@ -28,12 +28,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Toggle } from '@/components/ui/toggle';
-import { Monitor, Users } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Monitor, Users, Calendar, Clock } from 'lucide-react';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { useCompleteScheduledMeeting } from '@/hooks/useScheduledMeetings';
+import { useCompleteScheduledMeeting, useConnectScheduledMeeting } from '@/hooks/useScheduledMeetings';
+import { useMeetingsByEmployee } from '@/hooks/useMeetings';
 import MoodSelector from './MoodSelector';
 import StatusSelector from './StatusSelector';
 import TopicManager from './TopicManager';
@@ -111,10 +114,18 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const { user, getEffectiveUserId } = useAuth();
   const { toast } = useToast();
   const completeScheduledMeeting = useCompleteScheduledMeeting();
+  const connectScheduledMeeting = useConnectScheduledMeeting();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState('register');
+  const [selectedExistingMeeting, setSelectedExistingMeeting] = useState<string | null>(null);
   
   const isCompletingScheduledMeeting = !!scheduledMeetingId;
+  
+  // Get existing meetings for the employee when in connect mode
+  const { data: existingMeetings = [] } = useMeetingsByEmployee(
+    isCompletingScheduledMeeting ? preSelectedEmployeeId : undefined
+  );
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -174,6 +185,14 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       form.setValue('employee_id', preSelectedEmployeeId);
     }
   }, [preSelectedEmployeeId, open, form, existingMeetingId]);
+
+  // Reset tab state when modal opens
+  useEffect(() => {
+    if (open) {
+      setActiveTab('register');
+      setSelectedExistingMeeting(null);
+    }
+  }, [open]);
 
   // Update form when preFilledData changes
   useEffect(() => {
@@ -389,6 +408,43 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     }
   };
 
+  const handleConnectMeeting = async () => {
+    if (!selectedExistingMeeting || !scheduledMeetingId) {
+      toast({
+        title: 'Error',
+        description: 'Please select a meeting to connect.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      await connectScheduledMeeting.mutateAsync({
+        scheduledMeetingId,
+        existingMeetingId: selectedExistingMeeting,
+      });
+
+      toast({
+        title: 'Meeting Connected',
+        description: 'The scheduled meeting has been successfully connected to the existing meeting.',
+      });
+
+      onOpenChange(false);
+      window.location.reload();
+    } catch (error) {
+      console.error('Error connecting meeting:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to connect the meeting. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleCancel = () => {
     if (!isEditMode) {
       form.reset({
@@ -400,6 +456,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         personal_message: '',
       });
     }
+    setActiveTab('register');
+    setSelectedExistingMeeting(null);
     onOpenChange(false);
   };
 
@@ -413,7 +471,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const getModalDescription = () => {
     if (isReadOnly) return 'View the details of this completed meeting.';
     if (isEditMode) return 'Edit the details of this completed meeting.';
-    if (isCompletingScheduledMeeting) return 'Complete your scheduled meeting by recording the discussion topics, mood, and follow-up actions.';
+    if (isCompletingScheduledMeeting) return 'Complete your scheduled meeting by either registering a new meeting or connecting to an existing one.';
     return 'Record a completed one-on-one meeting with an employee, including discussion topics, mood assessment, and action items.';
   };
 
@@ -425,8 +483,16 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           <DialogDescription>{getModalDescription()}</DialogDescription>
         </DialogHeader>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        {isCompletingScheduledMeeting && !isReadOnly ? (
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="register">Register New 1:1</TabsTrigger>
+              <TabsTrigger value="connect">Connect to Existing 1:1</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="register" className="mt-6">
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
               name="employee_id"
@@ -562,31 +628,281 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
             <StatusSelector control={form.control} selectedStatus={selectedStatus} disabled={isReadOnly} />
 
-            <div className="flex gap-3 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleCancel}
-                className="flex-1"
-                disabled={isSubmitting}
-              >
-                {isReadOnly ? 'Close' : 'Cancel'}
-              </Button>
-              {!isReadOnly && (
+                  <div className="flex gap-3 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleCancel}
+                      className="flex-1"
+                      disabled={isSubmitting}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="flex-1"
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? 'Registering...' : 'Register Meeting'}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </TabsContent>
+            
+            <TabsContent value="connect" className="mt-6">
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-lg font-medium mb-4">Select an existing meeting to connect</h3>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Choose from previously registered 1:1 meetings with this employee that haven't been linked to a scheduled meeting yet.
+                  </p>
+                </div>
+                
+                {existingMeetings.length === 0 ? (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500">No existing meetings found for this employee.</p>
+                    <p className="text-sm text-gray-400 mt-2">
+                      Switch to the "Register New 1:1" tab to create a new meeting record.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {existingMeetings.map((meeting) => (
+                      <div
+                        key={meeting.id}
+                        className={`border rounded-lg p-4 cursor-pointer transition-colors ${
+                          selectedExistingMeeting === meeting.id
+                            ? 'border-blue-500 bg-blue-50'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                        onClick={() => setSelectedExistingMeeting(meeting.id)}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center space-x-2">
+                            <Calendar className="w-4 h-4 text-gray-400" />
+                            <span className="font-medium">
+                              {format(new Date(meeting.date), 'PPP')}
+                            </span>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <Clock className="w-4 h-4 text-gray-400" />
+                            <span className="text-sm text-gray-600">
+                              {format(new Date(meeting.date), 'p')}
+                            </span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center space-x-4 mb-2">
+                          <Badge variant="secondary">
+                            Mood: {meeting.mood_score}/5
+                          </Badge>
+                          <Badge 
+                            variant={meeting.status === 'healthy' ? 'default' : 
+                                   meeting.status === 'action_needed' ? 'secondary' : 'destructive'}
+                          >
+                            {meeting.status.replace('_', ' ')}
+                          </Badge>
+                          <Badge variant="outline">
+                            {meeting.meeting_type === 'online' ? 'Online' : 'In Person'}
+                          </Badge>
+                        </div>
+                        
+                        {meeting.agenda && (
+                          <p className="text-sm text-gray-600 line-clamp-2">
+                            <span className="font-medium">Agenda:</span> {meeting.agenda}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleCancel}
+                    className="flex-1"
+                    disabled={isSubmitting}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleConnectMeeting}
+                    className="flex-1"
+                    disabled={isSubmitting || !selectedExistingMeeting}
+                  >
+                    {isSubmitting ? 'Connecting...' : 'Connect Meeting'}
+                  </Button>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+        ) : (
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <FormField
+                control={form.control}
+                name="employee_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Employee *</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      disabled={employeesLoading || isReadOnly}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an employee" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {employees.map((employee) => (
+                          <SelectItem key={employee.id} value={employee.id}>
+                            {employee.first_name} {employee.last_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="meeting_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Meeting Type *</FormLabel>
+                    <FormControl>
+                      <div className="flex items-center space-x-2">
+                        <Toggle
+                          pressed={field.value === 'online'}
+                          onPressedChange={(pressed) => field.onChange(pressed ? 'online' : 'in_person')}
+                          disabled={isReadOnly}
+                          className="flex items-center space-x-2 px-4 py-2"
+                          variant="outline"
+                        >
+                          <Monitor className="w-4 h-4" />
+                          <span>Online</span>
+                        </Toggle>
+                        <Toggle
+                          pressed={field.value === 'in_person'}
+                          onPressedChange={(pressed) => field.onChange(pressed ? 'in_person' : 'online')}
+                          disabled={isReadOnly}
+                          className="flex items-center space-x-2 px-4 py-2"
+                          variant="outline"
+                        >
+                          <Users className="w-4 h-4" />
+                          <span>In Person</span>
+                        </Toggle>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <DateTimeSelector control={form.control} disabled={isReadOnly} />
+
+              <FormField
+                control={form.control}
+                name="agenda"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Agenda</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Meeting agenda and objectives..."
+                        className="min-h-[80px]"
+                        disabled={isReadOnly}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <TopicManager
+                control={form.control}
+                fields={fields}
+                append={append}
+                remove={remove}
+                disabled={isReadOnly}
+              />
+
+              <FormField
+                control={form.control}
+                name="follow_up"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Follow Up</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Follow-up items and next steps..."
+                        className="min-h-[80px]"
+                        disabled={isReadOnly}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="personal_message"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Personal message (will not be visible to other than the meeting owner)</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Private notes for the meeting owner only..."
+                        className="min-h-[80px]"
+                        disabled={isReadOnly}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <MoodSelector control={form.control} moodScore={moodScore} disabled={isReadOnly} />
+
+              <StatusSelector control={form.control} selectedStatus={selectedStatus} disabled={isReadOnly} />
+
+              <div className="flex gap-3 pt-4">
                 <Button
-                  type="submit"
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancel}
                   className="flex-1"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting 
-                    ? (isEditMode ? 'Updating...' : 'Registering...') 
-                    : (isEditMode ? 'Update Meeting' : 'Register Meeting')
-                  }
+                  {isReadOnly ? 'Close' : 'Cancel'}
                 </Button>
-              )}
-            </div>
-          </form>
-        </Form>
+                {!isReadOnly && (
+                  <Button
+                    type="submit"
+                    className="flex-1"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting 
+                      ? (isEditMode ? 'Updating...' : 'Registering...') 
+                      : (isEditMode ? 'Update Meeting' : 'Register Meeting')
+                    }
+                  </Button>
+                )}
+              </div>
+            </form>
+          </Form>
+        )}
       </DialogContent>
     </Dialog>
   );

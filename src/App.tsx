@@ -16,6 +16,7 @@ import SelectUser from "./pages/SelectUser";
 import Login from "./pages/Login";
 import AskAI from "./pages/AskAI";
 import Settings from "./pages/Settings";
+import { SlackCallback } from "./pages/SlackCallback";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/select-user" element={<ProtectedRoute><SelectUser /></ProtectedRoute>} />
             <Route path="/ask-ai" element={<ProtectedRoute><AskAI /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/auth/slack/callback" element={<SlackCallback />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

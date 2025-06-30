@@ -359,10 +359,7 @@ const EmployeePerformanceTimeline: React.FC<EmployeePerformanceTimelineProps> = 
                     >
                       {getEventIcon(event.type)}
                     </div>
-                    {/* Connection Line to Next Event */}
-                    {index < performanceData.length - 1 && (
-                      <div className="absolute top-8 left-16 w-8 h-0.5 bg-gradient-to-r from-gray-300 to-gray-200"></div>
-                    )}
+
                   </div>
                   
                   {/* Event Card */}

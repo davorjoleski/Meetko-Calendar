@@ -4,6 +4,7 @@ import { Calendar } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Button from '../meetings/Register11Button';
 import Schedule11Modal from '../meetings/Schedule11Modal';
+import AddEventButton from '../events/AddEventButton';
 
 const SharedActionButtons = () => {
   const { userRole } = useAuth();
@@ -17,6 +18,7 @@ const SharedActionButtons = () => {
   return (
     <>
       <div className="fixed top-4 right-4 z-50 flex items-center space-x-2">
+        <AddEventButton variant="outline" />
         <Button
           variant="outline"
           onClick={() => setScheduleModalOpen(true)}

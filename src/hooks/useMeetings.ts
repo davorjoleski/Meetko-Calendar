@@ -148,3 +148,59 @@ export const useAllMeetings = () => {
     enabled: !!user,
   });
 };
+
+// Hook to get meetings for a specific employee (for connecting scheduled meetings)
+export const useMeetingsByEmployee = (employeeId: string | undefined) => {
+  const { user, getEffectiveUserId } = useAuth();
+  
+  return useQuery({
+    queryKey: ['meetings-by-employee', employeeId, user?.id],
+    queryFn: async () => {
+      const effectiveUserId = getEffectiveUserId();
+      if (!effectiveUserId || !employeeId) {
+        return [];
+      }
+
+      const { data: meetings, error } = await supabase
+        .from('meetings')
+        .select(`
+          id,
+          date,
+          summary,
+          mood_score,
+          status,
+          status_reason,
+          agenda,
+          meeting_type,
+          action_points,
+          followups,
+          manager_id,
+          employee_id,
+          scheduled_meeting_id,
+          manager:users!meetings_manager_id_fkey(
+            id,
+            email,
+            full_name,
+            role
+          ),
+          employee:employees!meetings_employee_id_fkey(
+            id,
+            first_name,
+            last_name,
+            email
+          )
+        `)
+        .eq('employee_id', employeeId)
+        .eq('manager_id', effectiveUserId)
+        .is('scheduled_meeting_id', null) // Only unlinked meetings
+        .order('date', { ascending: false });
+      
+      if (error) {
+        throw error;
+      }
+
+      return meetings || [];
+    },
+    enabled: !!user && !!employeeId,
+  });
+};
