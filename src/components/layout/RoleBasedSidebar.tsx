@@ -7,7 +7,6 @@ import {
   Calendar,
   BarChart3,
   Users,
-  Heart,
   FileText,
   Settings
 } from 'lucide-react';
@@ -52,11 +51,9 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
       case 'people_developer':
         return [
           ...baseItems,
-          { name: 'Employee Wellness', icon: Heart, href: '/wellness', current: location.pathname === '/wellness' },
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
           { name: 'Weekly Report', icon: FileText, href: '/weekly-report', current: location.pathname === '/weekly-report' },
-          { name: 'Reports', icon: BarChart3, href: '/reports', current: location.pathname === '/reports' },
         ];
 
       case 'people_manager':
