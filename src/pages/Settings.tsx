@@ -13,9 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Switch } from '../components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Separator } from '../components/ui/separator';
-import { Save, User, Settings as SettingsIcon, Bell, Shield, Database } from 'lucide-react';
+import { Save, User, Settings as SettingsIcon, Bell, Shield, Database, Calendar } from 'lucide-react';
 import { toast } from '../components/ui/use-toast';
 import SlackSettings from '../components/settings/SlackSettings';
+import GoogleCalendarSettings from '../components/settings/GoogleCalendarSettings';
 
 const Settings = () => {
   const { user, userRole, loading } = useAuth();
@@ -108,7 +109,7 @@ const Settings = () => {
             </div>
 
             <Tabs defaultValue="profile" className="w-full">
-              <TabsList className="grid w-full grid-cols-4">
+              <TabsList className="grid w-full grid-cols-5">
                 <TabsTrigger value="profile" className="flex items-center gap-2">
                   <User className="h-4 w-4" />
                   Profile
@@ -120,6 +121,10 @@ const Settings = () => {
                 <TabsTrigger value="slack" className="flex items-center gap-2">
                   <SettingsIcon className="h-4 w-4" />
                   Slack
+                </TabsTrigger>
+                <TabsTrigger value="calendar" className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4" />
+                  Calendar
                 </TabsTrigger>
                 <TabsTrigger value="system" className="flex items-center gap-2">
                   <Database className="h-4 w-4" />
@@ -297,6 +302,10 @@ const Settings = () => {
 
               <TabsContent value="slack" className="space-y-6">
                 <SlackSettings />
+              </TabsContent>
+
+              <TabsContent value="calendar" className="space-y-6">
+                <GoogleCalendarSettings />
               </TabsContent>
 
               <TabsContent value="system" className="space-y-6">

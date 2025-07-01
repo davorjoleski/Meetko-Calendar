@@ -9,33 +9,6 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      ai_conversations: {
-        Row: {
-          answer: string
-          created_at: string
-          id: string
-          question: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          answer: string
-          created_at?: string
-          id?: string
-          question: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          answer?: string
-          created_at?: string
-          id?: string
-          question?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       employee_timeline_events: {
         Row: {
           category: string | null
@@ -142,6 +115,7 @@ export type Database = {
           email: string | null
           first_name: string
           gender: string | null
+          google_calendar_email: string | null
           hire_date: string | null
           id: string
           last_name: string | null
@@ -162,6 +136,7 @@ export type Database = {
           email?: string | null
           first_name: string
           gender?: string | null
+          google_calendar_email?: string | null
           hire_date?: string | null
           id?: string
           last_name?: string | null
@@ -182,6 +157,7 @@ export type Database = {
           email?: string | null
           first_name?: string
           gender?: string | null
+          google_calendar_email?: string | null
           hire_date?: string | null
           id?: string
           last_name?: string | null
@@ -217,6 +193,7 @@ export type Database = {
           date: string
           employee_id: string
           followups: Json | null
+          google_calendar_event_id: string | null
           id: string
           manager_id: string
           meeting_type: string | null
@@ -235,6 +212,7 @@ export type Database = {
           date: string
           employee_id: string
           followups?: Json | null
+          google_calendar_event_id?: string | null
           id?: string
           manager_id: string
           meeting_type?: string | null
@@ -253,6 +231,7 @@ export type Database = {
           date?: string
           employee_id?: string
           followups?: Json | null
+          google_calendar_event_id?: string | null
           id?: string
           manager_id?: string
           meeting_type?: string | null
@@ -294,6 +273,7 @@ export type Database = {
           completed_meeting_id: string | null
           created_at: string | null
           employee_id: string
+          google_calendar_event_id: string | null
           id: string
           manager_id: string
           meeting_type: string | null
@@ -309,6 +289,7 @@ export type Database = {
           completed_meeting_id?: string | null
           created_at?: string | null
           employee_id: string
+          google_calendar_event_id?: string | null
           id?: string
           manager_id: string
           meeting_type?: string | null
@@ -324,6 +305,7 @@ export type Database = {
           completed_meeting_id?: string | null
           created_at?: string | null
           employee_id?: string
+          google_calendar_event_id?: string | null
           id?: string
           manager_id?: string
           meeting_type?: string | null
@@ -366,6 +348,10 @@ export type Database = {
           department: string | null
           email: string
           full_name: string | null
+          google_calendar_access_token: string | null
+          google_calendar_email: string | null
+          google_calendar_refresh_token: string | null
+          google_calendar_token_expires_at: string | null
           id: string
           notification_settings: Json | null
           password: string
@@ -385,6 +371,10 @@ export type Database = {
           department?: string | null
           email: string
           full_name?: string | null
+          google_calendar_access_token?: string | null
+          google_calendar_email?: string | null
+          google_calendar_refresh_token?: string | null
+          google_calendar_token_expires_at?: string | null
           id: string
           notification_settings?: Json | null
           password: string
@@ -404,6 +394,10 @@ export type Database = {
           department?: string | null
           email?: string
           full_name?: string | null
+          google_calendar_access_token?: string | null
+          google_calendar_email?: string | null
+          google_calendar_refresh_token?: string | null
+          google_calendar_token_expires_at?: string | null
           id?: string
           notification_settings?: Json | null
           password?: string

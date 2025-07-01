@@ -14,9 +14,9 @@ import Meetings from "./pages/Meetings";
 import WeeklyReport from "./pages/WeeklyReport";
 import SelectUser from "./pages/SelectUser";
 import Login from "./pages/Login";
-import AskAI from "./pages/AskAI";
 import Settings from "./pages/Settings";
 import { SlackCallback } from "./pages/SlackCallback";
+import { GoogleCalendarCallback } from "./pages/GoogleCalendarCallback";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -37,9 +37,9 @@ const App = () => (
             <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
             <Route path="/weekly-report" element={<ProtectedRoute><WeeklyReport /></ProtectedRoute>} />
             <Route path="/select-user" element={<ProtectedRoute><SelectUser /></ProtectedRoute>} />
-            <Route path="/ask-ai" element={<ProtectedRoute><AskAI /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/auth/slack/callback" element={<SlackCallback />} />
+            <Route path="/auth/google-calendar/callback" element={<GoogleCalendarCallback />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

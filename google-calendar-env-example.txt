@@ -1,0 +1,10 @@
+# Add these to your .env.local file:
+
+# Google Calendar OAuth Credentials
+# Get these from Google Cloud Console > APIs & Services > Credentials
+VITE_GOOGLE_CALENDAR_CLIENT_ID=your_google_client_id_here.apps.googleusercontent.com
+VITE_GOOGLE_CALENDAR_CLIENT_SECRET=your_google_client_secret_here
+
+# Note: The access tokens will be obtained through the OAuth flow
+# and stored in the database. The client secret should also be added 
+# to Supabase Edge Functions Environment Variables as GOOGLE_CALENDAR_CLIENT_SECRET 

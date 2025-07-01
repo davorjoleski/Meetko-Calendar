@@ -3,10 +3,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Alert, AlertDescription } from '../ui/alert';
 import { Badge } from '../ui/badge';
 import { MessageSquare, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useEmployees } from '../../hooks/useEmployees';
 import { useTestSlackConnection, useSendSlackTestMessage, useUpdateUserSlackId } from '../../hooks/useSlackIntegration';
 import { useMeetingReminder } from '../../hooks/useMeetingReminder';
 import { usePreMeetingSurvey } from '../../hooks/usePreMeetingSurvey';
@@ -16,10 +18,13 @@ import { supabase } from '../../integrations/supabase/client';
 const SlackSettings = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { data: employees = [], isLoading: employeesLoading } = useEmployees();
   const [slackUserId, setSlackUserId] = useState(user?.slack_user_id || '');
   const [testMessage, setTestMessage] = useState('');
   const [connectionStatus, setConnectionStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
-  const [connectionInfo, setConnectionInfo] = useState<any>(null);
+  const [connectionInfo, setConnectionInfo] = useState<{ user?: string; team?: string; bot_id?: string } | null>(null);
+  const [selectedEmployeeForReminder, setSelectedEmployeeForReminder] = useState<string>('');
+  const [selectedEmployeeForSurvey, setSelectedEmployeeForSurvey] = useState<string>('');
 
   const testConnection = useTestSlackConnection();
   const sendTestMessage = useSendSlackTestMessage();
@@ -103,22 +108,30 @@ const SlackSettings = () => {
   };
 
   const handleTestMeetingReminder = async () => {
-    // Only allow Dimitar to test this feature for now
-    if (user?.email !== 'dimitar.siljanovski@intertec.io') {
+    if (!selectedEmployeeForReminder) {
       toast({
-        title: 'Access Restricted',
-        description: 'Meeting reminder testing is currently limited to Dimitar for initial testing.',
+        title: 'No Employee Selected',
+        description: 'Please select an employee to send the test reminder to.',
         variant: 'destructive',
       });
       return;
     }
 
-    const dimitarSlackId = 'U4RGDT5QV';
+    const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeForReminder);
+    
+    if (!selectedEmployee?.slack_user_id) {
+      toast({
+        title: 'Missing Slack User ID',
+        description: `${selectedEmployee?.first_name} ${selectedEmployee?.last_name} doesn't have a Slack User ID configured.`,
+        variant: 'destructive',
+      });
+      return;
+    }
     
     // Mock meeting data for testing
     const mockMeetingData = {
-      employeeName: 'Dimitar Siljanovski',
-      managerName: 'John Smith (Manager)',
+      employeeName: `${selectedEmployee.first_name} ${selectedEmployee.last_name || ''}`.trim(),
+      managerName: user?.full_name || 'Test Manager',
       meetingDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
         weekday: 'long',
         year: 'numeric',
@@ -136,14 +149,14 @@ const SlackSettings = () => {
 
     try {
       const result = await sendMeetingReminder.mutateAsync({
-        slackUserId: dimitarSlackId,
+        slackUserId: selectedEmployee.slack_user_id,
         meetingData: mockMeetingData
       });
 
       if (result.success) {
         toast({
           title: 'Meeting Reminder Sent!',
-          description: 'Check your Slack DMs for the 1:1 meeting reminder.',
+          description: `Test reminder sent to ${selectedEmployee.first_name}. They should receive it in their Slack DMs.`,
         });
       }
     } catch (error) {
@@ -156,41 +169,49 @@ const SlackSettings = () => {
   };
 
   const handleTestPreMeetingSurvey = async () => {
-    // Only allow Dimitar to test this feature for now
-    if (user?.email !== 'dimitar.siljanovski@intertec.io') {
+    if (!selectedEmployeeForSurvey) {
       toast({
-        title: 'Access Restricted',
-        description: 'Pre-meeting survey testing is currently limited to Dimitar for initial testing.',
+        title: 'No Employee Selected',
+        description: 'Please select an employee to send the test survey to.',
         variant: 'destructive',
       });
       return;
     }
 
-    const dimitarSlackId = 'U4RGDT5QV';
+    const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeForSurvey);
+    
+    if (!selectedEmployee?.slack_user_id) {
+      toast({
+        title: 'Missing Slack User ID',
+        description: `${selectedEmployee?.first_name} ${selectedEmployee?.last_name} doesn't have a Slack User ID configured.`,
+        variant: 'destructive',
+      });
+      return;
+    }
     
     // Mock survey data for testing
     const mockSurveyData = {
-      employeeName: 'Dimitar Siljanovski',
-      managerName: 'John Smith (Manager)',
+      employeeName: `${selectedEmployee.first_name} ${selectedEmployee.last_name || ''}`.trim(),
+      managerName: user?.full_name || 'Test Manager',
       meetingDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
         weekday: 'long',
         year: 'numeric',
         month: 'long',
         day: 'numeric'
       }),
-      meetingId: 'test-meeting-123'
+      meetingId: `test-meeting-${Date.now()}`
     };
 
     try {
       const result = await sendPreMeetingSurvey.mutateAsync({
-        slackUserId: dimitarSlackId,
+        slackUserId: selectedEmployee.slack_user_id,
         surveyData: mockSurveyData
       });
 
       if (result.success) {
         toast({
           title: 'Pre-Meeting Survey Sent!',
-          description: 'Check your Slack DMs for the interactive survey with buttons to click.',
+          description: `Interactive survey sent to ${selectedEmployee.first_name}. They should receive it in their Slack DMs with clickable buttons.`,
         });
       }
     } catch (error) {
@@ -367,17 +388,41 @@ const SlackSettings = () => {
             </div>
           </div>
 
-          {/* Meeting Reminder Test (Dimitar only for now) */}
-          {user?.email === 'dimitar.siljanovski@intertec.io' && (
-            <div className="space-y-4">
-              <div>
-                <Label className="text-base font-medium">🧪 Meeting Reminder Test</Label>
-                <p className="text-sm text-gray-600 mb-3">
-                  Test the 1:1 meeting reminder functionality with mock data. This will send a sample reminder to your Slack DMs.
-                </p>
+          {/* Meeting Reminder Test */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-base font-medium">🧪 Meeting Reminder Test</Label>
+              <p className="text-sm text-gray-600 mb-3">
+                Test the 1:1 meeting reminder functionality with mock data. Select an employee to send the test reminder to.
+              </p>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="employee-reminder-select" className="text-sm font-medium">Select Employee</Label>
+                  <Select value={selectedEmployeeForReminder} onValueChange={setSelectedEmployeeForReminder}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={employeesLoading ? "Loading employees..." : "Choose an employee"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {employees
+                        .filter(emp => emp.slack_user_id) // Only show employees with Slack IDs
+                        .map((employee) => (
+                          <SelectItem key={employee.id} value={employee.id}>
+                            {employee.first_name} {employee.last_name} {employee.slack_user_id ? '✓' : '⚠️'}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                  {employees.filter(emp => emp.slack_user_id).length === 0 && !employeesLoading && (
+                    <p className="text-xs text-amber-600 mt-1">
+                      ⚠️ No employees have Slack User IDs configured
+                    </p>
+                  )}
+                </div>
+                
                 <Button 
                   onClick={handleTestMeetingReminder}
-                  disabled={sendMeetingReminder.isPending}
+                  disabled={sendMeetingReminder.isPending || !selectedEmployeeForReminder}
                   className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700"
                 >
                   {sendMeetingReminder.isPending ? (
@@ -395,15 +440,41 @@ const SlackSettings = () => {
                   📝 This will send a mock 1:1 meeting reminder with sample data (meeting tomorrow at 2:00 PM)
                 </p>
               </div>
+            </div>
+            
+            <div>
+              <Label className="text-base font-medium">📊 Pre-Meeting Survey Test</Label>
+              <p className="text-sm text-gray-600 mb-3">
+                Test the interactive pre-meeting survey with buttons that open modals for collecting employee feedback.
+              </p>
               
-              <div>
-                <Label className="text-base font-medium">📊 Pre-Meeting Survey Test</Label>
-                <p className="text-sm text-gray-600 mb-3">
-                  Test the interactive pre-meeting survey with buttons that open modals for collecting employee feedback.
-                </p>
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="employee-survey-select" className="text-sm font-medium">Select Employee</Label>
+                  <Select value={selectedEmployeeForSurvey} onValueChange={setSelectedEmployeeForSurvey}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={employeesLoading ? "Loading employees..." : "Choose an employee"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {employees
+                        .filter(emp => emp.slack_user_id) // Only show employees with Slack IDs
+                        .map((employee) => (
+                          <SelectItem key={employee.id} value={employee.id}>
+                            {employee.first_name} {employee.last_name} {employee.slack_user_id ? '✓' : '⚠️'}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                  {employees.filter(emp => emp.slack_user_id).length === 0 && !employeesLoading && (
+                    <p className="text-xs text-amber-600 mt-1">
+                      ⚠️ No employees have Slack User IDs configured
+                    </p>
+                  )}
+                </div>
+                
                 <Button 
                   onClick={handleTestPreMeetingSurvey}
-                  disabled={sendPreMeetingSurvey.isPending}
+                  disabled={sendPreMeetingSurvey.isPending || !selectedEmployeeForSurvey}
                   className="w-full sm:w-auto bg-purple-600 hover:bg-purple-700"
                 >
                   {sendPreMeetingSurvey.isPending ? (
@@ -421,41 +492,44 @@ const SlackSettings = () => {
                   🔄 This will send an interactive message with buttons for Wellbeing, Growth, and Work Relationships
                 </p>
               </div>
-
-              <div>
-                <Label className="text-base font-medium">🔐 Signing Secret Test</Label>
-                <p className="text-sm text-gray-600 mb-3">
-                  Test if the Slack Signing Secret is properly configured for interactive components.
-                </p>
-                <Button 
-                  onClick={async () => {
-                    try {
-                      const { data } = await supabase.functions.invoke('slack-test', {
-                        body: { action: 'test_signing_secret' }
-                      });
-                      
-                      toast({
-                        title: 'Signing Secret Test',
-                        description: `Exists: ${data.signing_secret_exists}, Length: ${data.signing_secret_length}`,
-                      });
-                    } catch (error) {
-                      toast({
-                        title: 'Error',
-                        description: error.message,
-                        variant: 'destructive',
-                      });
-                    }
-                  }}
-                  className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700"
-                >
-                  🔐 Test Signing Secret
-                </Button>
-                <p className="text-xs text-orange-600 mt-2">
-                  🔍 This checks if SLACK_SIGNING_SECRET is configured in Supabase
-                </p>
-              </div>
             </div>
-          )}
+          </div>
+
+          {/* Signing Secret Test */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-base font-medium">🔐 Signing Secret Test</Label>
+              <p className="text-sm text-gray-600 mb-3">
+                Test if the Slack Signing Secret is properly configured for interactive components.
+              </p>
+              <Button 
+                onClick={async () => {
+                  try {
+                    const { data } = await supabase.functions.invoke('slack-test', {
+                      body: { action: 'test_signing_secret' }
+                    });
+                    
+                    toast({
+                      title: 'Signing Secret Test',
+                      description: `Exists: ${data.signing_secret_exists}, Length: ${data.signing_secret_length}`,
+                    });
+                  } catch (error) {
+                    toast({
+                      title: 'Error',
+                      description: error.message,
+                      variant: 'destructive',
+                    });
+                  }
+                }}
+                className="w-full sm:w-auto bg-orange-600 hover:bg-orange-700"
+              >
+                🔐 Test Signing Secret
+              </Button>
+              <p className="text-xs text-orange-600 mt-2">
+                🔍 This checks if SLACK_SIGNING_SECRET is configured in Supabase
+              </p>
+            </div>
+          </div>
 
           {/* Instructions */}
           <Alert>

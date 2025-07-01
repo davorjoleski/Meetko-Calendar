@@ -1,0 +1,354 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+interface GoogleCalendarPayload {
+  action: 'exchange_oauth_code' | 'test_connection' | 'create_event' | 'update_event' | 'delete_event' | 'refresh_token';
+  code?: string;
+  redirectUri?: string;
+  userId?: string;
+  eventData?: {
+    summary: string;
+    description?: string;
+    startDateTime: string;
+    endDateTime: string;
+    attendeeEmails?: string[];
+    location?: string;
+  };
+  eventId?: string;
+  refreshToken?: string;
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders })
+  }
+
+  try {
+    const { 
+      action, 
+      code, 
+      redirectUri, 
+      userId, 
+      eventData, 
+      eventId, 
+      refreshToken 
+    }: GoogleCalendarPayload = await req.json()
+    
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
+
+    // Exchange OAuth code for access token
+    if (action === 'exchange_oauth_code' && code && redirectUri) {
+      const response = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: new URLSearchParams({
+          client_id: Deno.env.get('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
+          client_secret: Deno.env.get('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
+          code,
+          grant_type: 'authorization_code',
+          redirect_uri: redirectUri
+        })
+      })
+
+      const result = await response.json()
+      
+      if (result.error) {
+        throw new Error(`Google OAuth error: ${result.error_description || result.error}`)
+      }
+
+      // Get user info to get email
+      const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: {
+          'Authorization': `Bearer ${result.access_token}`
+        }
+      })
+
+      const userInfo = await userInfoResponse.json()
+
+      return new Response(
+        JSON.stringify({ 
+          success: true,
+          access_token: result.access_token,
+          refresh_token: result.refresh_token,
+          expires_in: result.expires_in,
+          email: userInfo.email,
+          expires_at: new Date(Date.now() + (result.expires_in * 1000)).toISOString()
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Refresh access token
+    if (action === 'refresh_token' && refreshToken) {
+      const response = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: new URLSearchParams({
+          client_id: Deno.env.get('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
+          client_secret: Deno.env.get('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
+          refresh_token: refreshToken,
+          grant_type: 'refresh_token'
+        })
+      })
+
+      const result = await response.json()
+      
+      if (result.error) {
+        throw new Error(`Google token refresh error: ${result.error_description || result.error}`)
+      }
+
+      return new Response(
+        JSON.stringify({ 
+          success: true,
+          access_token: result.access_token,
+          expires_in: result.expires_in,
+          expires_at: new Date(Date.now() + (result.expires_in * 1000)).toISOString()
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Get access token for user operations
+    const getAccessToken = async (userId: string) => {
+      const { data: user, error } = await supabaseClient
+        .from('users')
+        .select('google_calendar_access_token, google_calendar_refresh_token, google_calendar_token_expires_at')
+        .eq('id', userId)
+        .single()
+
+      if (error || !user) {
+        throw new Error('User not found or not connected to Google Calendar')
+      }
+
+      // Check if token is expired and refresh if needed
+      const now = new Date()
+      const expiresAt = new Date(user.google_calendar_token_expires_at)
+      
+      if (now >= expiresAt && user.google_calendar_refresh_token) {
+        // Refresh token
+        const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: new URLSearchParams({
+            client_id: Deno.env.get('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
+            client_secret: Deno.env.get('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
+            refresh_token: user.google_calendar_refresh_token,
+            grant_type: 'refresh_token'
+          })
+        })
+
+        const refreshResult = await refreshResponse.json()
+        
+        if (refreshResult.error) {
+          throw new Error(`Token refresh failed: ${refreshResult.error_description || refreshResult.error}`)
+        }
+
+        // Update user with new token
+        await supabaseClient
+          .from('users')
+          .update({
+            google_calendar_access_token: refreshResult.access_token,
+            google_calendar_token_expires_at: new Date(Date.now() + (refreshResult.expires_in * 1000)).toISOString()
+          })
+          .eq('id', userId)
+
+        return refreshResult.access_token
+      }
+
+      return user.google_calendar_access_token
+    }
+
+    // Test Google Calendar connection
+    if (action === 'test_connection' && userId) {
+      const accessToken = await getAccessToken(userId)
+      
+      const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary', {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`
+        }
+      })
+
+      const result = await response.json()
+      
+      if (result.error) {
+        throw new Error(`Google Calendar API error: ${result.error.message}`)
+      }
+
+      return new Response(
+        JSON.stringify({ 
+          success: true,
+          calendar: {
+            id: result.id,
+            summary: result.summary,
+            timeZone: result.timeZone
+          }
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Create calendar event
+    if (action === 'create_event' && userId && eventData) {
+      const accessToken = await getAccessToken(userId)
+      
+      const calendarEvent = {
+        summary: eventData.summary,
+        description: eventData.description || '',
+        start: {
+          dateTime: eventData.startDateTime,
+          timeZone: 'UTC'
+        },
+        end: {
+          dateTime: eventData.endDateTime,
+          timeZone: 'UTC'
+        },
+        attendees: eventData.attendeeEmails?.map(email => ({ email })) || [],
+        location: eventData.location || '',
+        reminders: {
+          useDefault: false,
+          overrides: [
+            { method: 'email', minutes: 24 * 60 }, // 1 day before
+            { method: 'popup', minutes: 30 } // 30 minutes before
+          ]
+        }
+      }
+
+      const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(calendarEvent)
+      })
+
+      const result = await response.json()
+      
+      if (result.error) {
+        throw new Error(`Failed to create calendar event: ${result.error.message}`)
+      }
+
+      return new Response(
+        JSON.stringify({ 
+          success: true,
+          eventId: result.id,
+          htmlLink: result.htmlLink,
+          event: result
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Update calendar event
+    if (action === 'update_event' && userId && eventId && eventData) {
+      const accessToken = await getAccessToken(userId)
+      
+      const calendarEvent = {
+        summary: eventData.summary,
+        description: eventData.description || '',
+        start: {
+          dateTime: eventData.startDateTime,
+          timeZone: 'UTC'
+        },
+        end: {
+          dateTime: eventData.endDateTime,
+          timeZone: 'UTC'
+        },
+        attendees: eventData.attendeeEmails?.map(email => ({ email })) || [],
+        location: eventData.location || ''
+      }
+
+      const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(calendarEvent)
+      })
+
+      const result = await response.json()
+      
+      if (result.error) {
+        throw new Error(`Failed to update calendar event: ${result.error.message}`)
+      }
+
+      return new Response(
+        JSON.stringify({ 
+          success: true,
+          eventId: result.id,
+          htmlLink: result.htmlLink,
+          event: result
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Delete calendar event
+    if (action === 'delete_event' && userId && eventId) {
+      const accessToken = await getAccessToken(userId)
+      
+      const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`
+        }
+      })
+
+      // 204 No Content is success for delete
+      if (response.status !== 204 && response.status !== 410) { // 410 = already deleted
+        const result = await response.json()
+        throw new Error(`Failed to delete calendar event: ${result.error?.message || 'Unknown error'}`)
+      }
+
+      return new Response(
+        JSON.stringify({ 
+          success: true,
+          message: 'Calendar event deleted successfully'
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    throw new Error('Invalid action or missing parameters')
+
+  } catch (error) {
+    console.error('Error in google-calendar function:', error)
+    return new Response(
+      JSON.stringify({ 
+        error: error.message,
+        success: false 
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
+  }
+}) 
