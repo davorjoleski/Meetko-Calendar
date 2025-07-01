@@ -34,8 +34,14 @@ export function SlackCallback() {
 
       try {
         // Exchange code for access token via Supabase Edge Function
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://qilmpwdewpcvrkoldhre.supabase.co'
-        const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpbG1wd2Rld3BjdnJrb2xkaHJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDk3MDU3NjMsImV4cCI6MjA2NTI4MTc2M30.pRAC0QTkHOTvK8V5P8vlIgSDXJKcRiVE3GZAlqdRo4o'
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
+        const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+        
+        if (!supabaseUrl || !supabaseAnonKey) {
+          setStatus('error')
+          setMessage('Missing Supabase configuration. Please check your environment variables.')
+          return
+        }
         
         const response = await fetch(`${supabaseUrl}/functions/v1/slack-test`, {
           method: 'POST',
