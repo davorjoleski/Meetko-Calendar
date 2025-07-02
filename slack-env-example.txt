@@ -1,9 +1,0 @@
-# Add these to your .env.local file:
-
-# Slack App Credentials
-# Get these from your Slack app at https://api.slack.com/apps
-VITE_SLACK_CLIENT_ID=your_slack_client_id_here
-VITE_SLACK_CLIENT_SECRET=your_slack_client_secret_here
-
-# Note: The bot token will be obtained through the OAuth flow
-# and should be added to Supabase Edge Functions Secrets as SLACK_BOT_TOKEN 
