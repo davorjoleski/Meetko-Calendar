@@ -51,6 +51,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
       case 'people_developer':
         return [
           ...baseItems,
+          { name: 'Wellness Dashboard', icon: BarChart3, href: '/people-developer-dashboard', current: location.pathname === '/people-developer-dashboard' },
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
           { name: 'Weekly Report', icon: FileText, href: '/weekly-report', current: location.pathname === '/weekly-report' },
