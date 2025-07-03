@@ -2,12 +2,8 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing required Supabase environment variables. Please check your .env.local file.');
-}
+const supabaseUrl = 'https://qilmpwdewpcvrkoldhre.supabase.co';
+const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpbG1wd2Rld3BjdnJrb2xkaHJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDk3MDU3NjMsImV4cCI6MjA2NTI4MTc2M30.pRAC0QTkHOTvK8V5P8vlIgSDXJKcRiVE3GZAlqdRo4o';
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
