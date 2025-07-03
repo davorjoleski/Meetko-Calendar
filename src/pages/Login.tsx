@@ -69,7 +69,7 @@ const Login = () => {
 
   const handleQuickLogin = (userEmail: string) => {
     setEmail(userEmail);
-    setPassword('Intertec123!@#'); // Auto-fill the password for development
+    setPassword(import.meta.env.VITE_DEV_PASSWORD || ''); // Auto-fill the password for development
   };
 
   if (isLoading || authLoading) {
@@ -97,7 +97,7 @@ const Login = () => {
           <div className="mb-4 p-3 bg-orange-100 border border-orange-300 rounded-lg text-center">
             <p className="text-sm text-orange-800">
               🔧 <strong>Development Mode</strong><br />
-              Password: <code className="bg-orange-200 px-1 rounded">Intertec123!@#</code>
+              Password: <code className="bg-orange-200 px-1 rounded">{import.meta.env.VITE_DEV_PASSWORD}</code>
             </p>
           </div>
         )}

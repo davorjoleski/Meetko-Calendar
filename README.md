@@ -32,7 +32,11 @@ cd <YOUR_PROJECT_NAME>
 # Step 3: Install the necessary dependencies.
 npm i
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Step 4: Set up environment variables.
+cp .env.example .env
+# Edit .env file with your actual Supabase credentials
+
+# Step 5: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
 
@@ -50,6 +54,21 @@ npm run dev
 - Click on "New codespace" to launch a new Codespace environment.
 - Edit files directly within the Codespace and commit and push your changes once you're done.
 
+## Environment Setup
+
+This project requires environment variables to be configured. Copy the example file and update with your values:
+
+```sh
+cp .env.example .env
+```
+
+Required environment variables:
+- `VITE_SUPABASE_URL` - Your Supabase project URL
+- `VITE_SUPABASE_ANON_KEY` - Your Supabase anonymous key
+- `VITE_DEV_PASSWORD` - Development password for quick login
+
+⚠️ **Security Note**: Never commit the `.env` file to version control. It's already included in `.gitignore`.
+
 ## What technologies are used for this project?
 
 This project is built with:
@@ -59,6 +78,7 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
+- Supabase (PostgreSQL + Auth + Real-time)
 
 ## How can I deploy this project?
 

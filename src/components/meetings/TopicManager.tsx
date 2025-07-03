@@ -25,6 +25,7 @@ interface TopicManagerProps {
   append: UseFieldArrayReturn['append'];
   remove: UseFieldArrayReturn['remove'];
   disabled?: boolean;
+  userRole?: string;
 }
 
 const TopicManager: React.FC<TopicManagerProps> = ({ 
@@ -32,7 +33,8 @@ const TopicManager: React.FC<TopicManagerProps> = ({
   fields, 
   append, 
   remove, 
-  disabled = false 
+  disabled = false,
+  userRole
 }) => {
   const handleAddTopic = () => {
     append({ 
@@ -240,25 +242,27 @@ const TopicManager: React.FC<TopicManagerProps> = ({
                 />
               </div>
 
-              {/* Status of Completion Field - only show if status is completed */}
-              <FormField
-                control={control}
-                name={`topics.${index}.status_of_completion`}
-                render={({ field: completionField }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">Completion Notes</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Optional notes about completion..."
-                        rows={2}
-                        disabled={disabled}
-                        {...completionField}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Status of Completion Field - only show if status is completed and user is not people_developer */}
+              {userRole !== 'people_developer' && (
+                <FormField
+                  control={control}
+                  name={`topics.${index}.status_of_completion`}
+                  render={({ field: completionField }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">Completion Notes</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Optional notes about completion..."
+                          rows={2}
+                          disabled={disabled}
+                          {...completionField}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </div>
 
             {!disabled && fields.length > 1 && (

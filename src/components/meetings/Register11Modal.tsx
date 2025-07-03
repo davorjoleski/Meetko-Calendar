@@ -584,6 +584,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               append={append}
               remove={remove}
               disabled={isReadOnly}
+              userRole={user?.role}
             />
 
             <FormField
@@ -833,6 +834,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 append={append}
                 remove={remove}
                 disabled={isReadOnly}
+                userRole={user?.role}
               />
 
               <FormField
