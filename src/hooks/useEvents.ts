@@ -7,8 +7,10 @@ interface Event {
   employee_id: string;
   event_date: string;
   event_type: string;
-  comment: string | null;
-  responsible_person_id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  related_person_name: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -17,7 +19,10 @@ interface CreateEventData {
   employee_id: string;
   event_date: string;
   event_type: string;
-  comment?: string;
+  title: string;
+  description?: string;
+  category?: string;
+  related_person_name?: string;
 }
 
 export const useEvents = () => {
@@ -29,22 +34,21 @@ export const useEvents = () => {
       if (!user) return [];
 
       const { data, error } = await supabase
-        .from('events')
+        .from('employee_timeline_events')
         .select(`
           id,
           employee_id,
           event_date,
           event_type,
-          comment,
-          responsible_person_id,
+          title,
+          description,
+          category,
+          related_person_name,
           created_at,
           updated_at,
           employees (
             first_name,
             last_name,
-            email
-          ),
-          users (
             email
           )
         `)
@@ -66,19 +70,18 @@ export const useEventsByEmployee = (employeeId: string) => {
       if (!user || !employeeId) return [];
 
       const { data, error } = await supabase
-        .from('events')
+        .from('employee_timeline_events')
         .select(`
           id,
           employee_id,
           event_date,
           event_type,
-          comment,
-          responsible_person_id,
+          title,
+          description,
+          category,
+          related_person_name,
           created_at,
-          updated_at,
-          users (
-            email
-          )
+          updated_at
         `)
         .eq('employee_id', employeeId)
         .order('event_date', { ascending: false });
@@ -99,11 +102,8 @@ export const useCreateEvent = () => {
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
-        .from('events')
-        .insert({
-          ...eventData,
-          responsible_person_id: user.id,
-        })
+        .from('employee_timeline_events')
+        .insert(eventData)
         .select()
         .single();
 

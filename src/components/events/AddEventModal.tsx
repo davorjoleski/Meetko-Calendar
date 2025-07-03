@@ -41,7 +41,10 @@ const eventSchema = z.object({
   event_date: z.date({
     required_error: 'Please select an event date',
   }),
-  comment: z.string().optional(),
+  title: z.string().min(1, 'Please enter a title'),
+  description: z.string().optional(),
+  category: z.string().optional(),
+  related_person_name: z.string().optional(),
 });
 
 type EventFormData = z.infer<typeof eventSchema>;
@@ -81,7 +84,10 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
       employee_id: preSelectedEmployeeId || '',
       event_type: '',
       event_date: new Date(),
-      comment: '',
+      title: '',
+      description: '',
+      category: '',
+      related_person_name: '',
     },
   });
 
@@ -100,7 +106,10 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
         employee_id: data.employee_id,
         event_type: data.event_type,
         event_date: data.event_date.toISOString(),
-        comment: data.comment || null,
+        title: data.title,
+        description: data.description || null,
+        category: data.category || null,
+        related_person_name: data.related_person_name || null,
       });
 
       toast({
@@ -127,7 +136,10 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
       employee_id: preSelectedEmployeeId || '',
       event_type: '',
       event_date: new Date(),
-      comment: '',
+      title: '',
+      description: '',
+      category: '',
+      related_person_name: '',
     });
     onOpenChange(false);
   };
@@ -239,18 +251,58 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
               )}
             />
 
-            {/* Comment */}
+            {/* Title */}
             <FormField
               control={form.control}
-              name="comment"
+              name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Comment (Optional)</FormLabel>
+                  <FormLabel>Title</FormLabel>
+                  <FormControl>
+                    <input
+                      type="text"
+                      placeholder="Enter event title..."
+                      {...field}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Description */}
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description (Optional)</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Add any additional notes about this event..."
+                      placeholder="Add any additional details about this event..."
                       {...field}
                       rows={3}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Related Person */}
+            <FormField
+              control={form.control}
+              name="related_person_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Related Person (Optional)</FormLabel>
+                  <FormControl>
+                    <input
+                      type="text"
+                      placeholder="Name of related person..."
+                      {...field}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     />
                   </FormControl>
                   <FormMessage />

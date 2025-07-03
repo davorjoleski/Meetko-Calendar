@@ -165,13 +165,15 @@ const EventsList: React.FC<EventsListProps> = ({ employeeId }) => {
                   <span className="text-sm text-gray-500">{formatDate(event.event_date)}</span>
                 </div>
                 
-                {event.comment && (
-                  <p className="text-sm text-gray-600 mb-2">{event.comment}</p>
+                {event.description && (
+                  <p className="text-sm text-gray-600 mb-2">{event.description}</p>
                 )}
                 
-                <div className="text-xs text-gray-500">
-                  Recorded by: {event.users?.email}
-                </div>
+                {event.related_person_name && (
+                  <div className="text-xs text-gray-500">
+                    Related to: {event.related_person_name}
+                  </div>
+                )}
               </div>
             </div>
           ))}
