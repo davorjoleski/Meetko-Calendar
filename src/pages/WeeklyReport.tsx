@@ -32,19 +32,36 @@ import {
   Eye
 } from 'lucide-react';
 
-// Helper functions for week calculations
+// Helper functions for week calculations (Tuesday to Tuesday)
 const getWeekNumber = (date: Date): number => {
-  const firstDayOfYear = new Date(date.getFullYear(), 0, 1);
-  const pastDaysOfYear = (date.getTime() - firstDayOfYear.getTime()) / 86400000;
-  return Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+  // Adjust date to Tuesday-based week (Tuesday = 0, Monday = 6)
+  const adjustedDate = new Date(date);
+  adjustedDate.setDate(date.getDate() - ((date.getDay() + 5) % 7));
+  
+  const firstTuesdayOfYear = new Date(date.getFullYear(), 0, 1);
+  const dayOfWeek = firstTuesdayOfYear.getDay();
+  const daysToFirstTuesday = dayOfWeek <= 2 ? (2 - dayOfWeek) : (9 - dayOfWeek);
+  firstTuesdayOfYear.setDate(firstTuesdayOfYear.getDate() + daysToFirstTuesday);
+  
+  const daysDiff = Math.floor((adjustedDate.getTime() - firstTuesdayOfYear.getTime()) / (24 * 60 * 60 * 1000));
+  return Math.floor(daysDiff / 7) + 1;
 };
 
 const getWeekDateRange = (year: number, weekNumber: number): { start: Date; end: Date } => {
-  const firstDayOfYear = new Date(year, 0, 1);
-  const daysToAdd = (weekNumber - 1) * 7 - firstDayOfYear.getDay();
-  const startDate = new Date(year, 0, 1 + daysToAdd);
+  // Find first Tuesday of the year
+  const firstTuesdayOfYear = new Date(year, 0, 1);
+  const dayOfWeek = firstTuesdayOfYear.getDay();
+  const daysToFirstTuesday = dayOfWeek <= 2 ? (2 - dayOfWeek) : (9 - dayOfWeek);
+  firstTuesdayOfYear.setDate(firstTuesdayOfYear.getDate() + daysToFirstTuesday);
+  
+  // Calculate start date (Tuesday of the given week)
+  const startDate = new Date(firstTuesdayOfYear);
+  startDate.setDate(firstTuesdayOfYear.getDate() + (weekNumber - 1) * 7);
+  
+  // End date is Monday of the following week
   const endDate = new Date(startDate);
   endDate.setDate(startDate.getDate() + 6);
+  
   return { start: startDate, end: endDate };
 };
 
