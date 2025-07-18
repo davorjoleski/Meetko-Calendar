@@ -543,53 +543,6 @@ const WeeklyReport = () => {
                 </div>
 
 
-                {/* Progress Tracking */}
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-purple-500" />
-                    Weekly Progress Tracking
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <div className="flex justify-between text-sm mb-2">
-                        <span>Meeting Completion Rate</span>
-                        <span className="font-medium">
-                          {weeklyDataLoading ? '...' : `${weeklyData?.meetingCompletionRate || 0}%`}
-                        </span>
-                      </div>
-                      <Progress value={weeklyData?.meetingCompletionRate || 0} className="h-2" />
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-sm mb-2">
-                        <span>Action Items Resolved</span>
-                        <span className="font-medium">
-                          {weeklyDataLoading ? '...' : `${weeklyData?.actionItemsResolvedRate || 0}%`}
-                        </span>
-                      </div>
-                      <Progress value={weeklyData?.actionItemsResolvedRate || 0} className="h-2" />
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-sm mb-2">
-                        <span>People Development Goals</span>
-                        <span className="font-medium">
-                          {weeklyDataLoading ? '...' : 
-                            weeklyData?.actionItems.total > 0 
-                              ? `${Math.round(((weeklyData.actionItems.total - weeklyData.actionItems.overdue) / weeklyData.actionItems.total) * 100)}%`
-                              : '100%'
-                          }
-                        </span>
-                      </div>
-                      <Progress 
-                        value={
-                          weeklyData?.actionItems.total > 0 
-                            ? Math.round(((weeklyData.actionItems.total - weeklyData.actionItems.overdue) / weeklyData.actionItems.total) * 100)
-                            : 100
-                        } 
-                        className="h-2" 
-                      />
-                    </div>
-                  </div>
-                </div>
               </CardContent>
             </Card>
 
