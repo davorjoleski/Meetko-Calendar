@@ -542,68 +542,6 @@ const WeeklyReport = () => {
                   )}
                 </div>
 
-                {/* Key Insights */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                      <Lightbulb className="w-5 h-5 text-yellow-500" />
-                      Key Insights This Week
-                    </h3>
-                    <div className="space-y-3">
-                      <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg">
-                        <TrendingUp className="w-4 h-4 text-blue-600 mt-0.5" />
-                        <div className="text-sm">
-                          <div className="font-medium text-blue-900">Engineering team showing strong recovery</div>
-                          <div className="text-blue-700">5 people moved from Action to Healthy status</div>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg">
-                        <Award className="w-4 h-4 text-green-600 mt-0.5" />
-                        <div className="text-sm">
-                          <div className="font-medium text-green-900">New manager onboarding success</div>
-                          <div className="text-green-700">Sarah Chen's team shows 95% satisfaction</div>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3 p-3 bg-yellow-50 rounded-lg">
-                        <Clock className="w-4 h-4 text-yellow-600 mt-0.5" />
-                        <div className="text-sm">
-                          <div className="font-medium text-yellow-900">Meeting frequency optimization needed</div>
-                          <div className="text-yellow-700">Design team requires 20% more frequent check-ins</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-gray-900 flex items-center gap-2">
-                      <Target className="w-5 h-5 text-green-500" />
-                      Recommended Actions
-                    </h3>
-                    <div className="space-y-3">
-                      <div className="flex items-start gap-3 p-3 bg-red-50 rounded-lg border-l-4 border-red-400">
-                        <div className="w-2 h-2 bg-red-500 rounded-full mt-2"></div>
-                        <div className="text-sm">
-                          <div className="font-medium text-red-900">Immediate: Schedule emergency 1:1 with Alex Rodriguez</div>
-                          <div className="text-red-700">Consider workload redistribution or team change</div>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3 p-3 bg-orange-50 rounded-lg border-l-4 border-orange-400">
-                        <div className="w-2 h-2 bg-orange-500 rounded-full mt-2"></div>
-                        <div className="text-sm">
-                          <div className="font-medium text-orange-900">This Week: Increase Design team meeting frequency</div>
-                          <div className="text-orange-700">Move from bi-weekly to weekly check-ins</div>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg border-l-4 border-blue-400">
-                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
-                        <div className="text-sm">
-                          <div className="font-medium text-blue-900">Strategic: Replicate Engineering success model</div>
-                          <div className="text-blue-700">Apply successful intervention patterns to other teams</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
 
                 {/* Progress Tracking */}
                 <div className="bg-gray-50 rounded-lg p-4">
