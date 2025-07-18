@@ -83,7 +83,7 @@ interface EmployeeStatusCardProps {
   statusColor: 'red' | 'yellow' | 'green';
 }
 
-const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) => {
+  const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) => {
   const [showActionPoints, setShowActionPoints] = useState(false);
   
   const colorClasses = {
@@ -111,7 +111,9 @@ const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) 
   };
 
   const colors = colorClasses[statusColor];
-  const allActionItems = [...employee.actionPoints, ...employee.followups];
+  const actionPointsWithType = employee.actionPoints.map(item => ({ ...item, type: 'Action Point' }));
+  const followupsWithType = employee.followups.map(item => ({ ...item, type: 'Follow-up' }));
+  const allActionItems = [...actionPointsWithType, ...followupsWithType];
   const hasActionItems = allActionItems.length > 0;
 
   return (
@@ -145,7 +147,7 @@ const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) 
               onClick={() => setShowActionPoints(!showActionPoints)}
             >
               <Eye className="w-4 h-4 mr-2" />
-              {showActionPoints ? 'Hide' : 'View'} Action Points ({allActionItems.length})
+              {showActionPoints ? 'Hide' : 'View'} Items ({allActionItems.length})
             </Button>
           )}
         </div>
@@ -153,24 +155,31 @@ const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) 
 
       {showActionPoints && hasActionItems && (
         <div className="mt-4 pt-4 border-t border-gray-200">
-          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-            <MessageSquare className="w-4 h-4" />
-            Action Points & Follow-ups
-          </h4>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {allActionItems.map((item, index) => (
-              <div key={index} className="bg-white p-3 rounded border border-gray-200">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex-1">
-                    <div className="font-medium text-gray-900">{item.title || 'Action Item'}</div>
+              <div key={index} className="bg-white p-4 rounded border border-gray-200">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs font-medium ${
+                          item.type === 'Action Point' ? 'border-blue-300 text-blue-700 bg-blue-50' :
+                          'border-purple-300 text-purple-700 bg-purple-50'
+                        }`}
+                      >
+                        {item.type}
+                      </Badge>
+                    </div>
+                    <div className="text-base font-medium text-gray-900 break-words">{item.title || `${item.type}`}</div>
                     {item.description && (
-                      <div className="text-sm text-gray-600 mt-1">{item.description}</div>
+                      <div className="text-base text-gray-700 mt-2 break-words leading-relaxed">{item.description}</div>
                     )}
                     {item.notes && (
-                      <div className="text-sm text-gray-500 mt-1 italic">{item.notes}</div>
+                      <div className="text-base text-gray-600 mt-2 italic break-words leading-relaxed">{item.notes}</div>
                     )}
                   </div>
-                  <div className="flex gap-2 ml-4">
+                  <div className="flex flex-col gap-2 ml-4 flex-shrink-0">
                     {item.priority && (
                       <Badge 
                         variant="outline" 
@@ -208,11 +217,6 @@ const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) 
                     )}
                   </div>
                 </div>
-                {item.created_at && (
-                  <div className="text-xs text-gray-500">
-                    Created: {new Date(item.created_at).toLocaleDateString()}
-                  </div>
-                )}
               </div>
             ))}
           </div>
@@ -222,7 +226,7 @@ const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) 
       {!hasActionItems && (
         <div className="text-center py-4 text-gray-500">
           <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-50" />
-          <p className="text-sm">No action points recorded for this meeting</p>
+          <p className="text-sm">No action points or follow-ups recorded for this meeting</p>
         </div>
       )}
     </div>
