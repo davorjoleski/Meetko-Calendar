@@ -171,7 +171,7 @@ interface EmployeeStatusCardProps {
                         {item.type}
                       </Badge>
                     </div>
-                    <div className="text-base font-medium text-gray-900 break-words">{item.title || `${item.type}`}</div>
+                    {item.title && <div className="text-base font-medium text-gray-900 break-words">{item.title}</div>}
                     {item.description && (
                       <div className="text-base text-gray-700 mt-2 break-words leading-relaxed">{item.description}</div>
                     )}
