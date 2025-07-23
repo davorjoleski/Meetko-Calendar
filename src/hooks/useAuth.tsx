@@ -210,11 +210,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setCurrentUser(null);
   };
 
-  // Add to window for debugging in development
-  const isDev = import.meta.env.DEV || process.env.NODE_ENV === 'development';
-  if (isDev) {
-    (window as any).clearAuthState = clearAllAuthState;
-  }
+
 
   return (
     <AuthContext.Provider value={{ user, userRole, loading, switchUser, clearUser, users, signOut, getEffectiveUserId, isUserSwitched }}>

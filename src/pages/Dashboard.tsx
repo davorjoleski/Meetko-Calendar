@@ -41,26 +41,6 @@ const Dashboard = () => {
         
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
-            {isUserSwitched && (
-              <div className="mb-6 p-4 bg-orange-100 border border-orange-300 rounded-lg">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    ⚠️
-                  </div>
-                  <div className="ml-3">
-                    <h3 className="text-sm font-medium text-orange-800">
-                      Development Mode: User Impersonation Active
-                    </h3>
-                    <div className="mt-2 text-sm text-orange-700">
-                      <p>
-                        You are currently viewing the app as <strong>{user?.full_name}</strong> ({user?.email}). 
-                        All actions will be saved under this user's profile.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
             <RoleBasedHeader userRole={userRole} userName={user?.full_name || 'User'} />
             <RoleBasedMetrics userRole={userRole} />
             

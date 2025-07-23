@@ -67,10 +67,7 @@ const Login = () => {
     }
   };
 
-  const handleQuickLogin = (userEmail: string) => {
-    setEmail(userEmail);
-    setPassword(import.meta.env.VITE_DEV_PASSWORD || ''); // Auto-fill the password for development
-  };
+
 
   if (isLoading || authLoading) {
     return (
@@ -92,16 +89,6 @@ const Login = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-400 via-purple-500 to-blue-600 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Development Mode Banner */}
-        {!user && (import.meta.env.DEV || process.env.NODE_ENV === 'development') && (
-          <div className="mb-4 p-3 bg-orange-100 border border-orange-300 rounded-lg text-center">
-            <p className="text-sm text-orange-800">
-              🔧 <strong>Development Mode</strong><br />
-              Password: <code className="bg-orange-200 px-1 rounded">{import.meta.env.VITE_DEV_PASSWORD}</code>
-            </p>
-          </div>
-        )}
-        
         <div className="bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl p-8 border border-white/20">
           {/* Header */}
           <div className="text-center mb-8">
@@ -188,39 +175,7 @@ const Login = () => {
           </form>
 
           {/* Quick Access (Development) */}
-          {(import.meta.env.DEV || process.env.NODE_ENV === 'development') && users && users.length > 0 && (
-            <div className="mt-6 pt-6 border-t border-gray-200">
-              <p className="text-sm text-gray-600 mb-3 text-center">Quick Access (Development)</p>
-              <div className="space-y-2">
-                {(() => {
-                  // Select one user from each role type for testing
-                  const testUsers = [
-                    users.find(u => u.email === 'aleksandra.veleva@intertec.io'), // People Developer
-                    users.find(u => u.email === 'aneta.pejchinoska@intertec.io'), // People Manager
-                    users.find(u => u.email === 'dimitar.siljanovski@intertec.io'), // General Manager
-                    users.find(u => u.email === 'bojana.milanova@intertec.io'), // Employee
-                  ].filter(Boolean); // Remove any undefined users
-                  
-                  return testUsers.map((user) => (
-                    <Button
-                      key={user.id}
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-left justify-start h-auto p-3"
-                      onClick={() => handleQuickLogin(user.email)}
-                      disabled={isLoading}
-                    >
-                      <div className="flex flex-col items-start">
-                        <span className="font-medium text-sm">{user.full_name}</span>
-                        <span className="text-xs text-gray-500">{user.email}</span>
-                        <span className="text-xs text-blue-600 capitalize">{user.role?.replace('_', ' ')}</span>
-                      </div>
-                    </Button>
-                  ));
-                })()}
-              </div>
-            </div>
-          )}
+
 
           <p className="text-center text-sm text-gray-500 mt-6">
             Don't have an account?{' '}
