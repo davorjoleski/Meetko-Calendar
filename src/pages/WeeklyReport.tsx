@@ -503,44 +503,7 @@ const WeeklyReport = () => {
                   </div>
                 </div>
 
-                {/* Critical Alerts */}
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <AlertTriangle className="w-5 h-5 text-red-600" />
-                    <h3 className="font-semibold text-red-900">Critical Alerts Requiring GM Attention</h3>
-                  </div>
-                  {weeklyDataLoading ? (
-                    <div className="text-center py-4">
-                      <div className="animate-pulse text-gray-500">Loading alerts...</div>
-                    </div>
-                  ) : weeklyData?.criticalAlerts.length > 0 ? (
-                    <div className="space-y-2">
-                      {weeklyData.criticalAlerts.map((alert, index) => (
-                        <div key={index} className="flex items-center justify-between bg-white p-3 rounded border border-red-100">
-                          <div className="flex items-center gap-3">
-                            <div className={`w-2 h-2 rounded-full ${
-                              alert.severity === 'critical' ? 'bg-red-500' : 'bg-yellow-500'
-                            }`}></div>
-                            <span className="font-medium">{alert.employeeName} - {alert.department}</span>
-                            <Badge 
-                              variant={alert.severity === 'critical' ? "destructive" : "outline"} 
-                              className="text-xs"
-                            >
-                              {alert.severity === 'critical' ? 'Critical' : 'Warning'}
-                            </Badge>
-                          </div>
-                          <div className="text-sm text-gray-600">{alert.description}</div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-4 bg-white rounded border border-green-200">
-                      <CheckCircle className="w-8 h-8 text-green-500 mx-auto mb-2" />
-                      <div className="text-green-700 font-medium">No Critical Alerts</div>
-                      <div className="text-sm text-green-600">All team members are in good standing</div>
-                    </div>
-                  )}
-                </div>
+
 
 
               </CardContent>
