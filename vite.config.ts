@@ -40,5 +40,10 @@ export default defineConfig(({ mode }) => {
         "@": path.resolve(__dirname, "./src"),
       },
     },
+    define: {
+      // Ensure process.env is available during build for AWS compatibility
+      'process.env': process.env,
+    },
+    envPrefix: ['VITE_'], // Only expose VITE_ prefixed environment variables
   };
 });
