@@ -156,6 +156,9 @@ export const useCompleteScheduledMeeting = () => {
         mood_score: number;
         status: string;
         status_reason?: string;
+        agenda?: string | null;
+        meeting_type?: string;
+        personal_message?: string | null;
         action_points?: any[];
         followups?: any[];
       };

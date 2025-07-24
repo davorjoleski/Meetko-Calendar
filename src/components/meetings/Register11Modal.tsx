@@ -332,6 +332,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           mood_score: data.mood_score,
           status: data.status,
           status_reason: data.status_reason || null,
+          agenda: data.agenda || null,
           meeting_type: data.meeting_type,
           personal_message: data.personal_message || null,
           action_points: actionPoints,
