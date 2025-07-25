@@ -269,7 +269,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     
-    return diffDays > 35; // More than 5 weeks (35 days)
+    return diffDays > 40; // More than 40 days
   };
 
   const handleSchedule1on1 = (employeeId: string, employeeName: string) => {
@@ -473,6 +473,16 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           )}
         </TableBody>
       </Table>
+
+      {/* Legend */}
+      <div className="px-6 py-3 border-t border-gray-200 bg-gray-50">
+        <div className="flex items-center text-sm text-gray-600">
+          <div className="flex items-center">
+            <div className="w-3 h-3 bg-red-50 border border-red-100 rounded mr-2"></div>
+            <span>Overdue: More than 40 days since last 1:1 meeting</span>
+          </div>
+        </div>
+      </div>
 
       {totalPages > 1 && (
         <div className="p-4 border-t border-gray-200">

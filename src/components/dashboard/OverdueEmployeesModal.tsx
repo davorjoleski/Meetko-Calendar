@@ -154,16 +154,7 @@ const OverdueEmployeesModal: React.FC<OverdueEmployeesModalProps> = ({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <div className="flex items-center justify-between">
-              <DialogTitle>Overdue 1:1 Meetings</DialogTitle>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onOpenChange(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+            <DialogTitle>Overdue 1:1 Meetings</DialogTitle>
             <p className="text-sm text-gray-600">
               Employees who haven't had a 1:1 meeting in more than 40 days
             </p>
@@ -180,8 +171,7 @@ const OverdueEmployeesModal: React.FC<OverdueEmployeesModalProps> = ({
                   <TableRow>
                     <TableHead>Employee</TableHead>
                     <TableHead>Position</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Last 1:1</TableHead>
+                    <TableHead>Last 1:1 with me</TableHead>
                     <TableHead>Days Overdue</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -206,9 +196,6 @@ const OverdueEmployeesModal: React.FC<OverdueEmployeesModalProps> = ({
                       </TableCell>
                       <TableCell>
                         <div className="font-medium text-gray-900">{employee.position || 'N/A'}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-gray-900">{employee.department || 'N/A'}</div>
                       </TableCell>
                       <TableCell>
                         <div className="text-gray-900">
