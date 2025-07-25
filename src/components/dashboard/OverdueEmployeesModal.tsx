@@ -15,9 +15,15 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '../ui/tooltip';
 import { Calendar, X } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 import { useMeetings } from '../../hooks/useMeetings';
+import { useScheduledMeetings } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Button from '../meetings/Register11Button';
 import Schedule11Modal from '../meetings/Schedule11Modal';
@@ -33,9 +39,26 @@ const OverdueEmployeesModal: React.FC<OverdueEmployeesModalProps> = ({
 }) => {
   const { data: employees } = useEmployees();
   const { data: meetings } = useMeetings();
+  const { data: scheduledMeetings } = useScheduledMeetings();
   const { user } = useAuth();
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
+
+  // Get scheduled meeting for a specific employee with current user
+  const getScheduledMeetingForEmployee = (employeeId: string) => {
+    if (!scheduledMeetings || !user) return null;
+    
+    const currentUserId = user.id;
+    
+    // Find scheduled meeting between current user and this specific employee
+    const scheduledMeeting = scheduledMeetings.find(meeting => 
+      meeting.employee_id === employeeId && 
+      meeting.manager_id === currentUserId &&
+      meeting.status === 'scheduled'
+    );
+    
+    return scheduledMeeting || null;
+  };
 
   // Get overdue employees with their last meeting info
   const getOverdueEmployees = () => {
@@ -199,15 +222,61 @@ const OverdueEmployeesModal: React.FC<OverdueEmployeesModalProps> = ({
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleSchedule1on1(employee.id, `${employee.first_name} ${employee.last_name || ''}`)}
-                            className="flex items-center gap-1 text-xs px-2"
-                          >
-                            <Calendar className="h-3 w-3" />
-                            Schedule
-                          </Button>
+                          {(() => {
+                            const scheduledMeeting = getScheduledMeetingForEmployee(employee.id);
+                            
+                            return scheduledMeeting ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="default"
+                                    size="sm"
+                                    className="bg-green-600 hover:bg-green-700 text-white cursor-default flex items-center gap-1 text-xs px-2"
+                                    onClick={(e) => e.preventDefault()}
+                                  >
+                                    <Calendar className="h-3 w-3" />
+                                    Scheduled
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-xs">
+                                  <div className="space-y-1">
+                                    <p className="font-medium">Meeting Details:</p>
+                                    <p>📅 {new Date(scheduledMeeting.scheduled_date).toLocaleDateString('en-US', {
+                                      weekday: 'short',
+                                      month: 'short',
+                                      day: 'numeric',
+                                      year: 'numeric'
+                                    })}</p>
+                                    <p>🕐 {new Date(scheduledMeeting.scheduled_date).toLocaleTimeString('en-US', {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                      hour12: true
+                                    })}</p>
+                                    {scheduledMeeting.agenda && (
+                                      <p>📝 {scheduledMeeting.agenda}</p>
+                                    )}
+                                  </div>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleSchedule1on1(employee.id, `${employee.first_name} ${employee.last_name || ''}`)}
+                                    className="flex items-center gap-1 text-xs px-2"
+                                  >
+                                    <Calendar className="h-3 w-3" />
+                                    Schedule
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="top">
+                                  <p>Click to schedule a 1:1 meeting with {employee.first_name}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            );
+                          })()}
                           <Register11Button 
                             variant="default" 
                             size="sm" 
