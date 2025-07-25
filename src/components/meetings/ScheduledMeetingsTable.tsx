@@ -26,16 +26,31 @@ const ScheduledMeetingsTable = () => {
   const [selectedMeetingForCompletion, setSelectedMeetingForCompletion] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Filter meetings based on search term
+  // Filter meetings based on search term (now includes manager name)
   const filteredMeetings = scheduledMeetings.filter((meeting) => {
     if (!searchTerm) return true;
     
     const employeeName = `${meeting.employee?.first_name || ''} ${meeting.employee?.last_name || ''}`.toLowerCase();
-    return employeeName.includes(searchTerm.toLowerCase());
+    const managerName = `${meeting.manager?.full_name || ''}`.toLowerCase();
+    const searchLower = searchTerm.toLowerCase();
+    
+    return employeeName.includes(searchLower) || managerName.includes(searchLower);
   });
 
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  };
+
+  const getManagerInitials = (fullName: string) => {
+    const names = fullName.split(' ');
+    if (names.length >= 2) {
+      return `${names[0].charAt(0)}${names[names.length - 1].charAt(0)}`.toUpperCase();
+    }
+    return fullName.substring(0, 2).toUpperCase();
+  };
+
+  const formatRole = (role: string) => {
+    return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   };
 
   const formatDateTime = (dateString: string) => {
@@ -146,7 +161,7 @@ const ScheduledMeetingsTable = () => {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
             <Input
-              placeholder="Search by employee name..."
+              placeholder="Search by employee or manager name..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -158,9 +173,9 @@ const ScheduledMeetingsTable = () => {
           <TableHeader>
             <TableRow>
               <TableHead>Employee</TableHead>
+              <TableHead>With</TableHead>
               <TableHead>Date & Time</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Agenda</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -172,6 +187,12 @@ const ScheduledMeetingsTable = () => {
               // Safety check for employee data
               if (!meeting.employee) {
                 console.warn('Meeting missing employee data:', meeting.id);
+                return null;
+              }
+
+              // Safety check for manager data
+              if (!meeting.manager) {
+                console.warn('Meeting missing manager data:', meeting.id);
                 return null;
               }
 
@@ -195,6 +216,23 @@ const ScheduledMeetingsTable = () => {
                     </div>
                   </TableCell>
                   <TableCell>
+                    <div className="flex items-center space-x-3">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="text-xs bg-blue-100 text-blue-700">
+                          {getManagerInitials(meeting.manager.full_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div className="font-medium text-gray-900">
+                          {meeting.manager.full_name}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {formatRole(meeting.manager.role)}
+                        </div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
                     <div className="space-y-1">
                       <div className="flex items-center space-x-2 text-sm">
                         <Calendar className="w-3 h-3 text-gray-400" />
@@ -210,11 +248,6 @@ const ScheduledMeetingsTable = () => {
                     <Badge variant={dueStatus.variant}>
                       {dueStatus.label}
                     </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="max-w-xs truncate text-gray-600 text-sm">
-                      {meeting.agenda || 'No agenda set'}
-                    </div>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
