@@ -6,6 +6,7 @@ import MeetingFilters from '@/components/meetings/MeetingFilters';
 import ScheduledMeetingsTable from '@/components/meetings/ScheduledMeetingsTable';
 import { useAuth } from '../hooks/useAuth';
 import { useMeetingStats } from '../hooks/useMeetingStats';
+import { useMeetings } from '../hooks/useMeetings';
 import usePendingActionItems from '../hooks/usePendingActionItems';
 import PendingActionItemsModal from '../components/meetings/PendingActionItemsModal';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
@@ -25,11 +26,30 @@ const Meetings = () => {
     error: statsError
   } = useMeetingStats();
   const { data: pendingItems = [] } = usePendingActionItems();
+  const { data: meetings = [] } = useMeetings();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedMood, setSelectedMood] = useState('all');
+  const [selectedManager, setSelectedManager] = useState('all');
   const [selectedActions, setSelectedActions] = useState('all');
   const [selectedDateRange, setSelectedDateRange] = useState('all');
   const [actionItemsModalOpen, setActionItemsModalOpen] = useState(false);
+
+  // Generate manager options from meetings data
+  const managerOptions = React.useMemo(() => {
+    const uniqueManagers = new Map();
+    
+    meetings.forEach(meeting => {
+      if (meeting.manager_id && meeting.manager_name) {
+        uniqueManagers.set(meeting.manager_id, meeting.manager_name);
+      }
+    });
+
+    const options = [{ value: 'all', label: 'All Managers' }];
+    uniqueManagers.forEach((name, id) => {
+      options.push({ value: id, label: name });
+    });
+
+    return options;
+  }, [meetings]);
 
 
   if (loading) {
@@ -197,7 +217,9 @@ const Meetings = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle>
-                        {userRole === 'people_developer' ? 'Meetings I Conducted' : 'My completed meetings'}
+                        {userRole === 'people_developer' ? 'Meetings I Conducted' : 
+                         userRole === 'general_manager' ? 'All completed meetings' : 
+                         'My completed meetings'}
                       </CardTitle>
                       <CardDescription>
                         {userRole === 'general_manager' ? 
@@ -213,10 +235,10 @@ const Meetings = () => {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    <MeetingFilters selectedMood={selectedMood} selectedActions={selectedActions} selectedDateRange={selectedDateRange} onMoodChange={setSelectedMood} onActionsChange={setSelectedActions} onDateRangeChange={setSelectedDateRange} />
-                    <MeetingTable searchTerm={searchTerm} selectedMood={selectedMood} selectedActions={selectedActions} selectedDateRange={selectedDateRange} />
-                  </div>
+                                      <div className="space-y-4">
+                      <MeetingFilters selectedManager={selectedManager} selectedActions={selectedActions} selectedDateRange={selectedDateRange} onManagerChange={setSelectedManager} onActionsChange={setSelectedActions} onDateRangeChange={setSelectedDateRange} managerOptions={managerOptions} />
+                      <MeetingTable searchTerm={searchTerm} selectedManager={selectedManager} selectedActions={selectedActions} selectedDateRange={selectedDateRange} />
+                    </div>
                 </CardContent>
               </Card>
             </div>

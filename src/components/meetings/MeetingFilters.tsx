@@ -9,27 +9,19 @@ import {
 } from '../ui/select';
 
 interface MeetingFiltersProps {
-  selectedMood: string;
+  selectedManager: string;
   selectedActions: string;
   selectedDateRange: string;
-  onMoodChange: (value: string) => void;
+  onManagerChange: (value: string) => void;
   onActionsChange: (value: string) => void;
   onDateRangeChange: (value: string) => void;
+  managerOptions: Array<{ value: string; label: string }>;
 }
-
-const moodOptions = [
-  { value: 'all', label: 'All Moods' },
-  { value: '1', label: '1 - Very Low' },
-  { value: '2', label: '2 - Low' },
-  { value: '3', label: '3 - Neutral' },
-  { value: '4', label: '4 - High' },
-  { value: '5', label: '5 - Very High' },
-];
 
 const actionOptions = [
   { value: 'all', label: 'All Actions' },
   { value: 'healthy', label: 'Healthy' },
-  { value: 'action-needed', label: 'Action Needed' },
+  { value: 'action_needed', label: 'Action Needed' },
   { value: 'critical', label: 'Critical' },
 ];
 
@@ -42,23 +34,24 @@ const dateRangeOptions = [
 ];
 
 const MeetingFilters: React.FC<MeetingFiltersProps> = ({
-  selectedMood,
+  selectedManager,
   selectedActions,
   selectedDateRange,
-  onMoodChange,
+  onManagerChange,
   onActionsChange,
   onDateRangeChange,
+  managerOptions,
 }) => {
   return (
     <div className="flex space-x-4">
-      <Select value={selectedMood} onValueChange={onMoodChange}>
+      <Select value={selectedManager} onValueChange={onManagerChange}>
         <SelectTrigger className="w-48">
-          <SelectValue placeholder="Select mood" />
+          <SelectValue placeholder="Select manager" />
         </SelectTrigger>
         <SelectContent>
-          {moodOptions.map((mood) => (
-            <SelectItem key={mood.value} value={mood.value}>
-              {mood.label}
+          {managerOptions.map((manager) => (
+            <SelectItem key={manager.value} value={manager.value}>
+              {manager.label}
             </SelectItem>
           ))}
         </SelectContent>

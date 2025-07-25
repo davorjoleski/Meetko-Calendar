@@ -13,6 +13,14 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '../ui/pagination';
 import { Calendar, Clock, MessageSquare, TrendingUp, TrendingDown, Minus, Edit, Monitor, Users, CheckCircle, Loader2 } from 'lucide-react';
 import { useMeetings } from '../../hooks/useMeetings';
 import { useAuth } from '../../hooks/useAuth';
@@ -21,14 +29,14 @@ import { useQueryClient } from '@tanstack/react-query';
 
 interface MeetingTableProps {
   searchTerm: string;
-  selectedMood: string;
+  selectedManager: string;
   selectedActions: string;
   selectedDateRange: string;
 }
 
 const MeetingTable: React.FC<MeetingTableProps> = ({
   searchTerm,
-  selectedMood,
+  selectedManager,
   selectedActions,
   selectedDateRange,
 }) => {
@@ -39,6 +47,10 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
   const [editMeetingModalOpen, setEditMeetingModalOpen] = useState(false);
   const [selectedMeetingForEdit, setSelectedMeetingForEdit] = useState<any>(null);
   const [completingItems, setCompletingItems] = useState<Set<string>>(new Set());
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const MEETINGS_PER_PAGE = 20;
 
   const getInitials = (firstName: string, lastName: string) => {
     if (!firstName || !lastName) return 'UN';
@@ -142,17 +154,18 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
       }
     }
 
-    // Mood filter - now matching the exact values from MeetingFilters
-    if (selectedMood !== 'all') {
-      const moodScore = meeting.mood_score || 3;
-      const selectedMoodNumber = parseInt(selectedMood);
-      if (moodScore !== selectedMoodNumber) return false;
+    // Manager filter - filter by manager ID
+    if (selectedManager !== 'all') {
+      if (meeting.manager_id !== selectedManager) return false;
     }
 
     // Actions filter - now matching the status values from MeetingFilters
     if (selectedActions !== 'all') {
       const meetingStatus = meeting.status || 'healthy';
-      if (selectedActions !== meetingStatus) return false;
+      // Handle the action_needed vs action-needed inconsistency
+      const normalizedSelectedActions = selectedActions === 'action-needed' ? 'action_needed' : selectedActions;
+      const normalizedMeetingStatus = meetingStatus === 'action-needed' ? 'action_needed' : meetingStatus;
+      if (normalizedSelectedActions !== normalizedMeetingStatus) return false;
     }
 
     // Date range filter - now matching the values from MeetingFilters
@@ -181,6 +194,18 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
 
     return true;
   });
+
+  // Pagination logic
+  const totalMeetings = filteredMeetings.length;
+  const totalPages = Math.ceil(totalMeetings / MEETINGS_PER_PAGE);
+  const startIndex = (currentPage - 1) * MEETINGS_PER_PAGE;
+  const endIndex = startIndex + MEETINGS_PER_PAGE;
+  const paginatedMeetings = filteredMeetings.slice(startIndex, endIndex);
+
+  // Reset to first page when filters change
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedManager, selectedActions, selectedDateRange]);
 
   const canEditMeeting = (meeting: any) => {
     const effectiveUserId = getEffectiveUserId();
@@ -375,7 +400,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredMeetings.map((meeting) => {
+              {paginatedMeetings.map((meeting) => {
                 const { date, time } = formatDateTime(meeting.date);
                 const actionPoints = parseActionPoints(meeting.action_points);
                 const pendingActions = actionPoints.filter((item: any) => item.status === 'pending');
@@ -806,6 +831,44 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
           </div>
         )}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between">
+          <div className="text-sm text-gray-500">
+            Showing {startIndex + 1} to {Math.min(endIndex, totalMeetings)} of {totalMeetings} meetings
+          </div>
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                />
+              </PaginationItem>
+              
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <PaginationItem key={page}>
+                  <PaginationLink
+                    onClick={() => setCurrentPage(page)}
+                    isActive={currentPage === page}
+                    className="cursor-pointer"
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              
+              <PaginationItem>
+                <PaginationNext 
+                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                  className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
 
       {selectedMeetingForEdit && (
         <Register11Modal
