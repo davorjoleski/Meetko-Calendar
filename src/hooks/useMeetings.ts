@@ -30,6 +30,7 @@ export const useMeetings = () => {
           followups,
           manager_id,
           employee_id,
+          scheduled_meeting_id,
           manager:users!meetings_manager_id_fkey(
             id,
             email,
@@ -98,6 +99,7 @@ export const useMeetings = () => {
           personal_message: meeting.personal_message,
           manager_id: meeting.manager_id,
           employee_id: meeting.employee_id,
+          scheduled_meeting_id: meeting.scheduled_meeting_id,
           manager_name: manager?.full_name || 'Unknown Manager',
           manager_email: manager?.email || '',
           employee_name: employee ? `${employee.first_name} ${employee.last_name || ''}`.trim() : 'Unknown Employee',

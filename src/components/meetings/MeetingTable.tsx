@@ -3,6 +3,17 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '../ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -21,7 +32,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '../ui/pagination';
-import { Calendar, Clock, MessageSquare, TrendingUp, TrendingDown, Minus, Edit, Monitor, Users, CheckCircle, Loader2 } from 'lucide-react';
+import { Calendar, Clock, MessageSquare, TrendingUp, TrendingDown, Minus, Edit, Monitor, Users, CheckCircle, Loader2, Trash2 } from 'lucide-react';
 import { useMeetings } from '../../hooks/useMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
@@ -40,13 +51,14 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
   selectedActions,
   selectedDateRange,
 }) => {
-  const { user, getEffectiveUserId } = useAuth();
+  const { user, userRole, getEffectiveUserId } = useAuth();
   const { data: meetings = [], isLoading, error } = useMeetings();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [editMeetingModalOpen, setEditMeetingModalOpen] = useState(false);
   const [selectedMeetingForEdit, setSelectedMeetingForEdit] = useState<any>(null);
   const [completingItems, setCompletingItems] = useState<Set<string>>(new Set());
+  const [deletingMeeting, setDeletingMeeting] = useState<string | null>(null);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -318,6 +330,82 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
         newSet.delete(itemKey);
         return newSet;
       });
+    }
+  };
+
+  const handleDeleteMeeting = async (meetingId: string) => {
+    if (userRole !== 'general_manager') {
+      toast({
+        title: 'Access Denied',
+        description: 'Only General Managers can delete meetings.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      setDeletingMeeting(meetingId);
+
+      // First, get the meeting data to check for linked scheduled meeting
+      const { data: meeting, error: fetchError } = await supabase
+        .from('meetings')
+        .select('scheduled_meeting_id')
+        .eq('id', meetingId)
+        .single();
+
+      if (fetchError) {
+        throw fetchError;
+      }
+
+      // If there's a linked scheduled meeting, delete it first
+      if (meeting.scheduled_meeting_id) {
+        const { error: scheduledDeleteError } = await supabase
+          .from('scheduled_meetings')
+          .delete()
+          .eq('id', meeting.scheduled_meeting_id);
+
+        if (scheduledDeleteError) {
+          throw scheduledDeleteError;
+        }
+      }
+
+      // Delete the completed meeting
+      const { error: meetingDeleteError } = await supabase
+        .from('meetings')
+        .delete()
+        .eq('id', meetingId);
+
+      if (meetingDeleteError) {
+        throw meetingDeleteError;
+      }
+
+      // Update the cache by removing the deleted meeting
+      queryClient.setQueryData(['meetings'], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.filter((mtg: any) => mtg.id !== meetingId);
+      });
+
+      // Also invalidate related queries
+      queryClient.invalidateQueries({ queryKey: ['scheduled-meetings'] });
+      queryClient.invalidateQueries({ queryKey: ['meetings-by-employee'] });
+      queryClient.invalidateQueries({ queryKey: ['pendingActionItems'] });
+
+      toast({
+        title: 'Meeting Deleted',
+        description: meeting.scheduled_meeting_id 
+          ? 'The meeting and its linked scheduled meeting have been deleted successfully.'
+          : 'The meeting has been deleted successfully.',
+      });
+
+    } catch (error) {
+      console.error('Error deleting meeting:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to delete meeting. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setDeletingMeeting(null);
     }
   };
 
@@ -808,15 +896,68 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleEditMeeting(meeting)}
-                        className="flex items-center gap-1"
-                      >
-                        <Edit className="h-3 w-3" />
-                        {userCanEdit ? 'Edit' : 'View'}
-                      </Button>
+                      <div className="flex items-center gap-2 justify-end">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleEditMeeting(meeting)}
+                          className="flex items-center gap-1"
+                        >
+                          <Edit className="h-3 w-3" />
+                          {userCanEdit ? 'Edit' : 'View'}
+                        </Button>
+                        
+                        {userRole === 'general_manager' && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="flex items-center gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                disabled={deletingMeeting === meeting.id}
+                              >
+                                {deletingMeeting === meeting.id ? (
+                                  <>
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    Deleting...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Trash2 className="h-3 w-3" />
+                                    Delete
+                                  </>
+                                )}
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete Meeting</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to delete this meeting with{' '}
+                                  <strong>{meeting.employee_name}</strong>?
+                                  {meeting.scheduled_meeting_id && (
+                                    <span className="block mt-2 text-amber-600">
+                                      ⚠️ This will also delete the linked scheduled meeting.
+                                    </span>
+                                  )}
+                                  <span className="block mt-2 text-red-600">
+                                    This action cannot be undone.
+                                  </span>
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDeleteMeeting(meeting.id)}
+                                  className="bg-red-600 hover:bg-red-700"
+                                >
+                                  Delete Meeting
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
