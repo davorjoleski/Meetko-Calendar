@@ -54,13 +54,15 @@ const getWeekDateRange = (year: number, weekNumber: number): { start: Date; end:
   const daysToFirstTuesday = dayOfWeek <= 2 ? (2 - dayOfWeek) : (9 - dayOfWeek);
   firstTuesdayOfYear.setDate(firstTuesdayOfYear.getDate() + daysToFirstTuesday);
   
-  // Calculate start date (Tuesday of the given week)
+  // Calculate start date (Tuesday of the given week at 00:00:00)
   const startDate = new Date(firstTuesdayOfYear);
   startDate.setDate(firstTuesdayOfYear.getDate() + (weekNumber - 1) * 7);
+  startDate.setHours(0, 0, 0, 0);
   
-  // End date is Monday of the following week
+  // End date is Tuesday of the following week at 23:59:59 (Tuesday to Tuesday timeline)
   const endDate = new Date(startDate);
-  endDate.setDate(startDate.getDate() + 6);
+  endDate.setDate(startDate.getDate() + 7);
+  endDate.setHours(23, 59, 59, 999);
   
   return { start: startDate, end: endDate };
 };
