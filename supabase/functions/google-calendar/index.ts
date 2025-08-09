@@ -360,9 +360,6 @@ serve(async (req) => {
     if (action === 'list_calendars' && userId) {
       const accessToken = await getAccessToken(userId)
 
-      console.log('accessToken', accessToken)
-
-
       const response = await fetch(
         'https://www.googleapis.com/calendar/v3/users/me/calendarList',
         {
