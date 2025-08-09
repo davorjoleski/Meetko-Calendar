@@ -13,7 +13,9 @@ import {
   useTestGoogleCalendarConnection,
   useGetUserGoogleCalendar,
   useUpdateUserGoogleCalendar,
-  useCreateGoogleCalendarEvent
+  useCreateGoogleCalendarEvent,
+  useListGoogleCalendars,
+  useListGoogleCalendarEvents
 } from '@/hooks/useGoogleCalendar'
 
 const GoogleCalendarSettings = () => {
@@ -26,8 +28,10 @@ const GoogleCalendarSettings = () => {
   const [isTestingMeeting, setIsTestingMeeting] = useState(false)
 
   const testConnection = useTestGoogleCalendarConnection()
+  const listCalendars = useListGoogleCalendars(user?.id || '')
   const updateUserCalendar = useUpdateUserGoogleCalendar()
   const createEvent = useCreateGoogleCalendarEvent()
+  const listEvents = useListGoogleCalendarEvents()
   const { data: userCalendar, isLoading: isLoadingCalendar, refetch: refetchCalendar } = useGetUserGoogleCalendar(user?.id || '')
 
   const handleConnectGoogleCalendar = () => {
@@ -221,6 +225,58 @@ const GoogleCalendarSettings = () => {
     }
   }
 
+  const handleListCalendars = async () => {
+    if (!user?.id) {
+      toast({
+        title: 'Error', 
+        description: 'User not found',
+        variant: 'destructive',
+      })
+      return
+    }
+  }
+
+  const handleFetchCalendarEvents = async () => {
+    if (!user?.id) {
+      toast({
+        title: 'Error',
+        description: 'User not found',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    if (!isConnected) {
+      toast({
+        title: 'Calendar Not Connected',
+        description: 'Please connect your Google Calendar first before fetching events.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    try {
+      const result = await listEvents.mutateAsync(user.id)
+      
+      if (result.success) {
+        console.log('Calendar Events:', result)
+        toast({
+          title: 'Events Fetched Successfully! 📅',
+          description: `Found ${result.events?.length || 0} events. Check console for details.`,
+        })
+      } else {
+        throw new Error(result.error || 'Failed to fetch calendar events')
+      }
+    } catch (error) {
+      console.error('Error fetching calendar events:', error)
+      toast({
+        title: 'Failed to Fetch Events',
+        description: error instanceof Error ? error.message : 'Failed to fetch calendar events',
+        variant: 'destructive',
+      })
+    }
+  }   
+
   // Check if properly connected (has both email and access token)
   const isConnected = userCalendar?.google_calendar_email && userCalendar?.google_calendar_token_expires_at
 
@@ -278,6 +334,22 @@ const GoogleCalendarSettings = () => {
                 </Button>
               )}
             </div>
+              <Button
+                onClick={handleListCalendars}
+                disabled={listCalendars.isPending}
+                variant="secondary"
+                size="sm"
+              >
+                {listCalendars.isPending ? 'Fetching Calendars...' : 'List Calendars'}
+              </Button>
+              <Button
+                onClick={handleFetchCalendarEvents}
+                disabled={listEvents.isPending || !isConnected}
+                variant="secondary"
+                size="sm"
+              >
+                {listEvents.isPending ? 'Fetching Events...' : 'Fetch All Events'}
+              </Button>
           </div>
 
           {/* Manual Calendar Email Input */}
