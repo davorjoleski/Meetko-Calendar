@@ -16,6 +16,10 @@ interface GoogleCalendarResponse {
   eventId?: string
   htmlLink?: string
   event?: any
+  events?: any[]
+  nextPageToken?: string
+  timeMin?: string
+  timeMax?: string
   error?: string
   message?: string
 }
@@ -157,12 +161,12 @@ export const useDeleteGoogleCalendarEvent = () => {
 
 export const useUpdateUserGoogleCalendar = () => {
   return useMutation({
-    mutationFn: async ({ 
-      userId, 
-      accessToken, 
-      refreshToken, 
-      email, 
-      expiresAt 
+    mutationFn: async ({
+      userId,
+      accessToken,
+      refreshToken,
+      email,
+      expiresAt
     }: {
       userId: string
       accessToken: string
@@ -187,6 +191,20 @@ export const useUpdateUserGoogleCalendar = () => {
   })
 }
 
+export const useListGoogleCalendars = (userId: string) => {
+  return useQuery({
+    queryKey: ['google-calendars', userId],
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke('google-calendar', {
+        body: { action: 'list_calendars', userId }
+      })
+      if (error) throw error
+      return data
+    },
+    enabled: !!userId,
+  })
+}
+
 export const useGetUserGoogleCalendar = (userId: string) => {
   return useQuery({
     queryKey: ['user-google-calendar', userId],
@@ -204,5 +222,24 @@ export const useGetUserGoogleCalendar = (userId: string) => {
       return data
     },
     enabled: !!userId,
+  })
+}
+
+export const useListGoogleCalendarEvents = () => {
+  return useMutation({
+    mutationFn: async (userId: string): Promise<GoogleCalendarResponse> => {
+      const { data, error } = await supabase.functions.invoke('google-calendar', {
+        body: {
+          action: 'list_events',
+          userId
+        }
+      })
+
+      if (error) {
+        throw new Error(error.message || 'Failed to fetch calendar events')
+      }
+
+      return data
+    },
   })
 } 
