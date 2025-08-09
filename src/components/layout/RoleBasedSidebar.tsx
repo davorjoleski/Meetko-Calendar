@@ -5,6 +5,7 @@ import {
   LayoutDashboard, 
   User, 
   Calendar,
+  CalendarPlus,
   BarChart3,
   Users,
   FileText,
@@ -45,6 +46,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           ...baseItems,
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'All Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'Calendar Events', icon: CalendarPlus, href: '/calendar', current: location.pathname === '/calendar' },
           { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
         ];
 
@@ -54,6 +56,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'Calendar Events', icon: CalendarPlus, href: '/calendar', current: location.pathname === '/calendar' },
           { name: 'Weekly Report', icon: FileText, href: '/weekly-report', current: location.pathname === '/weekly-report' },
         ];
 
@@ -61,12 +64,14 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
         return [
           ...baseItems,
           { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'Calendar Events', icon: CalendarPlus, href: '/calendar', current: location.pathname === '/calendar' },
         ];
 
       case 'employee':
         return [
           ...baseItems,
           { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'Calendar Events', icon: CalendarPlus, href: '/calendar', current: location.pathname === '/calendar' },
         ];
 
       default:

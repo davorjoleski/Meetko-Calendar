@@ -17,6 +17,7 @@ import Login from "./pages/Login";
 import Settings from "./pages/Settings";
 import { SlackCallback } from "./pages/SlackCallback";
 import { GoogleCalendarCallback } from "./pages/GoogleCalendarCallback";
+import Calendar from "./pages/Calendar";
 import NotFound from "./pages/NotFound";
 
 
@@ -36,6 +37,7 @@ const App = () => (
             <Route path="/employees" element={<ProtectedRoute><Employees /></ProtectedRoute>} />
             <Route path="/employees/:id" element={<ProtectedRoute><EmployeeDetails /></ProtectedRoute>} />
             <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
+            <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
             <Route path="/weekly-report" element={<ProtectedRoute><WeeklyReport /></ProtectedRoute>} />
             <Route path="/select-user" element={<ProtectedRoute><SelectUser /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />

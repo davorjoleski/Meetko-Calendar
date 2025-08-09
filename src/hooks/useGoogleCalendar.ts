@@ -16,6 +16,10 @@ interface GoogleCalendarResponse {
   eventId?: string
   htmlLink?: string
   event?: any
+  events?: any[]
+  nextPageToken?: string
+  timeMin?: string
+  timeMax?: string
   error?: string
   message?: string
 }
