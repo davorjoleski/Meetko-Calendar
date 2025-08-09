@@ -3,7 +3,6 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
 // Helper function to get environment variables that works in both dev and production
-// Note: Secret variables are not accessible on client-side, only ENV variables are available
 const getEnvVar = (key: string): string | undefined => {
   // Try import.meta.env first (Vite development)
   if (typeof import.meta !== 'undefined' && import.meta.env) {
@@ -20,8 +19,9 @@ const getEnvVar = (key: string): string | undefined => {
   return undefined;
 };
 
-const SUPABASE_URL = getEnvVar('VITE_SUPABASE_URL');
-const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY');
+// Use nullish coalescing to try VITE_ first, then SECRET_ as fallback
+const SUPABASE_URL = getEnvVar('VITE_SUPABASE_URL') ?? getEnvVar('SECRET_SUPABASE_URL');
+const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY') ?? getEnvVar('SECRET_SUPABASE_ANON_KEY');
 
 // Validate environment variables
 if (!SUPABASE_URL) {
