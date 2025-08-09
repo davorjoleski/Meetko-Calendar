@@ -45,7 +45,7 @@ const GoogleCalendarSettings = () => {
     }
 
     const redirectUri = `${window.location.origin}/auth/google-calendar/callback`
-    const scope = 'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/userinfo.email'
+    const scope = 'openid profile email https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/userinfo.email'
     
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
       `client_id=${clientId}&` +
