@@ -7,9 +7,23 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Helper function to get environment variables with ENV -> Secret fallback
+const getEnvVar = (key: string): string | undefined => {
+  // First try regular environment variables
+  const envValue = Deno.env.get(key)
+  if (envValue) return envValue
+  
+  // Then try secret environment variables (AWS Amplify Secret Variables)
+  const secretKey = `SECRET_${key}`
+  const secretValue = Deno.env.get(secretKey)
+  if (secretValue) return secretValue
+  
+  return undefined
+}
+
 // Verify Slack request signature
 async function verifySlackRequest(body: string, timestamp: string, signature: string): Promise<boolean> {
-  const signingSecret = Deno.env.get('SLACK_SIGNING_SECRET')
+  const signingSecret = getEnvVar('SLACK_SIGNING_SECRET')
   console.log('Signing secret exists:', !!signingSecret)
   if (!signingSecret) {
     console.error('SLACK_SIGNING_SECRET not found')
@@ -95,8 +109,8 @@ serve(async (req) => {
     const payload = JSON.parse(formData.get('payload') as string)
     
     const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      getEnvVar('SUPABASE_URL') ?? '',
+      getEnvVar('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
     // Handle button interactions

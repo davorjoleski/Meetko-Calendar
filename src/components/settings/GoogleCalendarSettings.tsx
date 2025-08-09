@@ -37,7 +37,7 @@ const GoogleCalendarSettings = () => {
   const handleConnectGoogleCalendar = () => {
     setIsConnecting(true)
     
-    const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID
+    const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID || process.env.VITE_GOOGLE_CALENDAR_CLIENT_ID
     if (!clientId) {
       toast({
         title: 'Configuration Error',

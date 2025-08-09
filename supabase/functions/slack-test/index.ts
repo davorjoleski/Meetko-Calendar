@@ -6,6 +6,20 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Helper function to get environment variables with ENV -> Secret fallback
+const getEnvVar = (key: string): string | undefined => {
+  // First try regular environment variables
+  const envValue = Deno.env.get(key)
+  if (envValue) return envValue
+  
+  // Then try secret environment variables (AWS Amplify Secret Variables)
+  const secretKey = `SECRET_${key}`
+  const secretValue = Deno.env.get(secretKey)
+  if (secretValue) return secretValue
+  
+  return undefined
+}
+
 interface SlackTestPayload {
   action: 'test_connection' | 'send_test_message' | 'exchange_oauth_code' | 'send_meeting_reminder' | 'send_pre_meeting_survey' | 'test_signing_secret';
   slackUserId?: string;
@@ -37,8 +51,8 @@ serve(async (req) => {
     const { action, slackUserId, message, code, redirectUri, meetingData, surveyData }: SlackTestPayload = await req.json()
     
     const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      getEnvVar('SUPABASE_URL') ?? '',
+      getEnvVar('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
     // Exchange OAuth code for access token
@@ -49,8 +63,8 @@ serve(async (req) => {
           'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: new URLSearchParams({
-          client_id: Deno.env.get('SLACK_CLIENT_ID') ?? '',
-          client_secret: Deno.env.get('SLACK_CLIENT_SECRET') ?? '',
+          client_id: getEnvVar('SLACK_CLIENT_ID') ?? '',
+          client_secret: getEnvVar('SLACK_CLIENT_SECRET') ?? '',
           code,
           redirect_uri: redirectUri
         })
@@ -81,7 +95,7 @@ serve(async (req) => {
       const response = await fetch('https://slack.com/api/auth.test', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${Deno.env.get('SLACK_BOT_TOKEN')}`,
+          'Authorization': `Bearer ${getEnvVar('SLACK_BOT_TOKEN')}`,
           'Content-Type': 'application/json'
         }
       })
@@ -137,7 +151,7 @@ serve(async (req) => {
       const response = await fetch('https://slack.com/api/chat.postMessage', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${Deno.env.get('SLACK_BOT_TOKEN')}`,
+          'Authorization': `Bearer ${getEnvVar('SLACK_BOT_TOKEN')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(slackMessage)
@@ -164,7 +178,7 @@ serve(async (req) => {
 
     // Test signing secret availability
     if (action === 'test_signing_secret') {
-      const signingSecret = Deno.env.get('SLACK_SIGNING_SECRET')
+      const signingSecret = getEnvVar('SLACK_SIGNING_SECRET')
       
       return new Response(JSON.stringify({
         signing_secret_exists: !!signingSecret,
@@ -271,7 +285,7 @@ serve(async (req) => {
       const response = await fetch('https://slack.com/api/chat.postMessage', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${Deno.env.get('SLACK_BOT_TOKEN')}`,
+          'Authorization': `Bearer ${getEnvVar('SLACK_BOT_TOKEN')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(slackMessage)
@@ -396,7 +410,7 @@ serve(async (req) => {
       const response = await fetch('https://slack.com/api/chat.postMessage', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${Deno.env.get('SLACK_BOT_TOKEN')}`,
+          'Authorization': `Bearer ${getEnvVar('SLACK_BOT_TOKEN')}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(slackMessage)

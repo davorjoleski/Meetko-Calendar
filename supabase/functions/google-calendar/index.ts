@@ -7,6 +7,20 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Helper function to get environment variables with ENV -> Secret fallback
+const getEnvVar = (key: string): string | undefined => {
+  // First try regular environment variables
+  const envValue = Deno.env.get(key)
+  if (envValue) return envValue
+  
+  // Then try secret environment variables (AWS Amplify Secret Variables)
+  const secretKey = `SECRET_${key}`
+  const secretValue = Deno.env.get(secretKey)
+  if (secretValue) return secretValue
+  
+  return undefined
+}
+
 interface GoogleCalendarPayload {
   action: 'exchange_oauth_code' | 'test_connection' | 'create_event' | 'update_event' | 'delete_event' | 'refresh_token' | 'list_calendars' | 'list_events';
   code?: string;
@@ -41,8 +55,8 @@ serve(async (req) => {
     }: GoogleCalendarPayload = await req.json()
 
     const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      getEnvVar('SUPABASE_URL') ?? '',
+      getEnvVar('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
     // Exchange OAuth code for access token
@@ -53,8 +67,8 @@ serve(async (req) => {
           'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: new URLSearchParams({
-          client_id: Deno.env.get('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
-          client_secret: Deno.env.get('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
+          client_id: getEnvVar('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
+          client_secret: getEnvVar('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
           code,
           grant_type: 'authorization_code',
           redirect_uri: redirectUri
@@ -99,8 +113,8 @@ serve(async (req) => {
           'Content-Type': 'application/x-www-form-urlencoded'
         },
         body: new URLSearchParams({
-          client_id: Deno.env.get('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
-          client_secret: Deno.env.get('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
+          client_id: getEnvVar('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
+          client_secret: getEnvVar('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
           refresh_token: refreshToken,
           grant_type: 'refresh_token'
         })
@@ -153,8 +167,8 @@ serve(async (req) => {
             'Content-Type': 'application/x-www-form-urlencoded'
           },
           body: new URLSearchParams({
-            client_id: Deno.env.get('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
-            client_secret: Deno.env.get('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
+            client_id: getEnvVar('GOOGLE_CALENDAR_CLIENT_ID') ?? '',
+            client_secret: getEnvVar('GOOGLE_CALENDAR_CLIENT_SECRET') ?? '',
             refresh_token: user.google_calendar_refresh_token,
             grant_type: 'refresh_token'
           })

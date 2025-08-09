@@ -263,7 +263,7 @@ const SlackSettings = () => {
               </p>
               <Button 
                 onClick={() => {
-                  const clientId = import.meta.env.VITE_SLACK_CLIENT_ID;
+                  const clientId = import.meta.env.VITE_SLACK_CLIENT_ID || process.env.VITE_SLACK_CLIENT_ID;
                   if (!clientId) {
                     toast({
                       title: 'Configuration Missing',

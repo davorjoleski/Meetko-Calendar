@@ -3,15 +3,18 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
 // Helper function to get environment variables that works in both dev and production
+// Note: Secret variables are not accessible on client-side, only ENV variables are available
 const getEnvVar = (key: string): string | undefined => {
   // Try import.meta.env first (Vite development)
   if (typeof import.meta !== 'undefined' && import.meta.env) {
-    return import.meta.env[key];
+    const value = import.meta.env[key];
+    if (value) return value;
   }
   
   // Fallback to process.env (production/AWS)
   if (typeof process !== 'undefined' && process.env) {
-    return process.env[key];
+    const value = process.env[key];
+    if (value) return value;
   }
   
   return undefined;
