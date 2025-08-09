@@ -32,36 +32,36 @@ import {
   Eye
 } from 'lucide-react';
 
-// Helper functions for week calculations (Tuesday to Tuesday)
+// Helper functions for week calculations (Wednesday to Tuesday)
 const getWeekNumber = (date: Date): number => {
-  // Adjust date to Tuesday-based week (Tuesday = 0, Monday = 6)
+  // Adjust date to Wednesday-based week (Wednesday = 0, Tuesday = 6)
   const adjustedDate = new Date(date);
-  adjustedDate.setDate(date.getDate() - ((date.getDay() + 5) % 7));
+  adjustedDate.setDate(date.getDate() - ((date.getDay() + 4) % 7));
   
-  const firstTuesdayOfYear = new Date(date.getFullYear(), 0, 1);
-  const dayOfWeek = firstTuesdayOfYear.getDay();
-  const daysToFirstTuesday = dayOfWeek <= 2 ? (2 - dayOfWeek) : (9 - dayOfWeek);
-  firstTuesdayOfYear.setDate(firstTuesdayOfYear.getDate() + daysToFirstTuesday);
+  const firstWednesdayOfYear = new Date(date.getFullYear(), 0, 1);
+  const dayOfWeek = firstWednesdayOfYear.getDay();
+  const daysToFirstWednesday = dayOfWeek <= 3 ? (3 - dayOfWeek) : (10 - dayOfWeek);
+  firstWednesdayOfYear.setDate(firstWednesdayOfYear.getDate() + daysToFirstWednesday);
   
-  const daysDiff = Math.floor((adjustedDate.getTime() - firstTuesdayOfYear.getTime()) / (24 * 60 * 60 * 1000));
+  const daysDiff = Math.floor((adjustedDate.getTime() - firstWednesdayOfYear.getTime()) / (24 * 60 * 60 * 1000));
   return Math.floor(daysDiff / 7) + 1;
 };
 
 const getWeekDateRange = (year: number, weekNumber: number): { start: Date; end: Date } => {
-  // Find first Tuesday of the year
-  const firstTuesdayOfYear = new Date(year, 0, 1);
-  const dayOfWeek = firstTuesdayOfYear.getDay();
-  const daysToFirstTuesday = dayOfWeek <= 2 ? (2 - dayOfWeek) : (9 - dayOfWeek);
-  firstTuesdayOfYear.setDate(firstTuesdayOfYear.getDate() + daysToFirstTuesday);
+  // Find first Wednesday of the year
+  const firstWednesdayOfYear = new Date(year, 0, 1);
+  const dayOfWeek = firstWednesdayOfYear.getDay();
+  const daysToFirstWednesday = dayOfWeek <= 3 ? (3 - dayOfWeek) : (10 - dayOfWeek);
+  firstWednesdayOfYear.setDate(firstWednesdayOfYear.getDate() + daysToFirstWednesday);
   
-  // Calculate start date (Tuesday of the given week at 00:00:00)
-  const startDate = new Date(firstTuesdayOfYear);
-  startDate.setDate(firstTuesdayOfYear.getDate() + (weekNumber - 1) * 7);
+  // Calculate start date (Wednesday of the previous week at 00:00:00)
+  const startDate = new Date(firstWednesdayOfYear);
+  startDate.setDate(firstWednesdayOfYear.getDate() + (weekNumber - 1) * 7 - 7);
   startDate.setHours(0, 0, 0, 0);
   
-  // End date is Tuesday of the following week at 23:59:59 (Tuesday to Tuesday timeline)
+  // End date is Tuesday of the current week at 23:59:59 (Wednesday to Tuesday timeline)
   const endDate = new Date(startDate);
-  endDate.setDate(startDate.getDate() + 7);
+  endDate.setDate(startDate.getDate() + 6);
   endDate.setHours(23, 59, 59, 999);
   
   return { start: startDate, end: endDate };
@@ -234,12 +234,13 @@ const WeeklyReport = () => {
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [selectedWeek, setSelectedWeek] = useState(currentWeek);
   
-  // Calculate available weeks (show last 12 weeks including current)
+  // Calculate available weeks (show last 11 weeks plus current week)
   const getAvailableWeeks = () => {
     const weeks = [];
     const today = new Date();
     
-    for (let i = 11; i >= 0; i--) {
+    // Add the last 11 completed weeks
+    for (let i = 11; i >= 1; i--) {
       const weekDate = new Date(today);
       weekDate.setDate(today.getDate() - (i * 7));
       const weekNum = getWeekNumber(weekDate);
@@ -253,9 +254,24 @@ const WeeklyReport = () => {
         end,
         label: `W${weekNum}`,
         dateRange: formatDateRange(start, end),
-        isCurrentWeek: weekNum === currentWeek && year === currentYear
+        isCurrentWeek: false
       });
     }
+    
+    // Always add the current week (even if incomplete)
+    const currentWeekNum = getWeekNumber(today);
+    const currentWeekYear = today.getFullYear();
+    const { start: currentStart, end: currentEnd } = getWeekDateRange(currentWeekYear, currentWeekNum);
+    
+    weeks.push({
+      week: currentWeekNum,
+      year: currentWeekYear,
+      start: currentStart,
+      end: currentEnd,
+      label: `W${currentWeekNum}`,
+      dateRange: formatDateRange(currentStart, currentEnd),
+      isCurrentWeek: true
+    });
     
     return weeks;
   };
@@ -330,7 +346,7 @@ const WeeklyReport = () => {
                     <div>
                       <CardTitle className="text-lg">Report Period</CardTitle>
                       <CardDescription>
-                        {selectedWeekData.label} ({selectedWeekData.dateRange}) • {selectedWeekData.isCurrentWeek ? 'Current Week' : 'Historical Data'}
+                        {selectedWeekData.label} ({selectedWeekData.dateRange}) • {selectedWeekData.isCurrentWeek ? 'Current Week (In Progress)' : 'Historical Data'}
                       </CardDescription>
                     </div>
                   </div>
@@ -362,7 +378,7 @@ const WeeklyReport = () => {
                       variant={week.week === selectedWeek && week.year === selectedYear ? "default" : "outline"}
                       size="sm"
                       onClick={() => handleWeekChange(week.week, week.year)}
-                      className={`min-w-fit ${week.isCurrentWeek ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                      className={`min-w-fit ${week.isCurrentWeek ? 'ring-2 ring-green-500 ring-offset-2 bg-green-50 border-green-300 hover:bg-green-100' : ''}`}
                     >
                       <div className="text-center">
                         <div className="font-semibold">{week.label}</div>
@@ -377,8 +393,8 @@ const WeeklyReport = () => {
                       <strong>Selected Period:</strong> Week {selectedWeekData.week} of {selectedWeekData.year} 
                       ({selectedWeekData.start.toLocaleDateString()} - {selectedWeekData.end.toLocaleDateString()})
                       {selectedWeekData.isCurrentWeek && (
-                        <Badge variant="outline" className="ml-2 bg-blue-50 text-blue-700 border-blue-200">
-                          Current Week
+                        <Badge variant="outline" className="ml-2 bg-green-50 text-green-700 border-green-200">
+                          Current Week (In Progress)
                         </Badge>
                       )}
                     </div>

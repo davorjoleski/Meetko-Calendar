@@ -84,6 +84,11 @@ export const useTestGoogleCalendarConnection = () => {
         throw new Error(error.message || 'Failed to test Google Calendar connection')
       }
 
+      // Handle the case where user needs to connect first
+      if (data && !data.success && data.needsConnection) {
+        throw new Error(data.error || 'Please connect your Google Calendar first by clicking "Connect Organizational Calendar"')
+      }
+
       return data
     },
   })

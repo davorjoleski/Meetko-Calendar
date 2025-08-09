@@ -75,8 +75,11 @@ export function GoogleCalendarCallback() {
       }
     }
 
-    handleCallback()
-  }, [searchParams, user?.id, exchangeCode, updateUserCalendar])
+    // Only run once when the component mounts with the initial search params
+    if (status === 'loading') {
+      handleCallback()
+    }
+  }, [searchParams, user?.id, status]) // Removed exchangeCode and updateUserCalendar from dependencies
 
   const handleGoToSettings = () => {
     navigate('/settings')

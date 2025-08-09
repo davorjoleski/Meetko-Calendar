@@ -78,11 +78,22 @@ const GoogleCalendarSettings = () => {
         })
       }
     } catch (error) {
-      toast({
-        title: 'Connection Failed',
-        description: error.message || 'Failed to connect to Google Calendar',
-        variant: 'destructive',
-      })
+      const errorMessage = error.message || 'Failed to connect to Google Calendar'
+      
+      // Show a more helpful message if the user needs to connect first
+      if (errorMessage.includes('not connected to Google Calendar') || errorMessage.includes('complete the OAuth flow')) {
+        toast({
+          title: 'Google Calendar Not Connected',
+          description: 'Please click "Connect Organizational Calendar" below to authorize access to your Google Calendar first.',
+          variant: 'destructive',
+        })
+      } else {
+        toast({
+          title: 'Connection Test Failed',
+          description: errorMessage,
+          variant: 'destructive',
+        })
+      }
     }
   }
 
@@ -210,7 +221,8 @@ const GoogleCalendarSettings = () => {
     }
   }
 
-  const isConnected = userCalendar?.google_calendar_email
+  // Check if properly connected (has both email and access token)
+  const isConnected = userCalendar?.google_calendar_email && userCalendar?.google_calendar_token_expires_at
 
   return (
     <div className="space-y-6">

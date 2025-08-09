@@ -133,7 +133,11 @@ serve(async (req) => {
         .single()
 
       if (error || !user) {
-        throw new Error('User not found or not connected to Google Calendar')
+        throw new Error('User not found')
+      }
+
+      if (!user.google_calendar_access_token) {
+        throw new Error('User not connected to Google Calendar. Please complete the OAuth flow first.')
       }
 
       // Check if token is expired and refresh if needed
@@ -178,33 +182,48 @@ serve(async (req) => {
 
     // Test Google Calendar connection
     if (action === 'test_connection' && userId) {
-      const accessToken = await getAccessToken(userId)
-      
-      const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary', {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`
-        }
-      })
-
-      const result = await response.json()
-      
-      if (result.error) {
-        throw new Error(`Google Calendar API error: ${result.error.message}`)
-      }
-
-      return new Response(
-        JSON.stringify({ 
-          success: true,
-          calendar: {
-            id: result.id,
-            summary: result.summary,
-            timeZone: result.timeZone
+      try {
+        const accessToken = await getAccessToken(userId)
+        
+        const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary', {
+          headers: {
+            'Authorization': `Bearer ${accessToken}`
           }
-        }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+
+        const result = await response.json()
+        
+        if (result.error) {
+          throw new Error(`Google Calendar API error: ${result.error.message}`)
         }
-      )
+
+        return new Response(
+          JSON.stringify({ 
+            success: true,
+            calendar: {
+              id: result.id,
+              summary: result.summary,
+              timeZone: result.timeZone
+            }
+          }),
+          {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        )
+      } catch (error) {
+        // Return a more user-friendly error for test connection
+        return new Response(
+          JSON.stringify({ 
+            success: false,
+            error: error.message,
+            needsConnection: error.message.includes('not connected to Google Calendar')
+          }),
+          {
+            status: 400, // Use 400 instead of 500 for user errors
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        )
+      }
     }
 
     // Create calendar event
