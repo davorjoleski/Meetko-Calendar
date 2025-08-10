@@ -668,7 +668,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
         if (isReadOnly) return 'View the details of this completed event.';
         if (isEditMode) return 'Edit the details of this completed event.';
         if (isCompletingScheduledMeeting) return 'Complete your scheduled event by either registering a new event or connecting to an existing one.';
-        return 'Record a completed event with an employee, including discussion topics, mood assessment, and action items.';
+        return 'Record a completed event with an employee, including discussion topics, mood assessment, and action items. Note: This will create a calendar event in the past for record-keeping purposes.';
     };
 
     return (
