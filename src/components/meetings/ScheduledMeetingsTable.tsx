@@ -4,6 +4,16 @@ import { Button } from '../ui/button';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Input } from '../ui/input';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../ui/alert-dialog';
+import {
   Table,
   TableBody,
   TableCell,
@@ -25,6 +35,8 @@ const ScheduledMeetingsTable = () => {
   const [completeMeetingModalOpen, setCompleteMeetingModalOpen] = useState(false);
   const [selectedMeetingForCompletion, setSelectedMeetingForCompletion] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [meetingToCancel, setMeetingToCancel] = useState<string | null>(null);
 
   // Filter meetings based on search term (now includes manager name)
   const filteredMeetings = scheduledMeetings.filter((meeting) => {
@@ -108,9 +120,16 @@ const ScheduledMeetingsTable = () => {
     setCompleteMeetingModalOpen(true);
   };
 
-  const handleCancelMeeting = async (meetingId: string) => {
+  const handleCancelMeetingClick = (meetingId: string) => {
+    setMeetingToCancel(meetingId);
+    setCancelConfirmOpen(true);
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!meetingToCancel) return;
+
     try {
-      await cancelScheduledMeeting.mutateAsync(meetingId);
+      await cancelScheduledMeeting.mutateAsync(meetingToCancel);
       toast({
         title: 'Success',
         description: 'Meeting cancelled successfully. Google Calendar event has also been removed.',
@@ -122,6 +141,9 @@ const ScheduledMeetingsTable = () => {
         description: 'Failed to cancel meeting. Please try again.',
         variant: 'destructive',
       });
+    } finally {
+      setCancelConfirmOpen(false);
+      setMeetingToCancel(null);
     }
   };
 
@@ -263,7 +285,7 @@ const ScheduledMeetingsTable = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleCancelMeeting(meeting.id)}
+                        onClick={() => handleCancelMeetingClick(meeting.id)}
                         className="flex items-center gap-1"
                       >
                         <X className="h-3 w-3" />
@@ -303,6 +325,21 @@ const ScheduledMeetingsTable = () => {
           }}
         />
       )}
+
+      <AlertDialog open={cancelConfirmOpen} onOpenChange={setCancelConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel Meeting</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to cancel this meeting? This will remove the meeting from the schedule and delete the associated Google Calendar event. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmCancel}>Yes</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };
