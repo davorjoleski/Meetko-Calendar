@@ -42,6 +42,7 @@ import MoodSelector from '../meetings/MoodSelector';
 import StatusSelector from '../meetings/StatusSelector';
 import TopicManager from '../meetings/TopicManager';
 import DateTimeSelector from '../meetings/DateTimeSelector';
+import { EmployeeAutocomplete } from '../employees/EmployeeAutocomplete';
 
 const topicSchema = z.object({
     topic: z.string().min(1, 'Topic is required'),
@@ -695,24 +696,15 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Employee *</FormLabel>
-                                                <Select
-                                                    onValueChange={field.onChange}
-                                                    value={field.value}
-                                                    disabled={employeesLoading || isReadOnly}
-                                                >
-                                                    <FormControl>
-                                                        <SelectTrigger>
-                                                            <SelectValue placeholder="Select an employee" />
-                                                        </SelectTrigger>
-                                                    </FormControl>
-                                                    <SelectContent>
-                                                        {employees.map((employee) => (
-                                                            <SelectItem key={employee.id} value={employee.id}>
-                                                                {employee.first_name} {employee.last_name} ({employee.email})
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                <FormControl>
+                                                    <EmployeeAutocomplete
+                                                        employees={employees}
+                                                        value={field.value}
+                                                        onValueChange={field.onChange}
+                                                        placeholder="Select an employee"
+                                                        disabled={employeesLoading || isReadOnly}
+                                                    />
+                                                </FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
@@ -944,24 +936,13 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Employee *</FormLabel>
-                                        <Select
-                                            onValueChange={field.onChange}
+                                        <EmployeeAutocomplete
+                                            employees={employees}
                                             value={field.value}
+                                            onValueChange={field.onChange}
+                                            placeholder="Select an employee"
                                             disabled={employeesLoading || isReadOnly}
-                                        >
-                                            <FormControl>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Select an employee" />
-                                                </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent>
-                                                {employees.map((employee) => (
-                                                    <SelectItem key={employee.id} value={employee.id}>
-                                                        {employee.first_name} {employee.last_name} ({employee.email})
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                        />
                                         <FormMessage />
                                     </FormItem>
                                 )}

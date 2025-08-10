@@ -12,6 +12,7 @@ import { Calendar, Clock, MapPin, Users, X, Plus, Loader2, AlertCircle } from 'l
 import { useAuth } from '@/hooks/useAuth'
 import { useEmployees } from '@/hooks/useEmployees'
 import { useCreateGoogleCalendarEvent } from '@/hooks/useGoogleCalendar'
+import { EmployeeAutocomplete } from '../employees/EmployeeAutocomplete'
 
 interface CalendarEventCreatorProps {
   onEventCreated?: (eventData: any) => void
@@ -37,7 +38,7 @@ const CalendarEventCreator = ({ onEventCreated, defaultAttendees = [] }: Calenda
 
   const handleAddEmployee = () => {
     if (!selectedEmployee) return
-    
+
     const employee = employees.find(emp => emp.id === selectedEmployee)
     if (employee?.email && !attendees.includes(employee.email)) {
       setAttendees(prev => [...prev, employee.email])
@@ -298,20 +299,14 @@ const CalendarEventCreator = ({ onEventCreated, defaultAttendees = [] }: Calenda
           {/* Add Employee */}
           <div className="space-y-3">
             <div className="flex gap-2">
-              <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
-                <SelectTrigger className="flex-1">
-                  <SelectValue placeholder={employeesLoading ? "Loading employees..." : "Select employee"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {employees
-                    .filter(emp => emp.email && !attendees.includes(emp.email))
-                    .map((employee) => (
-                      <SelectItem key={employee.id} value={employee.id}>
-                        {employee.first_name} {employee.last_name} ({employee.email})
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+              <EmployeeAutocomplete
+                employees={employees.filter(emp => emp.email && !attendees.includes(emp.email))}
+                value={selectedEmployee}
+                onValueChange={setSelectedEmployee}
+                placeholder={employeesLoading ? "Loading employees..." : "Select employee"}
+                disabled={employeesLoading}
+                className="flex-1"
+              />
               <Button
                 type="button"
                 variant="outline"

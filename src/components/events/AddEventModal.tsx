@@ -38,6 +38,7 @@ import { useCreateEvent } from '@/hooks/useEvents';
 import { useAuth } from '@/hooks/useAuth';
 import { useCreateGoogleCalendarEvent, useGetUserGoogleCalendar } from '@/hooks/useGoogleCalendar';
 import { useCreateScheduledMeeting } from '@/hooks/useScheduledMeetings';
+import { EmployeeAutocomplete } from '../employees/EmployeeAutocomplete';
 
 import { supabase } from '@/integrations/supabase/client';
 
@@ -281,20 +282,14 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Employee</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select an employee" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {availableEmployees.map((employee) => (
-                        <SelectItem key={employee.id} value={employee.id}>
-                          {employee.first_name} {employee.last_name || ''} ({employee.email})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormControl>
+                    <EmployeeAutocomplete
+                      employees={availableEmployees}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="Select an employee"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
