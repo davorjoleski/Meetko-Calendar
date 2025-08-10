@@ -126,6 +126,7 @@ export const useCreateScheduledMeeting = () => {
       scheduled_date: string;
       agenda?: string;
       meeting_type?: string;
+      google_calendar_event_id?: string | null;
     }) => {
       const { data, error } = await supabase
         .from('scheduled_meetings')

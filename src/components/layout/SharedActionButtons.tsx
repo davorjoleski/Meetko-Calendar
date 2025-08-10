@@ -1,6 +1,5 @@
-import React from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import Register11Button from '../meetings/Register11Button';
+import RegisterEventButton from '../meetings/RegisterEventButton';
 import AddEventButton from '../events/AddEventButton';
 
 const SharedActionButtons = () => {
@@ -14,7 +13,7 @@ const SharedActionButtons = () => {
   return (
     <div className="fixed top-4 right-4 z-50 flex items-center space-x-2">
       <AddEventButton variant="outline" />
-      <Register11Button />
+      <RegisterEventButton />
     </div>
   );
 };
