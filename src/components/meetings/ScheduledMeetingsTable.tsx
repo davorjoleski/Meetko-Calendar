@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, X, CheckCircle, Search } from 'lucide-react';
+import { Calendar, Clock, X, CheckCircle, Search, ExternalLink } from 'lucide-react';
 import { useScheduledMeetings, useCancelScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
@@ -273,6 +273,19 @@ const ScheduledMeetingsTable = () => {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const startDate = new Date(meeting.scheduled_date);
+                          const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1 hour duration
+                          const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`1:1 Meeting with ${meeting.employee.first_name} ${meeting.employee.last_name}`)}&dates=${startDate.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}/${endDate.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}&details=${encodeURIComponent(meeting.agenda || 'One-on-one meeting')}&location=${encodeURIComponent('Meeting Room')}`;
+                          window.open(googleCalendarUrl, '_blank');
+                        }}
+                        title="View in Google Calendar"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="default"
                         size="sm"
