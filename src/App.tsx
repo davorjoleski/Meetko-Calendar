@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./hooks/useAuth";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { checkEnvironmentSetup } from "./lib/env-checker";
 import Index from "./pages/Index";
 import Home from "./pages/Home";
 import Employees from "./pages/Employees";
@@ -22,6 +23,11 @@ import NotFound from "./pages/NotFound";
 
 
 const queryClient = new QueryClient();
+
+// Check environment setup on app initialization
+if (import.meta.env.DEV) {
+  checkEnvironmentSetup();
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
