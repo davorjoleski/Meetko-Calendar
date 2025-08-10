@@ -1,8 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Badge } from '../ui/badge';
-import { Button } from '../ui/button';
 import {
   Table,
   TableBody,
@@ -11,10 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
-import Register11Button from '../meetings/Register11Button';
-import Schedule11Modal from '../meetings/Schedule11Modal';
+import RegisterEventButton from '../meetings/RegisterEventButton';
+import AddEventButton from '../events/AddEventButton';
 
 interface EmployeeTableProps {
   searchTerm: string;
@@ -27,8 +24,6 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
 }) => {
   const navigate = useNavigate();
   const { data: employees, isLoading, error } = useEmployees();
-  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
 
   // Mock data for last 1:1 meetings
   const generateMockLast1on1Date = (employeeId: string) => {
@@ -37,7 +32,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
       a = ((a << 5) - a) + b.charCodeAt(0);
       return a & a;
     }, 0);
-    
+
     const daysAgo = Math.abs(hash % 180) + 1; // 1-180 days ago
     const date = new Date();
     date.setDate(date.getDate() - daysAgo);
@@ -73,11 +68,11 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
   const filteredEmployees = (employees || []).filter((employee) => {
     const fullName = `${employee.first_name} ${employee.last_name || ''}`.trim();
     const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (employee.email && employee.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
-                         (employee.position && employee.position.toLowerCase().includes(searchTerm.toLowerCase()));
-    
+      (employee.email && employee.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (employee.position && employee.position.toLowerCase().includes(searchTerm.toLowerCase()));
+
     const matchesDepartment = selectedDepartment === 'all' || employee.department === selectedDepartment;
-    
+
     return matchesSearch && matchesDepartment;
   });
 
@@ -88,18 +83,18 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
 
   const calculateTenure = (hireDateString: string) => {
     if (!hireDateString) return 'N/A';
-    
+
     const hireDate = new Date(hireDateString);
     const currentDate = new Date();
-    
+
     let years = currentDate.getFullYear() - hireDate.getFullYear();
     let months = currentDate.getMonth() - hireDate.getMonth();
-    
+
     if (months < 0) {
       years--;
       months += 12;
     }
-    
+
     if (years === 0) {
       return `${months} ${months === 1 ? 'month' : 'months'}`;
     } else if (months === 0) {
@@ -111,19 +106,19 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
 
   const calculateTimeSinceLast1on1 = (dateString: string) => {
     if (!dateString) return 'N/A';
-    
+
     const last1on1Date = new Date(dateString);
     const currentDate = new Date();
-    
+
     const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
+
     if (diffDays < 30) {
       return `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
     } else {
       const months = Math.floor(diffDays / 30);
       const remainingDays = diffDays % 30;
-      
+
       if (remainingDays === 0) {
         return `${months} ${months === 1 ? 'month' : 'months'} ago`;
       } else {
@@ -136,11 +131,6 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     navigate(`/employees/${employeeId}`);
   };
 
-  const handleSchedule1on1 = (employeeId: string, employeeName: string) => {
-    setSelectedEmployee({ id: employeeId, name: employeeName });
-    setScheduleModalOpen(true);
-  };
-
   return (
     <>
       <div className="bg-white rounded-lg border border-gray-200">
@@ -151,7 +141,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
             </h3>
           </div>
         </div>
-        
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -166,9 +156,9 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
           <TableBody>
             {filteredEmployees.map((employee) => {
               const mockLast1on1Date = generateMockLast1on1Date(employee.id);
-              
+
               return (
-                <TableRow 
+                <TableRow
                   key={employee.id}
                   className="cursor-pointer hover:bg-gray-50"
                   onClick={() => handleEmployeeClick(employee.id)}
@@ -202,18 +192,14 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
                   </TableCell>
                   <TableCell className="text-right">
                     <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-end gap-1">
-                      <Button
+                      <AddEventButton
                         variant="outline"
                         size="sm"
-                        onClick={() => handleSchedule1on1(employee.id, `${employee.first_name} ${employee.last_name || ''}`)}
-                        className="flex items-center gap-1 text-xs px-2"
-                      >
-                        <Calendar className="h-3 w-3" />
-                        Schedule
-                      </Button>
-                      <Register11Button 
-                        variant="default" 
-                        size="sm" 
+                        preSelectedEmployeeId={employee.id}
+                      />
+                      <RegisterEventButton
+                        variant="default"
+                        size="sm"
                         preSelectedEmployeeId={employee.id}
                       />
                     </div>
@@ -231,11 +217,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
         )}
       </div>
 
-      <Schedule11Modal
-        open={scheduleModalOpen}
-        onOpenChange={setScheduleModalOpen}
-        preSelectedEmployeeId={selectedEmployee?.id || ''}
-      />
+
     </>
   );
 };

@@ -10,12 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Mail } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 import { useMeetings } from '../../hooks/useMeetings';
 import { useAuth } from '../../hooks/useAuth';
-import Register11Button from '../meetings/Register11Button';
-import Schedule11Modal from '../meetings/Schedule11Modal';
+import RegisterEventButton from '../meetings/RegisterEventButton';
+import AddEventButton from '../events/AddEventButton';
 
 interface MyTeamTableProps {
   userRole: string;
@@ -28,8 +27,6 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
   const { data: employees, isLoading: employeesLoading, error: employeesError } = useEmployees();
   const { data: meetings, isLoading: meetingsLoading } = useMeetings();
   const { user } = useAuth();
-  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
 
@@ -39,9 +36,9 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
   // Filter employees based on manager user ID for both roles
   const getTeamMembers = () => {
     if (!employees || !user) return [];
-    
+
     const currentManagerId = user.id;
-    
+
     if (userRole === 'general_manager' || userRole === 'people_manager') {
       // Both General Manager and People Manager see only employees who report to them
       const filteredEmployees = employees.filter(employee => {
@@ -50,7 +47,7 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
       });
       return filteredEmployees;
     }
-    
+
     return [];
   };
 
@@ -59,38 +56,38 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
   // Get the last 1:1 meeting date for a specific employee with current manager
   const getLastMeetingDate = (employeeId: string) => {
     if (!meetings || !user) return null;
-    
+
     const currentManagerId = user.id;
-    
+
     // Find meetings between current manager and this specific employee
     const employeeMeetings = meetings
-      .filter(meeting => 
-        meeting.employee_id === employeeId && 
+      .filter(meeting =>
+        meeting.employee_id === employeeId &&
         meeting.manager_id === currentManagerId
       )
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    
+
     return employeeMeetings.length > 0 ? employeeMeetings[0].date : null;
   };
 
   // Get the last 1:1 meeting date for a specific employee with their People Developer
   const getLastPeopleDeveloperMeetingDate = (employeeId: string) => {
     if (!meetings || !employees) return null;
-    
+
     // Find the employee to get their dedicated people developer
     const employee = employees.find(emp => emp.id === employeeId);
     if (!employee || !employee.dedicated_people_developer) return null;
-    
+
     const peopleDeveloperId = employee.dedicated_people_developer;
-    
+
     // Find meetings between the people developer and this specific employee
     const employeeMeetings = meetings
-      .filter(meeting => 
-        meeting.employee_id === employeeId && 
+      .filter(meeting =>
+        meeting.employee_id === employeeId &&
         meeting.manager_id === peopleDeveloperId
       )
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    
+
     return employeeMeetings.length > 0 ? employeeMeetings[0].date : null;
   };
 
@@ -163,19 +160,19 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
 
   const calculateTimeSinceLast1on1 = (lastMeetingDate: string | null) => {
     if (!lastMeetingDate) return 'Never';
-    
+
     const last1on1Date = new Date(lastMeetingDate);
     const currentDate = new Date();
-    
+
     const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
+
     if (diffDays < 30) {
       return `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
     } else {
       const months = Math.floor(diffDays / 30);
       const remainingDays = diffDays % 30;
-      
+
       if (remainingDays === 0) {
         return `${months} ${months === 1 ? 'month' : 'months'} ago`;
       } else {
@@ -186,19 +183,14 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
 
   const isOverdue1on1 = (lastMeetingDate: string | null) => {
     if (!lastMeetingDate) return true; // Never had a meeting
-    
+
     const last1on1Date = new Date(lastMeetingDate);
     const currentDate = new Date();
-    
+
     const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
-    return diffDays > 35; // More than 5 weeks (35 days)
-  };
 
-  const handleSchedule1on1 = (employeeId: string, employeeName: string) => {
-    setSelectedEmployee({ id: employeeId, name: employeeName });
-    setScheduleModalOpen(true);
+    return diffDays > 35; // More than 5 weeks (35 days)
   };
 
   // Early returns AFTER all hooks are called
@@ -238,13 +230,13 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
             </h3>
           </div>
         </div>
-        
+
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
                   onClick={() => handleSort('name')}
                 >
@@ -253,8 +245,8 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
                 </Button>
               </TableHead>
               <TableHead>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
                   onClick={() => handleSort('lastMeeting')}
                 >
@@ -263,8 +255,8 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
                 </Button>
               </TableHead>
               <TableHead>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
                   onClick={() => handleSort('lastPeopleDeveloperMeeting')}
                 >
@@ -279,7 +271,7 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
             {sortedTeamMembers.map((employee) => {
               const lastMeetingDate = getLastMeetingDate(employee.id);
               const isOverdue = isOverdue1on1(lastMeetingDate);
-              
+
               return (
                 <TableRow key={employee.id} className={isOverdue ? "bg-red-50" : ""}>
                   <TableCell>
@@ -307,18 +299,14 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end space-x-2">
-                      <Button
-                        variant="secondary"
+                      <AddEventButton
+                        variant="outline"
                         size="sm"
-                        onClick={() => handleSchedule1on1(employee.id, `${employee.first_name} ${employee.last_name || ''}`)}
-                        className="flex items-center gap-1"
-                      >
-                        <Calendar className="h-3 w-3" />
-                        Schedule
-                      </Button>
-                      <Register11Button 
-                        variant="default" 
-                        size="sm" 
+                        preSelectedEmployeeId={employee.id}
+                      />
+                      <RegisterEventButton
+                        variant="default"
+                        size="sm"
                         preSelectedEmployeeId={employee.id}
                       />
                     </div>
@@ -336,11 +324,6 @@ const MyTeamTable: React.FC<MyTeamTableProps> = ({ userRole }) => {
         )}
       </div>
 
-      <Schedule11Modal
-        open={scheduleModalOpen}
-        onOpenChange={setScheduleModalOpen}
-        preSelectedEmployeeId={selectedEmployee?.id || ''}
-      />
     </>
   );
 };

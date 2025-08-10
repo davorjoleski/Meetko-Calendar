@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown, Calendar, Clock } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, Calendar } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
 import {
@@ -29,8 +29,8 @@ import { useMeetings, useAllMeetings } from '../../hooks/useMeetings';
 import { useScheduledMeetings } from '../../hooks/useScheduledMeetings';
 import { useUsers } from '../../hooks/useUsers';
 import { useAuth } from '../../hooks/useAuth';
-import Register11Button from '../meetings/Register11Button';
-import Schedule11Modal from '../meetings/Schedule11Modal';
+import RegisterEventButton from '../meetings/RegisterEventButton';
+import AddEventButton from '../events/AddEventButton';
 
 interface PeopleCareTableProps {
   userRole: string;
@@ -49,8 +49,6 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string } | null>(null);
   const itemsPerPage = 20;
 
   const isLoading = employeesLoading || meetingsLoading || allMeetingsLoading || scheduledMeetingsLoading || usersLoading;
@@ -67,48 +65,48 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   // Get the last 1:1 meeting date for a specific employee with current user (People Developer)
   const getLastMeetingWithMe = (employeeId: string) => {
     if (!meetings || !user) return null;
-    
+
     const currentUserId = user.id;
-    
+
     // Find meetings between current user and this specific employee
     const employeeMeetings = meetings
-      .filter(meeting => 
-        meeting.employee_id === employeeId && 
+      .filter(meeting =>
+        meeting.employee_id === employeeId &&
         meeting.manager_id === currentUserId
       )
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    
+
     return employeeMeetings.length > 0 ? employeeMeetings[0].date : null;
   };
 
   // Get the last 1:1 meeting with other managers (not current user)
   const getLastMeetingWithOthers = (employeeId: string) => {
     if (!allMeetings || !users || !user) return null;
-    
-    const currentUserId = user.id;
-    
 
-    
+    const currentUserId = user.id;
+
+
+
     // Find meetings for this employee that were NOT conducted by current user
     const otherManagerMeetings = allMeetings
-      .filter(meeting => 
-        meeting.employee_id === employeeId && 
+      .filter(meeting =>
+        meeting.employee_id === employeeId &&
         meeting.manager_id !== currentUserId
       )
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    
 
-    
+
+
     if (otherManagerMeetings.length === 0) return null;
-    
+
     const lastMeeting = otherManagerMeetings[0];
-    
+
     // Find the manager's name from users table
     const manager = users.find(u => u.id === lastMeeting.manager_id);
     const managerName = manager?.full_name || manager?.email || 'Unknown Manager';
-    
 
-    
+
+
     return {
       date: lastMeeting.date,
       managerName: managerName
@@ -118,30 +116,30 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   // Get scheduled meeting for a specific employee with current user
   const getScheduledMeetingForEmployee = (employeeId: string) => {
     if (!scheduledMeetings || !user) return null;
-    
+
     const currentUserId = user.id;
-    
+
     // Find scheduled meeting between current user and this specific employee
-    const scheduledMeeting = scheduledMeetings.find(meeting => 
-      meeting.employee_id === employeeId && 
+    const scheduledMeeting = scheduledMeetings.find(meeting =>
+      meeting.employee_id === employeeId &&
       meeting.manager_id === currentUserId &&
       meeting.status === 'scheduled'
     );
-    
+
     // Debug logging
     if (scheduledMeeting) {
       console.log('Found scheduled meeting for employee:', employeeId, scheduledMeeting);
     }
-    
+
     return scheduledMeeting || null;
   };
 
   // Filter employees based on People Developer role using dedicated_people_developer field
   const getPeopleUnderCare = () => {
     if (!employees || !user) return [];
-    
+
     const currentPeopleDevId = user.id;
-    
+
     if (userRole === 'people_developer') {
       // People Developer sees employees who have them assigned as dedicated_people_developer
       const filteredEmployees = employees.filter(employee => {
@@ -150,7 +148,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
       });
       return filteredEmployees;
     }
-    
+
     return [];
   };
 
@@ -232,26 +230,21 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
     return initials.toUpperCase();
   };
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString();
-  };
-
   const calculateTimeSinceLast1on1 = (dateString: string | null) => {
     if (!dateString) return 'Never';
-    
+
     const last1on1Date = new Date(dateString);
     const currentDate = new Date();
-    
+
     const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
+
     if (diffDays < 30) {
       return `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
     } else {
       const months = Math.floor(diffDays / 30);
       const remainingDays = diffDays % 30;
-      
+
       if (remainingDays === 0) {
         return `${months} ${months === 1 ? 'month' : 'months'} ago`;
       } else {
@@ -262,19 +255,14 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
 
   const isOverdue1on1 = (dateString: string | null) => {
     if (!dateString) return true; // Never had a meeting - definitely overdue
-    
+
     const last1on1Date = new Date(dateString);
     const currentDate = new Date();
-    
+
     const diffTime = Math.abs(currentDate.getTime() - last1on1Date.getTime());
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
-    return diffDays > 40; // More than 40 days
-  };
 
-  const handleSchedule1on1 = (employeeId: string, employeeName: string) => {
-    setSelectedEmployee({ id: employeeId, name: employeeName });
-    setScheduleModalOpen(true);
+    return diffDays > 40; // More than 40 days
   };
 
   if (isLoading) {
@@ -317,13 +305,13 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           )}
         </div>
       </div>
-      
+
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>
-              <Button 
-                variant="ghost" 
+              <Button
+                variant="ghost"
                 className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
                 onClick={() => handleSort('name')}
               >
@@ -332,8 +320,8 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
               </Button>
             </TableHead>
             <TableHead>
-              <Button 
-                variant="ghost" 
+              <Button
+                variant="ghost"
                 className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
                 onClick={() => handleSort('lastMeetingWithMe')}
               >
@@ -342,8 +330,8 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
               </Button>
             </TableHead>
             <TableHead>
-              <Button 
-                variant="ghost" 
+              <Button
+                variant="ghost"
                 className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
                 onClick={() => handleSort('lastMeetingWithOthers')}
               >
@@ -361,7 +349,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
               const lastMeetingWithOthers = getLastMeetingWithOthers(employee.id);
               const isOverdue = isOverdue1on1(lastMeetingWithMe);
               const scheduledMeeting = getScheduledMeetingForEmployee(employee.id);
-              
+
               return (
                 <TableRow key={employee.id} className={isOverdue ? "bg-red-50" : ""}>
                   <TableCell>
@@ -396,56 +384,54 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end space-x-2">
-                                              {scheduledMeeting ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="default"
-                                size="sm"
-                                className="bg-green-600 hover:bg-green-700 text-white cursor-default"
-                                onClick={(e) => e.preventDefault()}
-                              >
-                                <Calendar className="mr-1 h-3 w-3" />
-                                Scheduled
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs">
-                              <div className="space-y-1">
-                                <p className="font-medium">Meeting Details:</p>
-                                <p>📅 {new Date(scheduledMeeting.scheduled_date).toLocaleDateString('en-US', {
-                                  weekday: 'short',
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric'
-                                })}</p>
-                                <p>🕐 {new Date(scheduledMeeting.scheduled_date).toLocaleTimeString('en-US', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                  hour12: true
-                                })}</p>
-                                {scheduledMeeting.agenda && (
-                                  <p>📝 {scheduledMeeting.agenda}</p>
-                                )}
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => handleSchedule1on1(employee.id, `${employee.first_name} ${employee.last_name || ''}`)}
-                              >
-                                Schedule 1:1
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top">
-                              <p>Click to schedule a 1:1 meeting with {employee.first_name}</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-                      <Register11Button
+                      {scheduledMeeting ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="default"
+                              size="sm"
+                              className="bg-green-600 hover:bg-green-700 text-white cursor-default"
+                              onClick={(e) => e.preventDefault()}
+                            >
+                              <Calendar className="mr-1 h-3 w-3" />
+                              Scheduled
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs">
+                            <div className="space-y-1">
+                              <p className="font-medium">Meeting Details:</p>
+                              <p>📅 {new Date(scheduledMeeting.scheduled_date).toLocaleDateString('en-US', {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric'
+                              })}</p>
+                              <p>🕐 {new Date(scheduledMeeting.scheduled_date).toLocaleTimeString('en-US', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true
+                              })}</p>
+                              {scheduledMeeting.agenda && (
+                                <p>📝 {scheduledMeeting.agenda}</p>
+                              )}
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <AddEventButton
+                              variant="outline"
+                              size="sm"
+                              preSelectedEmployeeId={employee.id}
+                            />
+                          </TooltipTrigger>
+                          <TooltipContent side="top">
+                            <p>Click to schedule a 1:1 meeting with {employee.first_name}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                      <RegisterEventButton
                         variant="default"
                         size="sm"
                         preSelectedEmployeeId={employee.id}
@@ -461,7 +447,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                 <div className="text-gray-500">
                   <p className="mb-2">No people under your care found.</p>
                   <p className="text-sm">
-                    Debug info: Role: {userRole}, User email: {user?.email || 'N/A'}, 
+                    Debug info: Role: {userRole}, User email: {user?.email || 'N/A'},
                     Total employees: {employees?.length || 0}
                   </p>
                   <p className="text-sm mt-2">
@@ -489,8 +475,8 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
           <Pagination>
             <PaginationContent>
               <PaginationItem>
-                <PaginationPrevious 
-                  href="#" 
+                <PaginationPrevious
+                  href="#"
                   onClick={(e) => {
                     e.preventDefault();
                     if (currentPage > 1) setCurrentPage(currentPage - 1);
@@ -498,7 +484,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                   className={currentPage === 1 ? 'pointer-events-none opacity-50' : ''}
                 />
               </PaginationItem>
-              
+
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
                 if (
                   page === 1 ||
@@ -531,10 +517,10 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                 }
                 return null;
               })}
-              
+
               <PaginationItem>
-                <PaginationNext 
-                  href="#" 
+                <PaginationNext
+                  href="#"
                   onClick={(e) => {
                     e.preventDefault();
                     if (currentPage < totalPages) setCurrentPage(currentPage + 1);
@@ -547,11 +533,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
         </div>
       )}
 
-      <Schedule11Modal
-        open={scheduleModalOpen}
-        onOpenChange={setScheduleModalOpen}
-        preSelectedEmployeeId={selectedEmployee?.id || ''}
-      />
+
     </div>
   );
 };

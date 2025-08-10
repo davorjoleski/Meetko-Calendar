@@ -41,6 +41,7 @@ import MoodSelector from './MoodSelector';
 import StatusSelector from './StatusSelector';
 import TopicManager from './TopicManager';
 import DateTimeSelector from './DateTimeSelector';
+import { EmployeeAutocomplete } from '../employees/EmployeeAutocomplete';
 
 const topicSchema = z.object({
   topic: z.string().min(1, 'Topic is required'),
@@ -80,8 +81,8 @@ interface Register11ModalProps {
     agenda?: string;
     meeting_date?: Date;
     meeting_time?: string;
-    topics?: Array<{ 
-      topic: string; 
+    topics?: Array<{
+      topic: string;
       notes?: string;
       priority?: 'low' | 'medium' | 'high';
       urgency?: 'low' | 'medium' | 'high';
@@ -119,9 +120,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const [selectedMeeting, setSelectedMeeting] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('register');
   const [selectedExistingMeeting, setSelectedExistingMeeting] = useState<string | null>(null);
-  
+
   const isCompletingScheduledMeeting = !!scheduledMeetingId;
-  
+
   // Get existing meetings for the employee when in connect mode
   const { data: existingMeetings = [] } = useMeetingsByEmployee(
     isCompletingScheduledMeeting ? preSelectedEmployeeId : undefined
@@ -241,11 +242,11 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
       // Create action points from topics and other inputs
       const actionPoints = [];
-      
+
       // Add topics as action points
       if (data.topics && data.topics.length > 0) {
         const validTopics = data.topics.filter(topic => topic.topic.trim() !== '');
-        
+
         validTopics.forEach((topic, index) => {
           actionPoints.push({
             id: `topic-${Date.now()}-${index}`,
@@ -374,9 +375,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
       toast({
         title: isEditMode ? 'Meeting Updated' : isCompletingScheduledMeeting ? 'Meeting Completed' : 'Meeting Registered',
-        description: isEditMode 
+        description: isEditMode
           ? 'Meeting has been updated successfully.'
-          : isCompletingScheduledMeeting 
+          : isCompletingScheduledMeeting
             ? 'Scheduled meeting has been completed successfully.'
             : `One-on-one meeting has been successfully scheduled for ${format(meetingDateTime, 'PPP')} at ${format(meetingDateTime, 'p')}.`,
       });
@@ -490,145 +491,134 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               <TabsTrigger value="register">Register New 1:1</TabsTrigger>
               <TabsTrigger value="connect">Connect to Existing 1:1</TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="register" className="mt-6">
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <FormField
-              control={form.control}
-              name="employee_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Employee *</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    disabled={employeesLoading || isReadOnly}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select an employee" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {employees.map((employee) => (
-                        <SelectItem key={employee.id} value={employee.id}>
-                          {employee.first_name} {employee.last_name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  <FormField
+                    control={form.control}
+                    name="employee_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Employee *</FormLabel>
+                        <EmployeeAutocomplete
+                          employees={employees}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder="Select an employee"
+                          disabled={employeesLoading || isReadOnly}
+                        />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-            <FormField
-              control={form.control}
-              name="meeting_type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Meeting Type *</FormLabel>
-                  <FormControl>
-                    <div className="flex items-center space-x-2">
-                      <Toggle
-                        pressed={field.value === 'online'}
-                        onPressedChange={(pressed) => field.onChange(pressed ? 'online' : 'in_person')}
-                        disabled={isReadOnly}
-                        className="flex items-center space-x-2 px-4 py-2"
-                        variant="outline"
-                      >
-                        <Monitor className="w-4 h-4" />
-                        <span>Online</span>
-                      </Toggle>
-                      <Toggle
-                        pressed={field.value === 'in_person'}
-                        onPressedChange={(pressed) => field.onChange(pressed ? 'in_person' : 'online')}
-                        disabled={isReadOnly}
-                        className="flex items-center space-x-2 px-4 py-2"
-                        variant="outline"
-                      >
-                        <Users className="w-4 h-4" />
-                        <span>In Person</span>
-                      </Toggle>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  <FormField
+                    control={form.control}
+                    name="meeting_type"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Meeting Type *</FormLabel>
+                        <FormControl>
+                          <div className="flex items-center space-x-2">
+                            <Toggle
+                              pressed={field.value === 'online'}
+                              onPressedChange={(pressed) => field.onChange(pressed ? 'online' : 'in_person')}
+                              disabled={isReadOnly}
+                              className="flex items-center space-x-2 px-4 py-2"
+                              variant="outline"
+                            >
+                              <Monitor className="w-4 h-4" />
+                              <span>Online</span>
+                            </Toggle>
+                            <Toggle
+                              pressed={field.value === 'in_person'}
+                              onPressedChange={(pressed) => field.onChange(pressed ? 'in_person' : 'online')}
+                              disabled={isReadOnly}
+                              className="flex items-center space-x-2 px-4 py-2"
+                              variant="outline"
+                            >
+                              <Users className="w-4 h-4" />
+                              <span>In Person</span>
+                            </Toggle>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-            <DateTimeSelector control={form.control} disabled={isReadOnly} />
+                  <DateTimeSelector control={form.control} disabled={isReadOnly} />
 
-            <FormField
-              control={form.control}
-              name="agenda"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Agenda</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Meeting agenda and objectives..."
-                      className="min-h-[80px]"
-                      disabled={isReadOnly}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  <FormField
+                    control={form.control}
+                    name="agenda"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Agenda</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Meeting agenda and objectives..."
+                            className="min-h-[80px]"
+                            disabled={isReadOnly}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-            <TopicManager
-              control={form.control}
-              fields={fields}
-              append={append}
-              remove={remove}
-              disabled={isReadOnly}
-              userRole={user?.role}
-            />
+                  <TopicManager
+                    control={form.control}
+                    fields={fields}
+                    append={append}
+                    remove={remove}
+                    disabled={isReadOnly}
+                    userRole={user?.role}
+                  />
 
-            <FormField
-              control={form.control}
-              name="follow_up"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Follow Up</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Follow-up items and next steps..."
-                      className="min-h-[80px]"
-                      disabled={isReadOnly}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  <FormField
+                    control={form.control}
+                    name="follow_up"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Follow Up</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Follow-up items and next steps..."
+                            className="min-h-[80px]"
+                            disabled={isReadOnly}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-            <FormField
-              control={form.control}
-              name="personal_message"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Personal message (will not be visible to other than the meeting owner)</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Private notes for the meeting owner only..."
-                      className="min-h-[80px]"
-                      disabled={isReadOnly}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  <FormField
+                    control={form.control}
+                    name="personal_message"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Personal message (will not be visible to other than the meeting owner)</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Private notes for the meeting owner only..."
+                            className="min-h-[80px]"
+                            disabled={isReadOnly}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-            <MoodSelector control={form.control} moodScore={moodScore} disabled={isReadOnly} />
+                  <MoodSelector control={form.control} moodScore={moodScore} disabled={isReadOnly} />
 
-            <StatusSelector control={form.control} selectedStatus={selectedStatus} disabled={isReadOnly} />
+                  <StatusSelector control={form.control} selectedStatus={selectedStatus} disabled={isReadOnly} />
 
                   <div className="flex gap-3 pt-4">
                     <Button
@@ -651,7 +641,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 </form>
               </Form>
             </TabsContent>
-            
+
             <TabsContent value="connect" className="mt-6">
               <div className="space-y-6">
                 <div>
@@ -660,7 +650,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     Choose from previously registered 1:1 meetings with this employee that haven't been linked to a scheduled meeting yet.
                   </p>
                 </div>
-                
+
                 {existingMeetings.length === 0 ? (
                   <div className="text-center py-8">
                     <p className="text-gray-500">No existing meetings found for this employee.</p>
@@ -673,11 +663,10 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     {existingMeetings.map((meeting) => (
                       <div
                         key={meeting.id}
-                        className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-                          selectedExistingMeeting === meeting.id
-                            ? 'border-blue-500 bg-blue-50'
-                            : 'border-gray-200 hover:border-gray-300'
-                        }`}
+                        className={`border rounded-lg p-4 cursor-pointer transition-colors ${selectedExistingMeeting === meeting.id
+                          ? 'border-blue-500 bg-blue-50'
+                          : 'border-gray-200 hover:border-gray-300'
+                          }`}
                         onClick={() => setSelectedExistingMeeting(meeting.id)}
                       >
                         <div className="flex items-center justify-between mb-2">
@@ -694,14 +683,14 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                             </span>
                           </div>
                         </div>
-                        
+
                         <div className="flex items-center space-x-4 mb-2">
                           <Badge variant="secondary">
                             Mood: {meeting.mood_score}/5
                           </Badge>
-                          <Badge 
-                            variant={meeting.status === 'healthy' ? 'default' : 
-                                   meeting.status === 'action_needed' ? 'secondary' : 'destructive'}
+                          <Badge
+                            variant={meeting.status === 'healthy' ? 'default' :
+                              meeting.status === 'action_needed' ? 'secondary' : 'destructive'}
                           >
                             {meeting.status.replace('_', ' ')}
                           </Badge>
@@ -709,7 +698,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                             {meeting.meeting_type === 'online' ? 'Online' : 'In Person'}
                           </Badge>
                         </div>
-                        
+
                         {meeting.agenda && (
                           <p className="text-sm text-gray-600 line-clamp-2">
                             <span className="font-medium">Agenda:</span> {meeting.agenda}
@@ -719,7 +708,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     ))}
                   </div>
                 )}
-                
+
                 <div className="flex gap-3 pt-4">
                   <Button
                     type="button"
@@ -750,24 +739,15 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Employee *</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                      disabled={employeesLoading || isReadOnly}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select an employee" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {employees.map((employee) => (
-                          <SelectItem key={employee.id} value={employee.id}>
-                            {employee.first_name} {employee.last_name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <EmployeeAutocomplete
+                        employees={employees}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        placeholder="Select an employee"
+                        disabled={employeesLoading || isReadOnly}
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -896,8 +876,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     className="flex-1"
                     disabled={isSubmitting}
                   >
-                    {isSubmitting 
-                      ? (isEditMode ? 'Updating...' : 'Registering...') 
+                    {isSubmitting
+                      ? (isEditMode ? 'Updating...' : 'Registering...')
                       : (isEditMode ? 'Update Meeting' : 'Register Meeting')
                     }
                   </Button>
