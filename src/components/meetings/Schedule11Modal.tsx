@@ -32,6 +32,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useCreateScheduledMeeting } from '@/hooks/useScheduledMeetings';
 import { useToast } from '@/hooks/use-toast';
+import { useCreateGoogleCalendarEvent, useGetUserGoogleCalendar } from '@/hooks/useGoogleCalendar';
 
 const scheduleFormSchema = z.object({
   employee_id: z.string().min(1, 'Employee is required'),
@@ -57,8 +58,12 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
 }) => {
   const { user, getEffectiveUserId } = useAuth();
   const { data: employees = [] } = useEmployees();
+  const { data: userCalendar } = useGetUserGoogleCalendar(user?.id || '');
   const createScheduledMeeting = useCreateScheduledMeeting();
+  const createCalendarEvent = useCreateGoogleCalendarEvent();
   const { toast } = useToast();
+
+  const hasGoogleCalendar = Boolean(userCalendar?.google_calendar_email);
 
   const form = useForm<ScheduleFormData>({
     resolver: zodResolver(scheduleFormSchema),
@@ -102,10 +107,48 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
         meeting_type: 'one_on_one',
       });
 
-      toast({
-        title: 'Success',
-        description: 'Meeting scheduled successfully!',
-      });
+      // Create Google Calendar event if user has Google Calendar connected
+      if (hasGoogleCalendar && user?.id) {
+        const selectedEmployee = employees.find(emp => emp.id === data.employee_id);
+
+        if (selectedEmployee?.email) {
+          const startDateTime = scheduledDateTime.toISOString();
+          const endDateTime = new Date(scheduledDateTime.getTime() + 30 * 60 * 1000).toISOString(); // 30 minutes later
+
+          try {
+            const calendarEventData = {
+              summary: `1:1 Meeting with ${selectedEmployee.first_name} ${selectedEmployee.last_name}`,
+              description: data.agenda || 'One-on-one meeting',
+              startDateTime,
+              endDateTime,
+              attendeeEmails: [selectedEmployee.email],
+              location: ''
+            };
+
+            await createCalendarEvent.mutateAsync({
+              userId: user.id,
+              eventData: calendarEventData
+            });
+
+            toast({
+              title: 'Meeting Scheduled Successfully! 📅',
+              description: `Meeting scheduled and calendar invitation sent to ${selectedEmployee.first_name} ${selectedEmployee.last_name}`,
+            });
+          } catch (calendarError) {
+            console.error('Calendar event creation failed:', calendarError);
+            toast({
+              title: 'Meeting Scheduled with Warning',
+              description: 'Meeting was scheduled, but calendar event creation failed. Please create the calendar event manually if needed.',
+              variant: 'destructive',
+            });
+          }
+        }
+      } else {
+        toast({
+          title: 'Success',
+          description: 'Meeting scheduled successfully!',
+        });
+      }
 
       onOpenChange(false);
       form.reset();
@@ -131,6 +174,11 @@ const Schedule11Modal: React.FC<Schedule11ModalProps> = ({
           <DialogTitle>Schedule 1:1 Meeting</DialogTitle>
           <DialogDescription>
             Schedule a future one-on-one meeting with an employee. Meetings are automatically set to 30 minutes.
+            {hasGoogleCalendar && (
+              <span className="block mt-1 text-sm text-green-600">
+                📅 Calendar invitation will be sent automatically
+              </span>
+            )}
           </DialogDescription>
         </DialogHeader>
 
