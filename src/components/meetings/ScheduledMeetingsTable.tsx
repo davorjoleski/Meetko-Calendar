@@ -113,7 +113,7 @@ const ScheduledMeetingsTable = () => {
       await cancelScheduledMeeting.mutateAsync(meetingId);
       toast({
         title: 'Success',
-        description: 'Meeting cancelled successfully.',
+        description: 'Meeting cancelled successfully. Google Calendar event has also been removed.',
       });
     } catch (error) {
       console.error('Error cancelling meeting:', error);
