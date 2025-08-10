@@ -9,13 +9,11 @@ import { useToast } from '@/hooks/use-toast'
 import { AlertCircle, Calendar, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useEmployees } from '@/hooks/useEmployees'
-import { 
+import {
   useTestGoogleCalendarConnection,
   useGetUserGoogleCalendar,
   useUpdateUserGoogleCalendar,
-  useCreateGoogleCalendarEvent,
-  useListGoogleCalendars,
-  useListGoogleCalendarEvents
+  useCreateGoogleCalendarEvent
 } from '@/hooks/useGoogleCalendar'
 
 const GoogleCalendarSettings = () => {
@@ -28,15 +26,13 @@ const GoogleCalendarSettings = () => {
   const [isTestingMeeting, setIsTestingMeeting] = useState(false)
 
   const testConnection = useTestGoogleCalendarConnection()
-  const listCalendars = useListGoogleCalendars(user?.id || '')
   const updateUserCalendar = useUpdateUserGoogleCalendar()
   const createEvent = useCreateGoogleCalendarEvent()
-  const listEvents = useListGoogleCalendarEvents()
   const { data: userCalendar, isLoading: isLoadingCalendar, refetch: refetchCalendar } = useGetUserGoogleCalendar(user?.id || '')
 
   const handleConnectGoogleCalendar = () => {
     setIsConnecting(true)
-    
+
     const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID || process.env.VITE_GOOGLE_CALENDAR_CLIENT_ID
     if (!clientId) {
       toast({
@@ -50,7 +46,7 @@ const GoogleCalendarSettings = () => {
 
     const redirectUri = `${window.location.origin}/auth/google-calendar/callback`
     const scope = 'openid profile email https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/userinfo.email'
-    
+
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
       `client_id=${clientId}&` +
       `redirect_uri=${encodeURIComponent(redirectUri)}&` +
@@ -74,7 +70,7 @@ const GoogleCalendarSettings = () => {
 
     try {
       const result = await testConnection.mutateAsync(user.id)
-      
+
       if (result.success) {
         toast({
           title: 'Connection Successful! 📅',
@@ -83,7 +79,7 @@ const GoogleCalendarSettings = () => {
       }
     } catch (error) {
       const errorMessage = error.message || 'Failed to connect to Google Calendar'
-      
+
       // Show a more helpful message if the user needs to connect first
       if (errorMessage.includes('not connected to Google Calendar') || errorMessage.includes('complete the OAuth flow')) {
         toast({
@@ -156,7 +152,7 @@ const GoogleCalendarSettings = () => {
     }
 
     const selectedEmployee = employees.find(emp => emp.id === selectedEmployeeForMeeting)
-    
+
     if (!selectedEmployee?.email) {
       toast({
         title: 'Missing Employee Email',
@@ -225,58 +221,6 @@ const GoogleCalendarSettings = () => {
     }
   }
 
-  const handleListCalendars = async () => {
-    if (!user?.id) {
-      toast({
-        title: 'Error', 
-        description: 'User not found',
-        variant: 'destructive',
-      })
-      return
-    }
-  }
-
-  const handleFetchCalendarEvents = async () => {
-    if (!user?.id) {
-      toast({
-        title: 'Error',
-        description: 'User not found',
-        variant: 'destructive',
-      })
-      return
-    }
-
-    if (!isConnected) {
-      toast({
-        title: 'Calendar Not Connected',
-        description: 'Please connect your Google Calendar first before fetching events.',
-        variant: 'destructive',
-      })
-      return
-    }
-
-    try {
-      const result = await listEvents.mutateAsync(user.id)
-      
-      if (result.success) {
-        console.log('Calendar Events:', result)
-        toast({
-          title: 'Events Fetched Successfully! 📅',
-          description: `Found ${result.events?.length || 0} events. Check console for details.`,
-        })
-      } else {
-        throw new Error(result.error || 'Failed to fetch calendar events')
-      }
-    } catch (error) {
-      console.error('Error fetching calendar events:', error)
-      toast({
-        title: 'Failed to Fetch Events',
-        description: error instanceof Error ? error.message : 'Failed to fetch calendar events',
-        variant: 'destructive',
-      })
-    }
-  }   
-
   // Check if properly connected (has both email and access token)
   const isConnected = userCalendar?.google_calendar_email && userCalendar?.google_calendar_token_expires_at
 
@@ -289,7 +233,7 @@ const GoogleCalendarSettings = () => {
             Organizational Google Calendar Integration
           </CardTitle>
           <CardDescription>
-            Connect your organization's Google Calendar to automatically create meeting events for all 1:1 meetings. 
+            Connect your organization's Google Calendar to automatically create meeting events for all 1:1 meetings.
             All employees will receive calendar invitations from this central calendar account.
           </CardDescription>
         </CardHeader>
@@ -307,7 +251,7 @@ const GoogleCalendarSettings = () => {
                   {isConnected ? 'Connected' : 'Not Connected'}
                 </p>
                 <p className="text-sm text-gray-600">
-                  {isConnected 
+                  {isConnected
                     ? `Organizational Calendar: ${userCalendar.google_calendar_email}`
                     : 'Connect your organization\'s Google Calendar to enable automatic event creation for all employees'
                   }
@@ -316,7 +260,7 @@ const GoogleCalendarSettings = () => {
             </div>
             <div className="flex gap-2">
               {isConnected ? (
-                <Button 
+                <Button
                   onClick={handleTestConnection}
                   disabled={testConnection.isPending}
                   variant="outline"
@@ -325,7 +269,7 @@ const GoogleCalendarSettings = () => {
                   {testConnection.isPending ? 'Testing...' : 'Test Connection'}
                 </Button>
               ) : (
-                <Button 
+                <Button
                   onClick={handleConnectGoogleCalendar}
                   disabled={isConnecting}
                   className="bg-blue-600 hover:bg-blue-700"
@@ -334,22 +278,6 @@ const GoogleCalendarSettings = () => {
                 </Button>
               )}
             </div>
-              <Button
-                onClick={handleListCalendars}
-                disabled={listCalendars.isPending}
-                variant="secondary"
-                size="sm"
-              >
-                {listCalendars.isPending ? 'Fetching Calendars...' : 'List Calendars'}
-              </Button>
-              <Button
-                onClick={handleFetchCalendarEvents}
-                disabled={listEvents.isPending || !isConnected}
-                variant="secondary"
-                size="sm"
-              >
-                {listEvents.isPending ? 'Fetching Events...' : 'Fetch All Events'}
-              </Button>
           </div>
 
           {/* Manual Calendar Email Input */}
@@ -361,15 +289,15 @@ const GoogleCalendarSettings = () => {
               Manually specify the organizational Google Calendar email for meeting invitations (e.g., meetko@yourcompany.com)
             </p>
             <div className="flex gap-2">
-                              <Input
-                  id="calendar-email"
-                  type="email"
-                  placeholder="meetko@yourcompany.com"
-                  value={calendarEmail}
-                  onChange={(e) => setCalendarEmail(e.target.value)}
-                  className="flex-1"
-                />
-              <Button 
+              <Input
+                id="calendar-email"
+                type="email"
+                placeholder="meetko@yourcompany.com"
+                value={calendarEmail}
+                onChange={(e) => setCalendarEmail(e.target.value)}
+                className="flex-1"
+              />
+              <Button
                 onClick={handleUpdateCalendarEmail}
                 disabled={updateUserCalendar.isPending || !calendarEmail.trim()}
                 variant="outline"
@@ -401,7 +329,7 @@ const GoogleCalendarSettings = () => {
               <p className="text-sm text-gray-600 mb-3">
                 Test the Google Calendar integration by scheduling a 1:1 meeting with a selected employee.
               </p>
-              
+
               <div className="space-y-3">
                 <div>
                   <Label htmlFor="employee-meeting-select" className="text-sm font-medium">Select Employee</Label>
@@ -425,8 +353,8 @@ const GoogleCalendarSettings = () => {
                     </p>
                   )}
                 </div>
-                
-                <Button 
+
+                <Button
                   onClick={handleTestCalendarMeeting}
                   disabled={isTestingMeeting || createEvent.isPending || !selectedEmployeeForMeeting || !isConnected}
                   className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
@@ -445,7 +373,7 @@ const GoogleCalendarSettings = () => {
                 <p className="text-xs text-green-600 mt-2">
                   🗓️ This will create an actual 1-hour meeting for tomorrow at 2:00 PM and send an invitation to the selected employee
                 </p>
-                
+
                 {!isConnected && (
                   <p className="text-xs text-amber-600 mt-1">
                     ⚠️ Connect your Google Calendar first to enable meeting creation
@@ -472,7 +400,7 @@ const GoogleCalendarSettings = () => {
           <Alert>
             <ExternalLink className="h-4 w-4" />
             <AlertDescription>
-              <strong>For Administrators:</strong> Google Calendar integration requires OAuth credentials to be configured in environment variables. 
+              <strong>For Administrators:</strong> Google Calendar integration requires OAuth credentials to be configured in environment variables.
               <br />Contact your system administrator to set up <code>VITE_GOOGLE_CALENDAR_CLIENT_ID</code> and <code>GOOGLE_CALENDAR_CLIENT_SECRET</code>.
             </AlertDescription>
           </Alert>

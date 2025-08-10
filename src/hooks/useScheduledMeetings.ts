@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { useDeleteGoogleCalendarEvent } from './useGoogleCalendar';
 import type { Database } from '@/integrations/supabase/types';
 
 export interface ScheduledMeeting {
@@ -17,6 +18,7 @@ export interface ScheduledMeeting {
   created_at: string;
   updated_at: string;
   completed_meeting_id: string | null;
+  google_calendar_event_id: string | null;
   manager: {
     id: string;
     email: string;
@@ -35,7 +37,7 @@ export interface ScheduledMeeting {
 
 export const useScheduledMeetings = () => {
   const { user, userRole, getEffectiveUserId } = useAuth();
-  
+
   return useQuery({
     queryKey: ['scheduled-meetings', user?.id, userRole],
     queryFn: async (): Promise<ScheduledMeeting[]> => {
@@ -58,6 +60,7 @@ export const useScheduledMeetings = () => {
           created_at,
           updated_at,
           completed_meeting_id,
+          google_calendar_event_id,
           manager:users!scheduled_meetings_manager_id_fkey(
             id,
             email,
@@ -87,7 +90,7 @@ export const useScheduledMeetings = () => {
           .select('id')
           .eq('email', user?.email)
           .single();
-        
+
         if (employeeRecord) {
           queryBuilder = queryBuilder.eq('employee_id', employeeRecord.id);
         } else {
@@ -98,7 +101,7 @@ export const useScheduledMeetings = () => {
       // For general_manager, no additional filtering needed (see all scheduled meetings)
 
       const { data, error } = await queryBuilder;
-      
+
       if (error) {
         console.error('Error fetching scheduled meetings:', error);
         throw error;
@@ -115,7 +118,7 @@ export const useScheduledMeetings = () => {
 
 export const useCreateScheduledMeeting = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: async (meetingData: {
       manager_id: string;
@@ -123,6 +126,7 @@ export const useCreateScheduledMeeting = () => {
       scheduled_date: string;
       agenda?: string;
       meeting_type?: string;
+      google_calendar_event_id?: string | null;
     }) => {
       const { data, error } = await supabase
         .from('scheduled_meetings')
@@ -141,7 +145,7 @@ export const useCreateScheduledMeeting = () => {
 
 export const useCompleteScheduledMeeting = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: async ({
       scheduledMeetingId,
@@ -197,9 +201,34 @@ export const useCompleteScheduledMeeting = () => {
 
 export const useCancelScheduledMeeting = () => {
   const queryClient = useQueryClient();
-  
+  const { user } = useAuth();
+  const deleteGoogleCalendarEvent = useDeleteGoogleCalendarEvent();
+
   return useMutation({
     mutationFn: async (scheduledMeetingId: string) => {
+      // First, get the meeting details to check if it has a Google Calendar event ID
+      const { data: meeting, error: fetchError } = await supabase
+        .from('scheduled_meetings')
+        .select('google_calendar_event_id')
+        .eq('id', scheduledMeetingId)
+        .single();
+
+      if (fetchError) throw fetchError;
+
+      // Delete the Google Calendar event if it exists and user is available
+      if (meeting?.google_calendar_event_id && user?.id) {
+        try {
+          await deleteGoogleCalendarEvent.mutateAsync({
+            userId: user.id,
+            eventId: meeting.google_calendar_event_id
+          });
+        } catch (calendarError) {
+          console.warn('Failed to delete Google Calendar event:', calendarError);
+          // Don't throw error here - we still want to cancel the meeting in our system
+        }
+      }
+
+      // Update the meeting status to cancelled
       const { error } = await supabase
         .from('scheduled_meetings')
         .update({ status: 'cancelled' })
@@ -215,7 +244,7 @@ export const useCancelScheduledMeeting = () => {
 
 export const useConnectScheduledMeeting = () => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: async ({
       scheduledMeetingId,

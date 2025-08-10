@@ -30,7 +30,7 @@ const Calendar = () => {
         <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
-        
+
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
             <div className="max-w-6xl mx-auto">
@@ -43,8 +43,8 @@ const Calendar = () => {
                   </p>
                 </div>
               </div>
-              
-              <CalendarManager defaultTab="create" showSettings={true} />
+
+              <CalendarManager defaultTab="list" showSettings={true} />
             </div>
           </div>
         </SidebarInset>

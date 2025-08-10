@@ -4,27 +4,25 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Calendar, Plus, List, BarChart3, AlertCircle, Settings } from 'lucide-react'
+import { Calendar, List, BarChart3, AlertCircle, Settings } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useGetUserGoogleCalendar } from '@/hooks/useGoogleCalendar'
-import CalendarEventCreator from './CalendarEventCreator'
+
 import CalendarEventsList from './CalendarEventsList'
 import useCalendarEvents from '@/hooks/useCalendarEvents'
 
 interface CalendarManagerProps {
-  defaultTab?: 'create' | 'list' | 'stats'
+  defaultTab?: 'list' | 'stats'
   showSettings?: boolean
 }
 
-const CalendarManager = ({ defaultTab = 'create', showSettings = true }: CalendarManagerProps) => {
+const CalendarManager = ({ defaultTab = 'list', showSettings = true }: CalendarManagerProps) => {
   const { user } = useAuth()
   const { data: userCalendar } = useGetUserGoogleCalendar(user?.id || '')
   const { stats, upcomingEvents, todayEvents, isConnected } = useCalendarEvents()
   const [refreshTrigger, setRefreshTrigger] = useState(0)
 
-  const handleEventCreated = () => {
-    setRefreshTrigger(prev => prev + 1)
-  }
+
 
   const handleEventUpdated = () => {
     setRefreshTrigger(prev => prev + 1)
@@ -175,11 +173,7 @@ const CalendarManager = ({ defaultTab = 'create', showSettings = true }: Calenda
 
       {/* Main Content Tabs */}
       <Tabs defaultValue={defaultTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="create" className="flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Create Event
-          </TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="list" className="flex items-center gap-2">
             <List className="h-4 w-4" />
             All Events
@@ -194,10 +188,6 @@ const CalendarManager = ({ defaultTab = 'create', showSettings = true }: Calenda
             Statistics
           </TabsTrigger>
         </TabsList>
-
-        <TabsContent value="create" className="space-y-4">
-          <CalendarEventCreator onEventCreated={handleEventCreated} />
-        </TabsContent>
 
         <TabsContent value="list" className="space-y-4">
           <CalendarEventsList onEventUpdated={handleEventUpdated} refreshTrigger={refreshTrigger} />
@@ -216,8 +206,8 @@ const CalendarManager = ({ defaultTab = 'create', showSettings = true }: Calenda
                   <span className="text-sm">Confirmed</span>
                   <div className="flex items-center gap-2">
                     <div className="w-24 bg-muted rounded-full h-2">
-                      <div 
-                        className="bg-green-600 h-2 rounded-full" 
+                      <div
+                        className="bg-green-600 h-2 rounded-full"
                         style={{ width: `${stats.total > 0 ? (stats.confirmed / stats.total) * 100 : 0}%` }}
                       ></div>
                     </div>
@@ -228,8 +218,8 @@ const CalendarManager = ({ defaultTab = 'create', showSettings = true }: Calenda
                   <span className="text-sm">Tentative</span>
                   <div className="flex items-center gap-2">
                     <div className="w-24 bg-muted rounded-full h-2">
-                      <div 
-                        className="bg-yellow-600 h-2 rounded-full" 
+                      <div
+                        className="bg-yellow-600 h-2 rounded-full"
                         style={{ width: `${stats.total > 0 ? (stats.tentative / stats.total) * 100 : 0}%` }}
                       ></div>
                     </div>
@@ -240,8 +230,8 @@ const CalendarManager = ({ defaultTab = 'create', showSettings = true }: Calenda
                   <span className="text-sm">Cancelled</span>
                   <div className="flex items-center gap-2">
                     <div className="w-24 bg-muted rounded-full h-2">
-                      <div 
-                        className="bg-red-600 h-2 rounded-full" 
+                      <div
+                        className="bg-red-600 h-2 rounded-full"
                         style={{ width: `${stats.total > 0 ? (stats.cancelled / stats.total) * 100 : 0}%` }}
                       ></div>
                     </div>
@@ -262,8 +252,8 @@ const CalendarManager = ({ defaultTab = 'create', showSettings = true }: Calenda
                   <span className="text-sm">Past Events</span>
                   <div className="flex items-center gap-2">
                     <div className="w-24 bg-muted rounded-full h-2">
-                      <div 
-                        className="bg-gray-600 h-2 rounded-full" 
+                      <div
+                        className="bg-gray-600 h-2 rounded-full"
                         style={{ width: `${stats.total > 0 ? (stats.past / stats.total) * 100 : 0}%` }}
                       ></div>
                     </div>
@@ -274,8 +264,8 @@ const CalendarManager = ({ defaultTab = 'create', showSettings = true }: Calenda
                   <span className="text-sm">Today</span>
                   <div className="flex items-center gap-2">
                     <div className="w-24 bg-muted rounded-full h-2">
-                      <div 
-                        className="bg-blue-600 h-2 rounded-full" 
+                      <div
+                        className="bg-blue-600 h-2 rounded-full"
                         style={{ width: `${stats.total > 0 ? (stats.today / stats.total) * 100 : 0}%` }}
                       ></div>
                     </div>
@@ -286,8 +276,8 @@ const CalendarManager = ({ defaultTab = 'create', showSettings = true }: Calenda
                   <span className="text-sm">Upcoming</span>
                   <div className="flex items-center gap-2">
                     <div className="w-24 bg-muted rounded-full h-2">
-                      <div 
-                        className="bg-green-600 h-2 rounded-full" 
+                      <div
+                        className="bg-green-600 h-2 rounded-full"
                         style={{ width: `${stats.total > 0 ? (stats.upcoming / stats.total) * 100 : 0}%` }}
                       ></div>
                     </div>

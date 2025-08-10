@@ -17,8 +17,6 @@ import {
   ExternalLink,
   Loader2,
   AlertCircle,
-  Eye,
-  Edit,
   Trash2
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
@@ -84,7 +82,7 @@ const CalendarEventsList = ({ onEventUpdated, refreshTrigger }: CalendarEventsLi
     setIsLoading(true)
     try {
       const result = await listEvents.mutateAsync(user.id)
-      
+
       if (result.success && result.events) {
         setEvents(result.events)
         toast({
@@ -105,42 +103,11 @@ const CalendarEventsList = ({ onEventUpdated, refreshTrigger }: CalendarEventsLi
     }
   }
 
-  const handleDeleteEvent = async (eventId: string, eventTitle: string) => {
-    if (!user?.id) return
-
-    const confirmed = window.confirm(`Are you sure you want to delete "${eventTitle}"?`)
-    if (!confirmed) return
-
-    try {
-      const result = await deleteEvent.mutateAsync({
-        userId: user.id,
-        eventId
-      })
-
-      if (result.success) {
-        setEvents(prev => prev.filter(event => event.id !== eventId))
-        toast({
-          title: 'Event Deleted',
-          description: `"${eventTitle}" has been deleted from your calendar`,
-        })
-        onEventUpdated?.()
-      } else {
-        throw new Error(result.error || 'Failed to delete event')
-      }
-    } catch (error) {
-      toast({
-        title: 'Failed to Delete Event',
-        description: error instanceof Error ? error.message : 'Unknown error occurred',
-        variant: 'destructive',
-      })
-    }
-  }
-
   const formatDateTime = (dateTime: string | undefined, date: string | undefined) => {
     if (!dateTime && !date) return 'No date'
-    
+
     const eventDate = new Date(dateTime || date || '')
-    
+
     if (date && !dateTime) {
       // All-day event
       return eventDate.toLocaleDateString('en-US', {
@@ -150,7 +117,7 @@ const CalendarEventsList = ({ onEventUpdated, refreshTrigger }: CalendarEventsLi
         day: 'numeric'
       }) + ' (All day)'
     }
-    
+
     return eventDate.toLocaleString('en-US', {
       weekday: 'short',
       year: 'numeric',
@@ -405,22 +372,6 @@ const CalendarEventsList = ({ onEventUpdated, refreshTrigger }: CalendarEventsLi
                       >
                         <ExternalLink className="h-4 w-4" />
                       </Button>
-                      {event.organizer.email === userCalendar?.google_calendar_email && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteEvent(event.id, event.summary)}
-                          disabled={deleteEvent.isPending}
-                          title="Delete event"
-                          className="text-destructive hover:text-destructive"
-                        >
-                          {deleteEvent.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
                     </div>
                   </div>
                 </CardContent>

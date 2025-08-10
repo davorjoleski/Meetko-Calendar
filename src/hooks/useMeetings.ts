@@ -4,7 +4,7 @@ import { useAuth } from './useAuth';
 
 export const useMeetings = () => {
   const { user, userRole, getEffectiveUserId } = useAuth();
-  
+
   return useQuery({
     queryKey: ['meetings', user?.id, userRole],
     queryFn: async () => {
@@ -31,6 +31,7 @@ export const useMeetings = () => {
           manager_id,
           employee_id,
           scheduled_meeting_id,
+          google_calendar_event_id,
           manager:users!meetings_manager_id_fkey(
             id,
             email,
@@ -63,7 +64,7 @@ export const useMeetings = () => {
           .select('id')
           .eq('email', user?.email)
           .single();
-        
+
         if (employeeRecord) {
           queryBuilder = queryBuilder.eq('employee_id', employeeRecord.id);
         } else {
@@ -73,7 +74,7 @@ export const useMeetings = () => {
       }
 
       const { data: meetings, error } = await queryBuilder;
-      
+
       if (error) {
         throw error;
       }
@@ -100,6 +101,7 @@ export const useMeetings = () => {
           manager_id: meeting.manager_id,
           employee_id: meeting.employee_id,
           scheduled_meeting_id: meeting.scheduled_meeting_id,
+          google_calendar_event_id: meeting.google_calendar_event_id,
           manager_name: manager?.full_name || 'Unknown Manager',
           manager_email: manager?.email || '',
           employee_name: employee ? `${employee.first_name} ${employee.last_name || ''}`.trim() : 'Unknown Employee',
@@ -112,7 +114,7 @@ export const useMeetings = () => {
           followups_count: Array.isArray(meeting.followups) ? meeting.followups.length : 0,
         };
       });
-      
+
       return enrichedMeetings;
     },
     enabled: !!user,
@@ -123,7 +125,7 @@ export const useMeetings = () => {
 // This is needed for People Developers to see meetings conducted by other managers
 export const useAllMeetings = () => {
   const { user } = useAuth();
-  
+
   return useQuery({
     queryKey: ['all-meetings'],
     queryFn: async () => {
@@ -140,7 +142,7 @@ export const useAllMeetings = () => {
           employee_id
         `)
         .order('date', { ascending: false });
-      
+
       if (error) {
         throw error;
       }
@@ -154,7 +156,7 @@ export const useAllMeetings = () => {
 // Hook to get meetings for a specific employee (for connecting scheduled meetings)
 export const useMeetingsByEmployee = (employeeId: string | undefined) => {
   const { user, getEffectiveUserId } = useAuth();
-  
+
   return useQuery({
     queryKey: ['meetings-by-employee', employeeId, user?.id],
     queryFn: async () => {
@@ -196,7 +198,7 @@ export const useMeetingsByEmployee = (employeeId: string | undefined) => {
         .eq('manager_id', effectiveUserId)
         .is('scheduled_meeting_id', null) // Only unlinked meetings
         .order('date', { ascending: false });
-      
+
       if (error) {
         throw error;
       }

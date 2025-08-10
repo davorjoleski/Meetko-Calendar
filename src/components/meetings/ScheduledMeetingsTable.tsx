@@ -4,6 +4,16 @@ import { Button } from '../ui/button';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Input } from '../ui/input';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../ui/alert-dialog';
+import {
   Table,
   TableBody,
   TableCell,
@@ -11,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, X, CheckCircle, Search } from 'lucide-react';
+import { Calendar, Clock, X, CheckCircle, Search, ExternalLink } from 'lucide-react';
 import { useScheduledMeetings, useCancelScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
@@ -25,15 +35,17 @@ const ScheduledMeetingsTable = () => {
   const [completeMeetingModalOpen, setCompleteMeetingModalOpen] = useState(false);
   const [selectedMeetingForCompletion, setSelectedMeetingForCompletion] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [meetingToCancel, setMeetingToCancel] = useState<string | null>(null);
 
   // Filter meetings based on search term (now includes manager name)
   const filteredMeetings = scheduledMeetings.filter((meeting) => {
     if (!searchTerm) return true;
-    
+
     const employeeName = `${meeting.employee?.first_name || ''} ${meeting.employee?.last_name || ''}`.toLowerCase();
     const managerName = `${meeting.manager?.full_name || ''}`.toLowerCase();
     const searchLower = searchTerm.toLowerCase();
-    
+
     return employeeName.includes(searchLower) || managerName.includes(searchLower);
   });
 
@@ -56,13 +68,13 @@ const ScheduledMeetingsTable = () => {
   const formatDateTime = (dateString: string) => {
     const date = new Date(dateString);
     return {
-      date: date.toLocaleDateString('en-US', { 
-        month: 'short', 
+      date: date.toLocaleDateString('en-US', {
+        month: 'short',
         day: 'numeric',
         year: 'numeric'
       }),
-      time: date.toLocaleTimeString('en-US', { 
-        hour: 'numeric', 
+      time: date.toLocaleTimeString('en-US', {
+        hour: 'numeric',
         minute: '2-digit',
         hour12: true
       })
@@ -74,7 +86,7 @@ const ScheduledMeetingsTable = () => {
     const dueDate = new Date(scheduledDate);
     const diffHours = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60));
     const diffDays = Math.ceil(diffHours / 24);
-    
+
     if (diffHours < 0) {
       const overdueDays = Math.abs(diffDays);
       return {
@@ -108,12 +120,19 @@ const ScheduledMeetingsTable = () => {
     setCompleteMeetingModalOpen(true);
   };
 
-  const handleCancelMeeting = async (meetingId: string) => {
+  const handleCancelMeetingClick = (meetingId: string) => {
+    setMeetingToCancel(meetingId);
+    setCancelConfirmOpen(true);
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!meetingToCancel) return;
+
     try {
-      await cancelScheduledMeeting.mutateAsync(meetingId);
+      await cancelScheduledMeeting.mutateAsync(meetingToCancel);
       toast({
         title: 'Success',
-        description: 'Meeting cancelled successfully.',
+        description: 'Meeting cancelled successfully. Google Calendar event has also been removed.',
       });
     } catch (error) {
       console.error('Error cancelling meeting:', error);
@@ -122,6 +141,9 @@ const ScheduledMeetingsTable = () => {
         description: 'Failed to cancel meeting. Please try again.',
         variant: 'destructive',
       });
+    } finally {
+      setCancelConfirmOpen(false);
+      setMeetingToCancel(null);
     }
   };
 
@@ -252,6 +274,19 @@ const ScheduledMeetingsTable = () => {
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const startDate = new Date(meeting.scheduled_date);
+                          const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1 hour duration
+                          const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`1:1 Meeting with ${meeting.employee.first_name} ${meeting.employee.last_name}`)}&dates=${startDate.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}/${endDate.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}&details=${encodeURIComponent(meeting.agenda || 'One-on-one meeting')}&location=${encodeURIComponent('Meeting Room')}`;
+                          window.open(googleCalendarUrl, '_blank');
+                        }}
+                        title="View in Google Calendar"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                      <Button
                         variant="default"
                         size="sm"
                         onClick={() => handleCompleteMeeting(meeting.id)}
@@ -263,7 +298,7 @@ const ScheduledMeetingsTable = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleCancelMeeting(meeting.id)}
+                        onClick={() => handleCancelMeetingClick(meeting.id)}
                         className="flex items-center gap-1"
                       >
                         <X className="h-3 w-3" />
@@ -294,15 +329,30 @@ const ScheduledMeetingsTable = () => {
           scheduledMeetingId={selectedMeetingForCompletion}
           preFilledData={{
             agenda: selectedMeeting.agenda || '',
-            meeting_date: new Date(),
-            meeting_time: new Date().toLocaleTimeString('en-US', { 
-              hour12: false, 
-              hour: '2-digit', 
-              minute: '2-digit' 
+            meeting_date: new Date(selectedMeeting.scheduled_date),
+            meeting_time: new Date(selectedMeeting.scheduled_date).toLocaleTimeString('en-US', {
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit'
             })
           }}
         />
       )}
+
+      <AlertDialog open={cancelConfirmOpen} onOpenChange={setCancelConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel Meeting</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to cancel this meeting? This will remove the meeting from the schedule and delete the associated Google Calendar event. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmCancel}>Yes</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };
