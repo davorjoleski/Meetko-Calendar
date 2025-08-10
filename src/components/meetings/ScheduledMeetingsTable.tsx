@@ -29,11 +29,11 @@ const ScheduledMeetingsTable = () => {
   // Filter meetings based on search term (now includes manager name)
   const filteredMeetings = scheduledMeetings.filter((meeting) => {
     if (!searchTerm) return true;
-    
+
     const employeeName = `${meeting.employee?.first_name || ''} ${meeting.employee?.last_name || ''}`.toLowerCase();
     const managerName = `${meeting.manager?.full_name || ''}`.toLowerCase();
     const searchLower = searchTerm.toLowerCase();
-    
+
     return employeeName.includes(searchLower) || managerName.includes(searchLower);
   });
 
@@ -56,13 +56,13 @@ const ScheduledMeetingsTable = () => {
   const formatDateTime = (dateString: string) => {
     const date = new Date(dateString);
     return {
-      date: date.toLocaleDateString('en-US', { 
-        month: 'short', 
+      date: date.toLocaleDateString('en-US', {
+        month: 'short',
         day: 'numeric',
         year: 'numeric'
       }),
-      time: date.toLocaleTimeString('en-US', { 
-        hour: 'numeric', 
+      time: date.toLocaleTimeString('en-US', {
+        hour: 'numeric',
         minute: '2-digit',
         hour12: true
       })
@@ -74,7 +74,7 @@ const ScheduledMeetingsTable = () => {
     const dueDate = new Date(scheduledDate);
     const diffHours = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60));
     const diffDays = Math.ceil(diffHours / 24);
-    
+
     if (diffHours < 0) {
       const overdueDays = Math.abs(diffDays);
       return {
@@ -294,11 +294,11 @@ const ScheduledMeetingsTable = () => {
           scheduledMeetingId={selectedMeetingForCompletion}
           preFilledData={{
             agenda: selectedMeeting.agenda || '',
-            meeting_date: new Date(),
-            meeting_time: new Date().toLocaleTimeString('en-US', { 
-              hour12: false, 
-              hour: '2-digit', 
-              minute: '2-digit' 
+            meeting_date: new Date(selectedMeeting.scheduled_date),
+            meeting_time: new Date(selectedMeeting.scheduled_date).toLocaleTimeString('en-US', {
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit'
             })
           }}
         />
