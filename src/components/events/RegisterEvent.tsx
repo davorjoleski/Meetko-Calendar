@@ -708,7 +708,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                                                     <SelectContent>
                                                         {employees.map((employee) => (
                                                             <SelectItem key={employee.id} value={employee.id}>
-                                                                {employee.first_name} {employee.last_name}
+                                                                {employee.first_name} {employee.last_name} ({employee.email})
                                                             </SelectItem>
                                                         ))}
                                                     </SelectContent>
@@ -957,7 +957,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                                             <SelectContent>
                                                 {employees.map((employee) => (
                                                     <SelectItem key={employee.id} value={employee.id}>
-                                                        {employee.first_name} {employee.last_name}
+                                                        {employee.first_name} {employee.last_name} ({employee.email})
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>

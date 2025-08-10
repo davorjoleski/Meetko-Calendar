@@ -27,7 +27,7 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
         onClick={() => setMeetingModalOpen(true)}
       >
         <Plus className="w-4 h-4 mr-2" />
-        Register Evnet
+        Register Event
       </Button>
 
       <RegisterEvent
