@@ -10,12 +10,12 @@ const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY');
 // Validate environment variables with helpful error messages
 if (!SUPABASE_URL) {
   const envType = getEnvironmentType();
-  throw new Error(`Missing Supabase URL. Please set VITE_SUPABASE_URL in development or SUPABASE_URL/SECRET_SUPABASE_URL in ${envType} environment.`);
+  throw new Error(`Missing Supabase URL. Please set VITE_SUPABASE_URL in development or SUPABASE_URL in ${envType} environment.`);
 }
 
 if (!SUPABASE_ANON_KEY) {
   const envType = getEnvironmentType();
-  throw new Error(`Missing Supabase anonymous key. Please set VITE_SUPABASE_ANON_KEY in development or SUPABASE_ANON_KEY/SECRET_SUPABASE_ANON_KEY in ${envType} environment.`);
+  throw new Error(`Missing Supabase anonymous key. Please set VITE_SUPABASE_ANON_KEY in development or SUPABASE_ANON_KEY in ${envType} environment.`);
 }
 
 // Import the supabase client like this:
