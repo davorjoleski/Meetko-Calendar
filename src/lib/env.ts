@@ -12,11 +12,17 @@
  * Handles environment variable resolution with simple fallback logic
  */
 export const getEnvVar = (key: string): string | undefined => {
-  // Enable debugging in development
+  // Enable debugging in development AND production for troubleshooting
   const isDebug = typeof import.meta !== 'undefined' && import.meta.env?.DEV
   
   if (isDebug) {
     console.group(`🔍 getEnvVar('${key}')`)
+    console.log('Environment info:', {
+      isDev: typeof import.meta !== 'undefined' ? import.meta.env?.DEV : 'unknown',
+      hasImportMeta: typeof import.meta !== 'undefined',
+      hasProcess: typeof process !== 'undefined',
+      processEnvKeys: typeof process !== 'undefined' ? Object.keys(process.env || {}).filter(k => k.includes('SUPABASE')).slice(0, 10) : 'no process'
+    })
   }
   
   // 1. Try VITE environment variables first (development with Vite)
@@ -36,23 +42,36 @@ export const getEnvVar = (key: string): string | undefined => {
     // Try the exact key first
     let value = process.env[key]
     
-    // If it's a VITE_ key and not found, try without the prefix
-    if (!value && key.startsWith('VITE_')) {
-      value = process.env[key.replace('VITE_', '')]
+    if (isDebug) {
+      console.log(`2a. Process env exact (${key}):`, value ? '✅ Found' : '❌ Not found')
     }
     
-    if (isDebug) {
-      console.log(`2. Process env (${key} or ${key.replace('VITE_', '')}):`, value ? '✅ Found' : '❌ Not found')
+    // If it's a VITE_ key and not found, try without the prefix
+    if (!value && key.startsWith('VITE_')) {
+      const nonViteKey = key.replace('VITE_', '')
+      value = process.env[nonViteKey]
+      
+      if (isDebug) {
+        console.log(`2b. Process env without VITE_ (${nonViteKey}):`, value ? '✅ Found' : '❌ Not found')
+      }
     }
     
     if (value) {
-      if (isDebug) console.groupEnd()
+      if (isDebug) {
+        console.log(`✅ Returning value from process.env`)
+        console.groupEnd()
+      }
       return value
     }
   }
   
   if (isDebug) {
     console.log('❌ No value found in any source')
+    console.log('Available environment variables containing SUPABASE:', 
+      typeof process !== 'undefined' && process.env 
+        ? Object.keys(process.env).filter(k => k.includes('SUPABASE'))
+        : 'No process.env available'
+    )
     console.groupEnd()
   }
   
