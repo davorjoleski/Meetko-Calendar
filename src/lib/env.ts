@@ -108,17 +108,18 @@ export const getEnvVar = (key: string): string | undefined => {
     }
   }
   
-  // 2. Try AWS Amplify secrets (process.env.secrets with SECRET_ prefix)
+  // 2. Try AWS Amplify secrets (process.env.secrets without SECRET_ prefix)
   const isAmplify = isAmplifyEnvironment()
   if (isDebug) {
     console.log(`2. Is Amplify environment:`, isAmplify)
   }
   
   if (isAmplify) {
-    // For AWS Amplify secrets, we need to use SECRET_ prefix
+    // For AWS Amplify secrets from process.env.secrets, use the key without SECRET_ prefix
+    // because backend.ts defines them as SUPABASE_URL, SUPABASE_ANON_KEY, etc.
     const secretKey = key.startsWith('VITE_') 
-      ? `SECRET_${key.replace('VITE_', '')}` 
-      : `SECRET_${key}`
+      ? key.replace('VITE_', '') 
+      : key
     
     if (isDebug) {
       console.log(`   Looking for Amplify secret: ${secretKey}`)

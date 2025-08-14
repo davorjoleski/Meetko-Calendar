@@ -40,6 +40,20 @@ const getAmplifyConfig = (): AmplifyConfig | null => {
       }
       return amplifyConfig
     }
+
+    // Check for AWS Amplify secrets in process.env.secrets (JSON format)
+    if (typeof process !== 'undefined' && process.env.secrets) {
+      try {
+        const secrets = JSON.parse(process.env.secrets)
+        amplifyConfig = {
+          aws_project_region: 'us-east-1', // Default region
+          secrets
+        }
+        return amplifyConfig
+      } catch (error) {
+        console.warn('Failed to parse process.env.secrets:', error)
+      }
+    }
   } catch (error) {
     console.warn('Failed to load Amplify config:', error)
   }
