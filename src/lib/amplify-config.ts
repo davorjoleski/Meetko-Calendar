@@ -24,24 +24,27 @@ const getAmplifyConfig = (): AmplifyConfig | null => {
       return amplifyConfig
     }
 
-    // Try to get config from process.env (server-side or build time)
-    if (typeof process !== 'undefined' && process.env.AWS_REGION) {
-      amplifyConfig = {
-        aws_project_region: process.env.AWS_REGION,
-        secrets: {
-          SUPABASE_URL: process.env.SUPABASE_URL,
-          SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
-          SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
-          GOOGLE_CALENDAR_CLIENT_ID: process.env.GOOGLE_CALENDAR_CLIENT_ID,
-          GOOGLE_CALENDAR_CLIENT_SECRET: process.env.GOOGLE_CALENDAR_CLIENT_SECRET,
-          SLACK_BOT_TOKEN: process.env.SLACK_BOT_TOKEN,
-          SLACK_SIGNING_SECRET: process.env.SLACK_SIGNING_SECRET,
+    // First priority: Try direct process.env variables
+    if (typeof process !== 'undefined' && process.env) {
+      // Check for direct environment variables (SUPABASE_URL, SUPABASE_ANON_KEY, etc.)
+      if (process.env.SUPABASE_URL || process.env.SUPABASE_ANON_KEY) {
+        amplifyConfig = {
+          aws_project_region: process.env.AWS_REGION || 'us-east-1',
+          secrets: {
+            SUPABASE_URL: process.env.SUPABASE_URL,
+            SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+            SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+            GOOGLE_CALENDAR_CLIENT_ID: process.env.GOOGLE_CALENDAR_CLIENT_ID,
+            GOOGLE_CALENDAR_CLIENT_SECRET: process.env.GOOGLE_CALENDAR_CLIENT_SECRET,
+            SLACK_BOT_TOKEN: process.env.SLACK_BOT_TOKEN,
+            SLACK_SIGNING_SECRET: process.env.SLACK_SIGNING_SECRET,
+          }
         }
+        return amplifyConfig
       }
-      return amplifyConfig
     }
 
-    // Check for AWS Amplify secrets in process.env.secrets (JSON format)
+    // Second priority: Check for AWS Amplify secrets in process.env.secrets (JSON format)
     if (typeof process !== 'undefined' && process.env.secrets) {
       try {
         const secrets = JSON.parse(process.env.secrets)

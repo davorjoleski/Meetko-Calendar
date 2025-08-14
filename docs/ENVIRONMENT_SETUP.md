@@ -7,8 +7,8 @@ This application supports both development and production environments with auto
 The application uses the following priority order for environment variables:
 
 1. **VITE_*** (Development) - Highest priority
-2. **AWS Amplify Secrets** (Production on AWS Amplify - via process.env.secrets)
-3. **Process Environment** (Other production environments)
+2. **Process Environment** (Direct environment variables like SUPABASE_URL)
+3. **AWS Amplify Secrets** (Production on AWS Amplify - via process.env.secrets)
 4. **SECRET_*** (Legacy fallback)
 
 ## Development Setup
