@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react'
+import { getEnvVar } from '@/lib/env'
 
 export function SlackCallback() {
   const [searchParams] = useSearchParams()
@@ -34,8 +35,8 @@ export function SlackCallback() {
 
       try {
         // Exchange code for access token via Supabase Edge Function
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || process.env.VITE_SUPABASE_URL
-        const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
+        const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+        const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
         
         if (!supabaseUrl || !supabaseAnonKey) {
           setStatus('error')
