@@ -14,6 +14,7 @@ import { useMeetingReminder } from '../../hooks/useMeetingReminder';
 import { usePreMeetingSurvey } from '../../hooks/usePreMeetingSurvey';
 import { useToast } from '../../hooks/use-toast';
 import { supabase } from '../../integrations/supabase/client';
+import { getEnvVar } from '@/lib/env';
 
 const SlackSettings = () => {
   const { user } = useAuth();
@@ -263,7 +264,7 @@ const SlackSettings = () => {
               </p>
               <Button 
                 onClick={() => {
-                  const clientId = import.meta.env.VITE_SLACK_CLIENT_ID || process.env.VITE_SLACK_CLIENT_ID;
+                  const clientId = getEnvVar('VITE_SLACK_CLIENT_ID');
                   if (!clientId) {
                     toast({
                       title: 'Configuration Missing',
