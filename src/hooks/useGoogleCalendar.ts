@@ -137,9 +137,25 @@ export const useCreateGoogleCalendarEvent = () => {
       const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
       const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
       
+      // Debug logging
+      console.log('🔍 Debug Google Calendar Event Creation:')
+      console.log('- Supabase URL:', supabaseUrl ? `${supabaseUrl.substring(0, 20)}...` : 'NOT FOUND')
+      console.log('- Anon Key:', supabaseAnonKey ? `${supabaseAnonKey.substring(0, 20)}...` : 'NOT FOUND')
+      console.log('- User ID:', userId)
+      console.log('- Event Data:', eventData)
+      
       if (!supabaseUrl || !supabaseAnonKey) {
         throw new Error('Missing Supabase configuration')
       }
+
+      const requestBody = {
+        action: 'create_event',
+        userId,
+        eventData
+      }
+
+      console.log('- Request Body:', requestBody)
+      console.log('- Full URL:', `${supabaseUrl}/functions/v1/google-calendar`)
 
       const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
         method: 'POST',
@@ -147,18 +163,20 @@ export const useCreateGoogleCalendarEvent = () => {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${supabaseAnonKey}`
         },
-        body: JSON.stringify({
-          action: 'create_event',
-          userId,
-          eventData
-        })
+        body: JSON.stringify(requestBody)
       })
 
+      console.log('- Response Status:', response.status)
+      console.log('- Response Headers:', Object.fromEntries(response.headers.entries()))
+
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+        const errorText = await response.text()
+        console.log('- Error Response Body:', errorText)
+        throw new Error(`HTTP ${response.status}: ${response.statusText} - ${errorText}`)
       }
 
       const data = await response.json()
+      console.log('- Success Response:', data)
       
       if (!data.success) {
         throw new Error(data.error || 'Failed to create calendar event')
