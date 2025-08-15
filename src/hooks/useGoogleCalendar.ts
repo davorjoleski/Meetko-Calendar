@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
+import { getEnvVar } from '@/lib/env'
 
 interface GoogleCalendarResponse {
   success: boolean
@@ -57,16 +58,34 @@ interface DeleteEventParams {
 export const useExchangeGoogleCalendarCode = () => {
   return useMutation({
     mutationFn: async ({ code, redirectUri }: ExchangeCodeParams): Promise<GoogleCalendarResponse> => {
-      const { data, error } = await supabase.functions.invoke('google-calendar', {
-        body: {
+      const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+      const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Missing Supabase configuration')
+      }
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
           action: 'exchange_oauth_code',
           code,
           redirectUri
-        }
+        })
       })
 
-      if (error) {
-        throw new Error(error.message || 'Failed to exchange Google Calendar code')
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to exchange Google Calendar code')
       }
 
       return data
@@ -77,16 +96,30 @@ export const useExchangeGoogleCalendarCode = () => {
 export const useTestGoogleCalendarConnection = () => {
   return useMutation({
     mutationFn: async (userId: string): Promise<GoogleCalendarResponse> => {
-      const { data, error } = await supabase.functions.invoke('google-calendar', {
-        body: {
+      const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+      const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Missing Supabase configuration')
+      }
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
           action: 'test_connection',
           userId
-        }
+        })
       })
 
-      if (error) {
-        throw new Error(error.message || 'Failed to test Google Calendar connection')
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
       }
+
+      const data = await response.json()
 
       // Handle the case where user needs to connect first
       if (data && !data.success && data.needsConnection) {
@@ -101,16 +134,34 @@ export const useTestGoogleCalendarConnection = () => {
 export const useCreateGoogleCalendarEvent = () => {
   return useMutation({
     mutationFn: async ({ userId, eventData }: CreateEventParams): Promise<GoogleCalendarResponse> => {
-      const { data, error } = await supabase.functions.invoke('google-calendar', {
-        body: {
+      const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+      const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Missing Supabase configuration')
+      }
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
           action: 'create_event',
           userId,
           eventData
-        }
+        })
       })
 
-      if (error) {
-        throw new Error(error.message || 'Failed to create calendar event')
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to create calendar event')
       }
 
       return data
@@ -121,17 +172,35 @@ export const useCreateGoogleCalendarEvent = () => {
 export const useUpdateGoogleCalendarEvent = () => {
   return useMutation({
     mutationFn: async ({ userId, eventId, eventData }: UpdateEventParams): Promise<GoogleCalendarResponse> => {
-      const { data, error } = await supabase.functions.invoke('google-calendar', {
-        body: {
+      const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+      const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Missing Supabase configuration')
+      }
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
           action: 'update_event',
           userId,
           eventId,
           eventData
-        }
+        })
       })
 
-      if (error) {
-        throw new Error(error.message || 'Failed to update calendar event')
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to update calendar event')
       }
 
       return data
@@ -142,16 +211,34 @@ export const useUpdateGoogleCalendarEvent = () => {
 export const useDeleteGoogleCalendarEvent = () => {
   return useMutation({
     mutationFn: async ({ userId, eventId }: DeleteEventParams): Promise<GoogleCalendarResponse> => {
-      const { data, error } = await supabase.functions.invoke('google-calendar', {
-        body: {
+      const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+      const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Missing Supabase configuration')
+      }
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
           action: 'delete_event',
           userId,
           eventId
-        }
+        })
       })
 
-      if (error) {
-        throw new Error(error.message || 'Failed to delete calendar event')
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to delete calendar event')
       }
 
       return data
@@ -195,10 +282,35 @@ export const useListGoogleCalendars = (userId: string) => {
   return useQuery({
     queryKey: ['google-calendars', userId],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke('google-calendar', {
-        body: { action: 'list_calendars', userId }
+      const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+      const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Missing Supabase configuration')
+      }
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
+          action: 'list_calendars',
+          userId
+        })
       })
-      if (error) throw error
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to list calendars')
+      }
+
       return data
     },
     enabled: !!userId,
@@ -228,15 +340,33 @@ export const useGetUserGoogleCalendar = (userId: string) => {
 export const useListGoogleCalendarEvents = () => {
   return useMutation({
     mutationFn: async (userId: string): Promise<GoogleCalendarResponse> => {
-      const { data, error } = await supabase.functions.invoke('google-calendar', {
-        body: {
+      const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+      const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Missing Supabase configuration')
+      }
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
           action: 'list_events',
           userId
-        }
+        })
       })
 
-      if (error) {
-        throw new Error(error.message || 'Failed to fetch calendar events')
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to fetch calendar events')
       }
 
       return data
