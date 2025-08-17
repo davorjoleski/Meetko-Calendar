@@ -18,6 +18,7 @@ import Login from "./pages/Login";
 import Settings from "./pages/Settings";
 import { SlackCallback } from "./pages/SlackCallback";
 import { GoogleCalendarCallback } from "./pages/GoogleCalendarCallback";
+import { GoogleAuthCallback } from "./pages/GoogleAuthCallback";
 import Calendar from "./pages/Calendar";
 import NotFound from "./pages/NotFound";
 
@@ -50,6 +51,7 @@ const App = () => (
             
             <Route path="/auth/slack/callback" element={<SlackCallback />} />
             <Route path="/auth/google-calendar/callback" element={<GoogleCalendarCallback />} />
+            <Route path="/auth/google/callback" element={<GoogleAuthCallback />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

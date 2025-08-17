@@ -81,7 +81,7 @@ serve(async (req) => {
         throw new Error(`Google OAuth error: ${result.error_description || result.error}`)
       }
 
-      // Get user info to get email
+      // Get user info to get email and profile
       const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
         headers: {
           'Authorization': `Bearer ${result.access_token}`
@@ -97,7 +97,13 @@ serve(async (req) => {
           refresh_token: result.refresh_token,
           expires_in: result.expires_in,
           email: userInfo.email,
-          expires_at: new Date(Date.now() + (result.expires_in * 1000)).toISOString()
+          expires_at: new Date(Date.now() + (result.expires_in * 1000)).toISOString(),
+          user_info: {
+            id: userInfo.id,
+            email: userInfo.email,
+            name: userInfo.name,
+            picture: userInfo.picture
+          }
         }),
         {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -151,7 +157,7 @@ serve(async (req) => {
         throw new Error('User not found')
       }
 
-      if (!user.google_calendar_access_token) {
+      if (!user.google_calendar_access_token || user.google_calendar_access_token.trim() === '') {
         throw new Error('User not connected to Google Calendar. Please complete the OAuth flow first.')
       }
 

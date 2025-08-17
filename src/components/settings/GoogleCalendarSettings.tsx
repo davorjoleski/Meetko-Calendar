@@ -81,10 +81,16 @@ const GoogleCalendarSettings = () => {
       const errorMessage = error.message || 'Failed to connect to Google Calendar'
 
       // Show a more helpful message if the user needs to connect first
-      if (errorMessage.includes('not connected to Google Calendar') || errorMessage.includes('complete the OAuth flow')) {
+      if (errorMessage.includes('not connected to Google Calendar') || errorMessage.includes('complete the OAuth flow') || errorMessage.includes('User not found')) {
         toast({
           title: 'Google Calendar Not Connected',
-          description: 'Please click "Connect Organizational Calendar" below to authorize access to your Google Calendar first.',
+          description: 'Your Google Calendar is not set up yet. Please click "Connect Organizational Calendar" below to complete the OAuth authorization first.',
+          variant: 'destructive',
+        })
+      } else if (errorMessage.includes('HTTP 400')) {
+        toast({
+          title: 'Authentication Required',
+          description: 'Your Google Calendar authorization has expired or was not completed. Please reconnect by clicking "Connect Organizational Calendar".',
           variant: 'destructive',
         })
       } else {
@@ -221,8 +227,11 @@ const GoogleCalendarSettings = () => {
     }
   }
 
-  // Check if properly connected (has both email and access token)
-  const isConnected = userCalendar?.google_calendar_email && userCalendar?.google_calendar_token_expires_at
+  // Check if properly connected (has both email and actual access tokens)
+  const isConnected = userCalendar?.google_calendar_email && 
+                     userCalendar?.google_calendar_access_token && 
+                     userCalendar?.google_calendar_access_token.trim() !== '' &&
+                     userCalendar?.google_calendar_token_expires_at
 
   return (
     <div className="space-y-6">
@@ -253,6 +262,8 @@ const GoogleCalendarSettings = () => {
                 <p className="text-sm text-gray-600">
                   {isConnected
                     ? `Organizational Calendar: ${userCalendar.google_calendar_email}`
+                    : userCalendar?.google_calendar_email && !userCalendar?.google_calendar_access_token
+                    ? `Email set (${userCalendar.google_calendar_email}) but OAuth not completed. Click "Connect Organizational Calendar" to authorize.`
                     : 'Connect your organization\'s Google Calendar to enable automatic event creation for all employees'
                   }
                 </p>
