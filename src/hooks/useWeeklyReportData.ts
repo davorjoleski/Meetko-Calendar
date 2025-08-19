@@ -80,7 +80,7 @@ export const useWeeklyReportData = (weekStart: Date, weekEnd: Date) => {
           date,
           mood_score,
           status,
-          action_points,
+
           followups,
           employee:employees!meetings_employee_id_fkey(
             id,
@@ -108,6 +108,24 @@ export const useWeeklyReportData = (weekStart: Date, weekEnd: Date) => {
       if (currentWeekError) {
         console.error('Error fetching current week meetings:', currentWeekError);
         throw currentWeekError;
+      }
+
+      const meetingIds = (currentWeekMeetings || []).map(m => m.id);
+      let actionPointsByMeeting: Record<string, any[]> = {};
+      if (meetingIds.length > 0) {
+        const { data: actionPointsData, error: actionPointsError } = await supabase
+          .from('action_points')
+          .select('id, meeting_id, title, description, status, priority, due_date, created_at')
+          .in('meeting_id', meetingIds);
+
+        if (!actionPointsError && actionPointsData) {
+          actionPointsByMeeting = actionPointsData.reduce((acc: Record<string, any[]>, ap) => {
+            const key = ap.meeting_id as string;
+            if (!acc[key]) acc[key] = [];
+            acc[key].push(ap);
+            return acc;
+          }, {});
+        }
       }
 
       // Get previous week meetings for trend comparison
@@ -163,32 +181,18 @@ export const useWeeklyReportData = (weekStart: Date, weekEnd: Date) => {
       let overdueActionItems = 0;
 
       currentWeekMeetings?.forEach(meeting => {
-        const parseActionPoints = (actionPoints: any): any[] => {
-          if (!actionPoints) return [];
-          if (Array.isArray(actionPoints)) return actionPoints;
-          if (typeof actionPoints === 'string') {
-            try {
-              return JSON.parse(actionPoints);
-            } catch {
-              return [];
-            }
-          }
-          return [];
-        };
-
-        const actionPoints = parseActionPoints(meeting.action_points);
         const followups = Array.isArray(meeting.followups) ? meeting.followups : [];
-        const allItems = [...actionPoints, ...followups];
+        const aps = actionPointsByMeeting[meeting.id] || [];
+        const allItems = [...followups, ...aps];
 
         totalActionItems += allItems.length;
-        
+
         allItems.forEach(item => {
           if (item.status === 'completed') {
             completedActionItems++;
-          } else if (item.status === 'pending' || !item.status) {
+          } else if (item.status === 'pending' || !item.status || item.status === 'in_progress' || item.status === 'on_hold') {
             pendingActionItems++;
-            
-            // Check if overdue (more than 7 days old)
+
             const itemDate = new Date(item.created_at || meeting.date);
             const daysSinceCreated = Math.floor((new Date().getTime() - itemDate.getTime()) / (1000 * 60 * 60 * 24));
             if (daysSinceCreated > 7) {
@@ -243,19 +247,6 @@ export const useWeeklyReportData = (weekStart: Date, weekEnd: Date) => {
 
       currentWeekMeetings?.forEach(meeting => {
         if (meeting.employee) {
-          const parseActionPoints = (actionPoints: any): any[] => {
-            if (!actionPoints) return [];
-            if (Array.isArray(actionPoints)) return actionPoints;
-            if (typeof actionPoints === 'string') {
-              try {
-                return JSON.parse(actionPoints);
-              } catch {
-                return [];
-              }
-            }
-            return [];
-          };
-
           const employeeData: EmployeeStatusData = {
             employeeId: meeting.employee.id,
             employeeName: `${meeting.employee.first_name} ${meeting.employee.last_name}`,
@@ -264,7 +255,7 @@ export const useWeeklyReportData = (weekStart: Date, weekEnd: Date) => {
             meetingDate: meeting.date,
             moodScore: meeting.mood_score || 0,
             status: meeting.status as 'healthy' | 'action_needed' | 'critical',
-            actionPoints: parseActionPoints(meeting.action_points),
+            actionPoints: actionPointsByMeeting[meeting.id] || [],
             followups: Array.isArray(meeting.followups) ? meeting.followups : [],
             meetingId: meeting.id,
           };

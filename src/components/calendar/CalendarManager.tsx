@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Calendar, List, BarChart3, AlertCircle, Settings } from 'lucide-react'
+import { Calendar, List, BarChart3, AlertCircle, Settings, ChevronDown, ChevronUp } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useGetUserGoogleCalendar } from '@/hooks/useGoogleCalendar'
 
 import CalendarEventsList from './CalendarEventsList'
-import useCalendarEvents from '@/hooks/useCalendarEvents'
+import DatabaseEventsList from './DatabaseEventsList'
+import CalendarSyncWidget from './CalendarSyncWidget'
+import { useCalendarSync } from '@/hooks/useCalendarSync'
 
 interface CalendarManagerProps {
   defaultTab?: 'list' | 'stats'
@@ -19,13 +21,110 @@ interface CalendarManagerProps {
 const CalendarManager = ({ defaultTab = 'list', showSettings = true }: CalendarManagerProps) => {
   const { user } = useAuth()
   const { data: userCalendar } = useGetUserGoogleCalendar(user?.id || '')
-  const { stats, upcomingEvents, todayEvents, isConnected } = useCalendarEvents()
+  const {
+    dbEvents,
+    delta,
+    isLoading,
+    syncStatus,
+    syncError,
+    performSync,
+    applySyncChanges,
+    clearDelta
+  } = useCalendarSync()
   const [refreshTrigger, setRefreshTrigger] = useState(0)
+  const [isTodayEventsExpanded, setIsTodayEventsExpanded] = useState(false)
+  
+  const isConnected = userCalendar?.google_calendar_email && userCalendar?.google_calendar_token_expires_at
 
+  // Compute stats and event lists from database events
+  const { stats, todayEvents, upcomingEvents } = useMemo(() => {
+    const now = new Date()
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000)
+    const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
 
+    // Convert database events to a format similar to Google Calendar events
+    const formattedEvents = dbEvents.map(event => ({
+      id: event.google_event_id,
+      summary: event.summary,
+      description: event.description,
+      start: {
+        dateTime: event.start_datetime,
+        date: event.start_date,
+        timeZone: event.timezone
+      },
+      end: {
+        dateTime: event.end_datetime,
+        date: event.end_date,
+        timeZone: event.timezone
+      },
+      attendees: event.attendees ? JSON.parse(JSON.stringify(event.attendees)) : [],
+      location: event.location,
+      htmlLink: event.html_link,
+      status: event.status || 'confirmed',
+      created: event.google_created_at || event.created_at,
+      updated: event.google_updated_at || event.updated_at,
+      organizer: event.organizer ? JSON.parse(JSON.stringify(event.organizer)) : null,
+      importance_flag: event.importance_flag
+    }))
+
+    // Get today's events
+    const todayEventsFiltered = formattedEvents.filter(event => {
+      const eventDate = new Date(event.start.dateTime || event.start.date || '')
+      return eventDate >= today && eventDate < tomorrow
+    }).sort((a, b) => {
+      const dateA = new Date(a.start.dateTime || a.start.date || '')
+      const dateB = new Date(b.start.dateTime || b.start.date || '')
+      return dateA.getTime() - dateB.getTime()
+    })
+
+    // Get upcoming events (next 7 days)
+    const upcomingEventsFiltered = formattedEvents.filter(event => {
+      const eventDate = new Date(event.start.dateTime || event.start.date || '')
+      return eventDate >= now && eventDate <= nextWeek
+    }).sort((a, b) => {
+      const dateA = new Date(a.start.dateTime || a.start.date || '')
+      const dateB = new Date(b.start.dateTime || b.start.date || '')
+      return dateA.getTime() - dateB.getTime()
+    })
+
+    // Calculate stats
+    const totalEvents = formattedEvents.length
+    const upcomingCount = formattedEvents.filter(event => {
+      const eventDate = new Date(event.start.dateTime || event.start.date || '')
+      return eventDate > now
+    }).length
+    const pastCount = formattedEvents.filter(event => {
+      const eventDate = new Date(event.start.dateTime || event.start.date || '')
+      return eventDate <= now
+    }).length
+    const confirmedCount = formattedEvents.filter(e => e.status === 'confirmed').length
+    const tentativeCount = formattedEvents.filter(e => e.status === 'tentative').length
+    const cancelledCount = formattedEvents.filter(e => e.status === 'cancelled').length
+
+    const statsData = {
+      total: totalEvents,
+      upcoming: upcomingCount,
+      past: pastCount,
+      today: todayEventsFiltered.length,
+      confirmed: confirmedCount,
+      tentative: tentativeCount,
+      cancelled: cancelledCount
+    }
+
+    return {
+      stats: statsData,
+      todayEvents: todayEventsFiltered,
+      upcomingEvents: upcomingEventsFiltered
+    }
+  }, [dbEvents])
 
   const handleEventUpdated = () => {
     setRefreshTrigger(prev => prev + 1)
+  }
+
+  const handleToggleTodayEvents = () => {
+    setIsTodayEventsExpanded(prev => !prev)
   }
 
   if (!isConnected) {
@@ -92,6 +191,17 @@ const CalendarManager = ({ defaultTab = 'list', showSettings = true }: CalendarM
         </CardContent>
       </Card>
 
+      {/* Calendar Sync Widget */}
+      <CalendarSyncWidget
+        delta={delta}
+        isLoading={isLoading}
+        syncStatus={syncStatus}
+        syncError={syncError}
+        onSync={performSync}
+        onApplyChanges={applySyncChanges}
+        onClearDelta={clearDelta}
+      />
+
       {/* Quick Stats */}
       {(todayEvents.length > 0 || upcomingEvents.length > 0) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -106,7 +216,7 @@ const CalendarManager = ({ defaultTab = 'list', showSettings = true }: CalendarM
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {todayEvents.slice(0, 3).map((event) => (
+                {(isTodayEventsExpanded ? todayEvents : todayEvents.slice(0, 3)).map((event) => (
                   <div key={event.id} className="flex items-center justify-between p-2 bg-muted/50 rounded">
                     <div>
                       <div className="font-medium text-sm">{event.summary}</div>
@@ -124,9 +234,24 @@ const CalendarManager = ({ defaultTab = 'list', showSettings = true }: CalendarM
                   </div>
                 ))}
                 {todayEvents.length > 3 && (
-                  <div className="text-center text-sm text-muted-foreground">
-                    +{todayEvents.length - 3} more events
-                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleToggleTodayEvents}
+                    className="w-full mt-2 text-sm text-muted-foreground hover:text-foreground"
+                  >
+                    {isTodayEventsExpanded ? (
+                      <>
+                        Show Less
+                        <ChevronUp className="h-4 w-4 ml-2" />
+                      </>
+                    ) : (
+                      <>
+                        Show {todayEvents.length - 3} More Events
+                        <ChevronDown className="h-4 w-4 ml-2" />
+                      </>
+                    )}
+                  </Button>
                 )}
               </CardContent>
             </Card>
@@ -190,7 +315,7 @@ const CalendarManager = ({ defaultTab = 'list', showSettings = true }: CalendarM
         </TabsList>
 
         <TabsContent value="list" className="space-y-4">
-          <CalendarEventsList onEventUpdated={handleEventUpdated} refreshTrigger={refreshTrigger} />
+          <DatabaseEventsList onEventUpdated={handleEventUpdated} />
         </TabsContent>
 
         <TabsContent value="stats" className="space-y-4">

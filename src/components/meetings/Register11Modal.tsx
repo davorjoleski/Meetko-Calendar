@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { Monitor, Users, Calendar, Clock } from 'lucide-react';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useAuth } from '@/hooks/useAuth';
+import { createActionPointsFromMeetingData, convertActionPointsToTopics, updateActionPointsFromTopics } from '../../utils/actionPointsUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useCompleteScheduledMeeting, useConnectScheduledMeeting } from '@/hooks/useScheduledMeetings';
@@ -43,11 +44,13 @@ import TopicManager from './TopicManager';
 import DateTimeSelector from './DateTimeSelector';
 import { EmployeeAutocomplete } from '../employees/EmployeeAutocomplete';
 
+
 const topicSchema = z.object({
+  id: z.string().optional(), // Action point ID for updates
   topic: z.string().min(1, 'Topic is required'),
   notes: z.string().optional(),
-  priority: z.enum(['low', 'medium', 'high']).optional(),
-  urgency: z.enum(['low', 'medium', 'high']).optional(),
+  priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
+  urgency: z.enum(['low', 'medium', 'high', 'critical']).optional(),
   status: z.enum(['pending', 'completed', 'cancelled']).optional(),
   status_of_completion: z.string().optional(),
 });
@@ -84,8 +87,7 @@ interface Register11ModalProps {
     topics?: Array<{
       topic: string;
       notes?: string;
-      priority?: 'low' | 'medium' | 'high';
-      urgency?: 'low' | 'medium' | 'high';
+      priority?: 'low' | 'medium' | 'high' | 'critical';
       status?: 'pending' | 'completed' | 'cancelled';
       status_of_completion?: string;
     }>;
@@ -145,16 +147,17 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: 'topics',
   });
 
-  // Fetch existing meeting data when editing
+  // Fetch existing meeting data and action points
   useEffect(() => {
     const fetchMeetingData = async () => {
       if (existingMeetingId && open) {
         try {
+          // Fetch meeting data
           const { data: meeting, error } = await supabase
             .from('meetings')
             .select('*, employee:employees!meetings_employee_id_fkey(*)')
@@ -166,10 +169,30 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
             return;
           }
 
+          // Fetch action points for this meeting
+          const { data: actionPoints, error: actionPointsError } = await supabase
+            .from('action_points')
+            .select('*')
+            .eq('meeting_id', existingMeetingId)
+            .order('created_at', { ascending: true });
+
+          if (actionPointsError) {
+            console.error('Error fetching action points:', actionPointsError);
+          }
+
           if (meeting) {
             setSelectedMeeting(meeting);
             // Set the employee_id from the meeting data
             form.setValue('employee_id', meeting.employee_id);
+
+            // Convert action points to topics and update field array
+            if (actionPoints && actionPoints.length > 0) {
+              const topicsFromActionPoints = convertActionPointsToTopics(actionPoints);
+              replace(topicsFromActionPoints);
+            } else {
+              // If no action points, ensure at least one empty topic
+              replace([{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }]);
+            }
           }
         } catch (error) {
           console.error('Error fetching meeting data:', error);
@@ -195,8 +218,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     }
   }, [open]);
 
-  // Update form when preFilledData changes
+  // Update form when preFilledData changes (skip in edit mode to avoid overwriting fetched action points)
   useEffect(() => {
+    if (isEditMode) return;
     if (preFilledData && open) {
       form.reset({
         employee_id: selectedMeeting?.employee_id || preSelectedEmployeeId || '',
@@ -206,14 +230,14 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         meeting_time: preFilledData.meeting_time || '10:00',
         agenda: preFilledData.agenda || '',
         meeting_date: preFilledData.meeting_date,
-        topics: preFilledData.topics || [{ topic: '', notes: '', priority: 'medium', urgency: 'medium' }],
+        topics: preFilledData.topics || [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
         follow_up: preFilledData.follow_up || '',
         status_reason: preFilledData.status_reason || '',
         action_items: preFilledData.action_items || '',
         personal_message: preFilledData.personal_message || '',
       });
     }
-  }, [preFilledData, open, form, preSelectedEmployeeId, selectedMeeting]);
+  }, [preFilledData, open, form, preSelectedEmployeeId, selectedMeeting, isEditMode]);
 
   const moodScore = form.watch('mood_score');
   const selectedStatus = form.watch('status');
@@ -240,59 +264,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       const meetingDateTime = new Date(data.meeting_date);
       meetingDateTime.setHours(hours, minutes, 0, 0);
 
-      // Create action points from topics and other inputs
+      // Legacy action points and followups for backward compatibility
       const actionPoints = [];
-
-      // Add topics as action points
-      if (data.topics && data.topics.length > 0) {
-        const validTopics = data.topics.filter(topic => topic.topic.trim() !== '');
-
-        validTopics.forEach((topic, index) => {
-          actionPoints.push({
-            id: `topic-${Date.now()}-${index}`,
-            type: 'topic',
-            description: topic.topic,
-            notes: topic.notes || '',
-            status: topic.status || 'pending',
-            status_of_completion: topic.status_of_completion || '',
-            priority: topic.priority || 'medium',
-            urgency: topic.urgency || 'medium',
-            created_at: new Date().toISOString(),
-            completed_at: topic.status === 'completed' ? new Date().toISOString() : null
-          });
-        });
-      }
-
-      // Add follow-up items
       const followups = [];
-      if (data.follow_up && data.follow_up.trim()) {
-        followups.push({
-          id: `followup-${Date.now()}`,
-          description: data.follow_up,
-          status: 'pending',
-          status_of_completion: '',
-          priority: 'medium',
-          urgency: 'medium',
-          created_at: new Date().toISOString(),
-          completed_at: null
-        });
-      }
-
-      // Add action items if status requires action
-      if (selectedStatus === 'action_needed' && data.action_items && data.action_items.trim()) {
-        actionPoints.push({
-          id: `action-${Date.now()}`,
-          type: 'action_item',
-          description: data.action_items,
-          status: 'pending',
-          status_of_completion: '',
-          priority: 'high',
-          urgency: 'high',
-          created_at: new Date().toISOString(),
-          completed_at: null,
-          notes: 'Action needed item'
-        });
-      }
 
       if (isEditMode && existingMeetingId) {
         // Update existing meeting
@@ -305,7 +279,6 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           agenda: data.agenda || null,
           meeting_type: data.meeting_type,
           personal_message: data.personal_message || null,
-          action_points: actionPoints,
           followups: followups,
         };
 
@@ -319,9 +292,25 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           throw updateError;
         }
 
+        // Update action points from topics data
+        await updateActionPointsFromTopics({
+          meetingId: existingMeetingId,
+          topics: (data.topics || []).map(topic => ({
+            id: topic.id,
+            topic: topic.topic || '',
+            notes: topic.notes,
+            priority: topic.priority,
+            urgency: topic.urgency,
+            status: topic.status,
+            status_of_completion: topic.status_of_completion,
+          })),
+          assignedById: effectiveUserId,
+          updatedById: effectiveUserId,
+        });
+
         toast({
           title: 'Meeting Updated',
-          description: 'Meeting has been updated successfully.',
+          description: 'Meeting and action points have been updated successfully.',
         });
       } else if (isCompletingScheduledMeeting && scheduledMeetingId) {
         // Complete a scheduled meeting
@@ -336,14 +325,34 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           agenda: data.agenda || null,
           meeting_type: data.meeting_type,
           personal_message: data.personal_message || null,
-          action_points: actionPoints,
+
           followups: followups,
         };
 
-        await completeScheduledMeeting.mutateAsync({
+        const completedMeeting = await completeScheduledMeeting.mutateAsync({
           scheduledMeetingId,
           meetingData,
         });
+
+        // Create action points using new system
+        if (completedMeeting) {
+          await createActionPointsFromMeetingData({
+            meetingId: completedMeeting.id,
+            topics: (data.topics || []).map(topic => ({
+              topic: topic.topic || '',
+              notes: topic.notes,
+              priority: topic.priority,
+              urgency: topic.urgency,
+              status: topic.status,
+              status_of_completion: topic.status_of_completion,
+            })),
+            actionItems: data.action_items,
+            followUp: data.follow_up,
+            status: data.status,
+            assignedById: effectiveUserId,
+            createdById: effectiveUserId,
+          });
+        }
       } else {
         // Create a new meeting record
         const meetingData = {
@@ -357,7 +366,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           meeting_type: data.meeting_type,
           personal_message: data.personal_message || null,
           summary: '', // Will be filled later when meeting is completed
-          action_points: actionPoints,
+
           followups: followups,
         };
 
@@ -370,6 +379,26 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         if (meetingError) {
           console.error('Error creating meeting:', meetingError);
           throw meetingError;
+        }
+
+        // Create action points using new system
+        if (createdMeeting) {
+          await createActionPointsFromMeetingData({
+            meetingId: createdMeeting.id,
+            topics: (data.topics || []).map(topic => ({
+              topic: topic.topic || '',
+              notes: topic.notes,
+              priority: topic.priority,
+              urgency: topic.urgency,
+              status: topic.status,
+              status_of_completion: topic.status_of_completion,
+            })),
+            actionItems: data.action_items,
+            followUp: data.follow_up,
+            status: data.status,
+            assignedById: effectiveUserId,
+            createdById: effectiveUserId,
+          });
         }
       }
 

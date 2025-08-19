@@ -12,6 +12,7 @@ import Home from "./pages/Home";
 import Employees from "./pages/Employees";
 import EmployeeDetails from "./pages/EmployeeDetails";
 import Meetings from "./pages/Meetings";
+import Actions from "./pages/Actions";
 import WeeklyReport from "./pages/WeeklyReport";
 import SelectUser from "./pages/SelectUser";
 import Login from "./pages/Login";
@@ -44,6 +45,9 @@ const App = () => (
             <Route path="/employees" element={<ProtectedRoute><Employees /></ProtectedRoute>} />
             <Route path="/employees/:id" element={<ProtectedRoute><EmployeeDetails /></ProtectedRoute>} />
             <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
+            <Route path="/meetings/my" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
+            <Route path="/actions" element={<ProtectedRoute><Actions /></ProtectedRoute>} />
+            <Route path="/actions/my" element={<ProtectedRoute><Actions /></ProtectedRoute>} />
             <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
             <Route path="/weekly-report" element={<ProtectedRoute><WeeklyReport /></ProtectedRoute>} />
             <Route path="/select-user" element={<ProtectedRoute><SelectUser /></ProtectedRoute>} />

@@ -2,163 +2,93 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
-export interface PendingActionItem {
-  id: string;
-  meetingId: string;
-  type: 'topic' | 'action_item' | 'followup';
-  description: string;
-  notes?: string;
-  priority: 'low' | 'medium' | 'high';
-  urgency: 'low' | 'medium' | 'high';
-  status: 'pending' | 'completed' | 'cancelled';
-  created_at: string;
-  completed_at?: string;
-  status_of_completion?: string;
-  employeeName: string;
-  meetingDate: string;
-}
-
 const usePendingActionItems = () => {
-  const { getEffectiveUserId, user } = useAuth();
-
+  const { user, getEffectiveUserId } = useAuth();
+  
   return useQuery({
-    queryKey: ['pendingActionItems', getEffectiveUserId()],
+    queryKey: ['pendingActionItems', user?.id],
     queryFn: async () => {
       const effectiveUserId = getEffectiveUserId();
       if (!effectiveUserId) {
-        throw new Error('User not authenticated');
+        return [];
       }
 
-      // Fetch meetings based on user role
-      let query = supabase
-        .from('meetings')
+      // Query the dedicated action_points table for pending items
+      const { data: actionPoints, error } = await supabase
+        .from('action_points')
         .select(`
           id,
-          date,
-          action_points,
-          followups,
-          employee:employees!meetings_employee_id_fkey(
-            first_name,
-            last_name
+          title,
+          description,
+          status,
+          priority,
+          urgency,
+          due_date,
+          created_at,
+          meeting_id,
+          owner_id,
+          meetings!inner(
+            id,
+            date,
+            manager_id,
+            employee_id,
+            employee:employees!meetings_employee_id_fkey(
+              first_name,
+              last_name,
+              email
+            )
           )
-        `);
-
-      // Filter meetings based on user role
-      if (user?.role === 'people_developer') {
-        // People developers see meetings they personally conducted
-        query = query.eq('manager_id', effectiveUserId);
-      } else if (user?.role === 'people_manager') {
-        // People managers see meetings they conducted
-        query = query.eq('manager_id', effectiveUserId);
-      } else if (user?.role === 'general_manager') {
-        // General managers see all meetings
-        // No additional filter needed
-      } else if (user?.role === 'employee') {
-        // Employees see meetings where they were the employee
-        query = query.eq('employee_id', effectiveUserId);
-      } else {
-        // Default: see meetings they conducted
-        query = query.eq('manager_id', effectiveUserId);
-      }
-
-      const { data: meetings, error } = await query;
+        `)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Error fetching meetings for action items:', error);
+        console.error('Error fetching pending action items:', error);
         throw error;
       }
 
-      const pendingItems: PendingActionItem[] = [];
+      // Filter based on user role and permissions
+      const filteredActionPoints = actionPoints?.filter(actionPoint => {
+        const meeting = actionPoint.meetings;
+        if (!meeting) return false;
 
-      meetings?.forEach((meeting) => {
-        const employeeName = meeting.employee 
-          ? `${meeting.employee.first_name} ${meeting.employee.last_name}`
-          : 'Unknown Employee';
+        // User can see action points if they are:
+        // 1. The owner of the action point
+        // 2. The manager who conducted the meeting
+        // 3. The employee who was in the meeting
+        return (
+          actionPoint.owner_id === effectiveUserId ||
+          meeting.manager_id === effectiveUserId ||
+          meeting.employee_id === effectiveUserId
+        );
+      }) || [];
 
-        // Parse action_points (topics and action items)
-        if (meeting.action_points) {
-          let actionPoints: any[] = [];
-          
-          try {
-            if (Array.isArray(meeting.action_points)) {
-              actionPoints = meeting.action_points;
-            } else if (typeof meeting.action_points === 'string') {
-              actionPoints = JSON.parse(meeting.action_points);
-            } else {
-              actionPoints = [];
-            }
-          } catch (e) {
-            console.warn('Failed to parse action_points for meeting:', meeting.id);
-            actionPoints = [];
-          }
-
-          actionPoints.forEach((item) => {
-            if (item.status === 'pending' || !item.status) {
-              pendingItems.push({
-                id: item.id || `${meeting.id}-${Math.random()}`,
-                meetingId: meeting.id,
-                type: item.type || 'topic',
-                description: item.description || '',
-                notes: item.notes || '',
-                priority: item.priority || 'medium',
-                urgency: item.urgency || 'medium',
-                status: item.status || 'pending',
-                created_at: item.created_at || meeting.date,
-                completed_at: item.completed_at,
-                status_of_completion: item.status_of_completion || '',
-                employeeName,
-                meetingDate: meeting.date
-              });
-            }
-          });
-        }
-
-        // Parse followups
-        if (meeting.followups && Array.isArray(meeting.followups)) {
-          meeting.followups.forEach((item: any) => {
-            if (item.status === 'pending' || !item.status) {
-              pendingItems.push({
-                id: item.id || `${meeting.id}-followup-${Math.random()}`,
-                meetingId: meeting.id,
-                type: 'followup',
-                description: item.description || '',
-                notes: '',
-                priority: item.priority || 'medium',
-                urgency: item.urgency || 'medium',
-                status: item.status || 'pending',
-                created_at: item.created_at || meeting.date,
-                completed_at: item.completed_at,
-                status_of_completion: item.status_of_completion || '',
-                employeeName,
-                meetingDate: meeting.date
-              });
-            }
-          });
-        }
+      // Transform the data to match the expected format
+      const transformedItems = filteredActionPoints.map(actionPoint => {
+        const meeting = actionPoint.meetings;
+        const employee = meeting?.employee;
+        
+        return {
+          id: actionPoint.id,
+          description: actionPoint.title,
+          notes: actionPoint.description || '',
+          status: actionPoint.status,
+          priority: actionPoint.priority || 'medium',
+          urgency: actionPoint.urgency || 'medium',
+          due_date: actionPoint.due_date,
+          created_at: actionPoint.created_at,
+          meeting_id: actionPoint.meeting_id,
+          meeting_date: meeting?.date,
+          employee_name: employee ? `${employee.first_name} ${employee.last_name}`.trim() : 'Unknown Employee',
+          employee_email: employee?.email || '',
+        };
       });
 
-      // Sort by urgency and priority
-      pendingItems.sort((a, b) => {
-        const urgencyOrder = { high: 3, medium: 2, low: 1 };
-        const priorityOrder = { high: 3, medium: 2, low: 1 };
-        
-        const aScore = urgencyOrder[a.urgency] + priorityOrder[a.priority];
-        const bScore = urgencyOrder[b.urgency] + priorityOrder[b.priority];
-        
-        if (aScore !== bScore) {
-          return bScore - aScore; // Higher score first
-        }
-        
-        // If same score, sort by date (newer first)
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      });
-
-      return pendingItems;
+      return transformedItems;
     },
-    enabled: !!getEffectiveUserId(),
-    staleTime: 1000 * 60 * 5, // 5 minutes
-    refetchOnWindowFocus: true,
+    enabled: !!user,
+    staleTime: 2 * 60 * 1000, // 2 minutes
   });
 };
 
-export default usePendingActionItems; 
+export default usePendingActionItems;

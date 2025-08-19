@@ -35,11 +35,11 @@ export interface ScheduledMeeting {
   };
 }
 
-export const useScheduledMeetings = () => {
+export const useScheduledMeetings = (options: { forceMyMeetingsView?: boolean } = {}) => {
   const { user, userRole, getEffectiveUserId } = useAuth();
 
   return useQuery({
-    queryKey: ['scheduled-meetings', user?.id, userRole],
+    queryKey: ['scheduled-meetings', user?.id, userRole, options.forceMyMeetingsView],
     queryFn: async (): Promise<ScheduledMeeting[]> => {
       const effectiveUserId = getEffectiveUserId();
       if (!effectiveUserId) throw new Error('User not authenticated');
@@ -97,8 +97,13 @@ export const useScheduledMeetings = () => {
           // If no employee record found, return empty array
           return [];
         }
+      } else if (userRole === 'general_manager') {
+        // General Manager: if forceMyMeetingsView is true, filter to their scheduled meetings only
+        if (options.forceMyMeetingsView) {
+          queryBuilder = queryBuilder.eq('manager_id', effectiveUserId);
+        }
+        // Otherwise, General Manager sees all scheduled meetings (no additional filter)
       }
-      // For general_manager, no additional filtering needed (see all scheduled meetings)
 
       const { data, error } = await queryBuilder;
 

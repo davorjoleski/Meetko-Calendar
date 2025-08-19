@@ -26,7 +26,7 @@ export const useMeetings = () => {
           agenda,
           meeting_type,
           personal_message,
-          action_points,
+
           followups,
           manager_id,
           employee_id,
@@ -54,8 +54,8 @@ export const useMeetings = () => {
         .order('created_at', { ascending: false }); // Secondary sort for consistent ordering
 
       // Filter based on user role
-      if (userRole === 'people_developer' || userRole === 'people_manager') {
-        // Both People Developer and People Manager see meetings they personally conducted
+      if (userRole === 'people_developer' || userRole === 'people_manager' || userRole === 'general_manager') {
+        // People Developer, People Manager, and General Manager see meetings they personally conducted
         queryBuilder = queryBuilder.eq('manager_id', effectiveUserId);
       } else if (userRole === 'employee') {
         // For employees, we need to find their employee record by email
@@ -108,9 +108,7 @@ export const useMeetings = () => {
           employee_email: employee?.email || '',
           position: employee?.position || '',
           department: employee?.department || '',
-          action_points: meeting.action_points || [],
           followups: meeting.followups || [],
-          action_points_count: Array.isArray(meeting.action_points) ? meeting.action_points.length : 0,
           followups_count: Array.isArray(meeting.followups) ? meeting.followups.length : 0,
         };
       });
@@ -122,7 +120,7 @@ export const useMeetings = () => {
 };
 
 // New hook to get ALL meetings without role-based filtering
-// This is needed for People Developers to see meetings conducted by other managers
+// This is needed for General Managers to see all meetings across the organization
 export const useAllMeetings = () => {
   const { user } = useAuth();
 
@@ -133,21 +131,85 @@ export const useAllMeetings = () => {
         return [];
       }
 
+      // Build the query with JOINs to get all data in a single call (same as useMeetings but without role filtering)
       const { data: meetings, error } = await supabase
         .from('meetings')
         .select(`
           id,
           date,
+          summary,
+          mood_score,
+          status,
+          status_reason,
+          agenda,
+          meeting_type,
+          personal_message,
+
+          followups,
           manager_id,
-          employee_id
+          employee_id,
+          scheduled_meeting_id,
+          google_calendar_event_id,
+          manager:users!meetings_manager_id_fkey(
+            id,
+            email,
+            full_name,
+            role,
+            department,
+            position
+          ),
+          employee:employees!meetings_employee_id_fkey(
+            id,
+            first_name,
+            last_name,
+            email,
+            department,
+            position,
+            status
+          )
         `)
-        .order('date', { ascending: false });
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false }); // Secondary sort for consistent ordering
 
       if (error) {
         throw error;
       }
 
-      return meetings || [];
+      if (!meetings || meetings.length === 0) {
+        return [];
+      }
+
+      // Transform the data (same as useMeetings)
+      const enrichedMeetings = meetings.map((meeting) => {
+        const manager = meeting.manager;
+        const employee = meeting.employee;
+
+        return {
+          id: meeting.id,
+          date: meeting.date,
+          summary: meeting.summary,
+          mood_score: meeting.mood_score,
+          status: meeting.status,
+          status_reason: meeting.status_reason,
+          agenda: meeting.agenda,
+          meeting_type: meeting.meeting_type,
+          personal_message: meeting.personal_message,
+          manager_id: meeting.manager_id,
+          employee_id: meeting.employee_id,
+          scheduled_meeting_id: meeting.scheduled_meeting_id,
+          google_calendar_event_id: meeting.google_calendar_event_id,
+          manager_name: manager?.full_name || 'Unknown Manager',
+          manager_email: manager?.email || '',
+          employee_name: employee ? `${employee.first_name} ${employee.last_name || ''}`.trim() : 'Unknown Employee',
+          employee_email: employee?.email || '',
+          position: employee?.position || '',
+          department: employee?.department || '',
+          followups: meeting.followups || [],
+          followups_count: Array.isArray(meeting.followups) ? meeting.followups.length : 0,
+        };
+      });
+
+      return enrichedMeetings;
     },
     enabled: !!user,
   });
@@ -176,7 +238,7 @@ export const useMeetingsByEmployee = (employeeId: string | undefined) => {
           status_reason,
           agenda,
           meeting_type,
-          action_points,
+
           followups,
           manager_id,
           employee_id,

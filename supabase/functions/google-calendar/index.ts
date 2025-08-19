@@ -305,19 +305,28 @@ serve(async (req) => {
     if (action === 'update_event' && userId && eventId && eventData) {
       const accessToken = await getAccessToken(userId)
 
-      const calendarEvent = {
-        summary: eventData.summary,
-        description: eventData.description || '',
-        start: {
-          dateTime: eventData.startDateTime,
-          timeZone: 'UTC'
-        },
-        end: {
-          dateTime: eventData.endDateTime,
-          timeZone: 'UTC'
-        },
-        attendees: eventData.attendeeEmails?.map(email => ({ email })) || [],
-        location: eventData.location || ''
+      // eventData can be in either legacy format or standard Google Calendar API format
+      let calendarEvent: any
+
+      if (eventData.startDateTime && eventData.endDateTime) {
+        // Legacy format - convert to Google Calendar API format
+        calendarEvent = {
+          summary: eventData.summary,
+          description: eventData.description || '',
+          start: {
+            dateTime: eventData.startDateTime,
+            timeZone: 'UTC'
+          },
+          end: {
+            dateTime: eventData.endDateTime,
+            timeZone: 'UTC'
+          },
+          attendees: eventData.attendeeEmails?.map(email => ({ email })) || [],
+          location: eventData.location || ''
+        }
+      } else {
+        // Standard Google Calendar API format - use as-is
+        calendarEvent = eventData
       }
 
       const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`, {

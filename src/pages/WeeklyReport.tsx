@@ -86,7 +86,7 @@ interface EmployeeStatusCardProps {
 }
 
   const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) => {
-  const [showActionPoints, setShowActionPoints] = useState(false);
+  const [showActionPoints, setShowActionPoints] = useState(true);
   
   const colorClasses = {
     red: {
@@ -113,8 +113,8 @@ interface EmployeeStatusCardProps {
   };
 
   const colors = colorClasses[statusColor];
-  const actionPointsWithType = employee.actionPoints.map(item => ({ ...item, type: 'Action Point' }));
-  const followupsWithType = employee.followups.map(item => ({ ...item, type: 'Follow-up' }));
+  const actionPointsWithType = (employee.actionPoints || []).map(item => ({ ...item, type: 'Action Point' }));
+  const followupsWithType = (employee.followups || []).map(item => ({ ...item, type: 'Follow-up' }));
   const allActionItems = [...actionPointsWithType, ...followupsWithType];
   const hasActionItems = allActionItems.length > 0;
 
@@ -208,6 +208,9 @@ interface EmployeeStatusCardProps {
                     )}
                   </div>
                 </div>
+                {item.due_date && (
+                  <div className="text-xs text-gray-500">Due: {new Date(item.due_date).toLocaleDateString()}</div>
+                )}
               </div>
             ))}
           </div>
@@ -378,7 +381,7 @@ const WeeklyReport = () => {
                       variant={week.week === selectedWeek && week.year === selectedYear ? "default" : "outline"}
                       size="sm"
                       onClick={() => handleWeekChange(week.week, week.year)}
-                      className={`min-w-fit ${week.isCurrentWeek ? 'ring-2 ring-green-500 ring-offset-2 bg-green-50 border-green-300 hover:bg-green-100' : ''}`}
+                      className={`min-w-fit ${week.isCurrentWeek ? 'ring-2 ring-green-500 ring-offset-2 bg-green-50 border-green-300 hover:bg-green-100' : ''} ${week.isCurrentWeek && week.week === selectedWeek && week.year === selectedYear ? 'text-green-800 hover:text-green-900' : ''}`}
                     >
                       <div className="text-center">
                         <div className="font-semibold">{week.label}</div>

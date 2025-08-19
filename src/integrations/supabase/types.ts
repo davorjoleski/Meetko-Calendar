@@ -7,13 +7,238 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)"
   }
   public: {
     Tables: {
+      action_point_comments: {
+        Row: {
+          action_point_id: string
+          comment: string
+          created_at: string | null
+          id: string
+          is_internal: boolean | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          action_point_id: string
+          comment: string
+          created_at?: string | null
+          id?: string
+          is_internal?: boolean | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          action_point_id?: string
+          comment?: string
+          created_at?: string | null
+          id?: string
+          is_internal?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "action_point_comments_action_point_id_fkey"
+            columns: ["action_point_id"]
+            isOneToOne: false
+            referencedRelation: "action_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_point_comments_action_point_id_fkey"
+            columns: ["action_point_id"]
+            isOneToOne: false
+            referencedRelation: "action_points_with_details"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_point_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      action_point_status_history: {
+        Row: {
+          action_point_id: string
+          changed_at: string | null
+          changed_by_id: string
+          completion_percentage_change: number | null
+          from_status: Database["public"]["Enums"]["action_point_status"] | null
+          id: string
+          reason: string | null
+          to_status: Database["public"]["Enums"]["action_point_status"]
+        }
+        Insert: {
+          action_point_id: string
+          changed_at?: string | null
+          changed_by_id: string
+          completion_percentage_change?: number | null
+          from_status?:
+            | Database["public"]["Enums"]["action_point_status"]
+            | null
+          id?: string
+          reason?: string | null
+          to_status: Database["public"]["Enums"]["action_point_status"]
+        }
+        Update: {
+          action_point_id?: string
+          changed_at?: string | null
+          changed_by_id?: string
+          completion_percentage_change?: number | null
+          from_status?:
+            | Database["public"]["Enums"]["action_point_status"]
+            | null
+          id?: string
+          reason?: string | null
+          to_status?: Database["public"]["Enums"]["action_point_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "action_point_status_history_action_point_id_fkey"
+            columns: ["action_point_id"]
+            isOneToOne: false
+            referencedRelation: "action_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_point_status_history_action_point_id_fkey"
+            columns: ["action_point_id"]
+            isOneToOne: false
+            referencedRelation: "action_points_with_details"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_point_status_history_changed_by_id_fkey"
+            columns: ["changed_by_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      action_points: {
+        Row: {
+          assigned_by_id: string
+          blocks_action_ids: string[] | null
+          cancelled_at: string | null
+          comments: string | null
+          completed_at: string | null
+          completion_percentage: number | null
+          created_at: string | null
+          created_by_id: string
+          depends_on_action_ids: string[] | null
+          description: string | null
+          due_date: string | null
+          estimated_hours: number | null
+          id: string
+          impacted_participants: Json | null
+          last_updated_by_id: string | null
+          meeting_id: string
+          owner_id: string | null
+          priority: Database["public"]["Enums"]["priority_level"] | null
+          status: Database["public"]["Enums"]["action_point_status"] | null
+          tags: Json | null
+          title: string
+          updated_at: string | null
+          urgency: Database["public"]["Enums"]["priority_level"] | null
+        }
+        Insert: {
+          assigned_by_id: string
+          blocks_action_ids?: string[] | null
+          cancelled_at?: string | null
+          comments?: string | null
+          completed_at?: string | null
+          completion_percentage?: number | null
+          created_at?: string | null
+          created_by_id: string
+          depends_on_action_ids?: string[] | null
+          description?: string | null
+          due_date?: string | null
+          estimated_hours?: number | null
+          id?: string
+          impacted_participants?: Json | null
+          last_updated_by_id?: string | null
+          meeting_id: string
+          owner_id?: string | null
+          priority?: Database["public"]["Enums"]["priority_level"] | null
+          status?: Database["public"]["Enums"]["action_point_status"] | null
+          tags?: Json | null
+          title: string
+          updated_at?: string | null
+          urgency?: Database["public"]["Enums"]["priority_level"] | null
+        }
+        Update: {
+          assigned_by_id?: string
+          blocks_action_ids?: string[] | null
+          cancelled_at?: string | null
+          comments?: string | null
+          completed_at?: string | null
+          completion_percentage?: number | null
+          created_at?: string | null
+          created_by_id?: string
+          depends_on_action_ids?: string[] | null
+          description?: string | null
+          due_date?: string | null
+          estimated_hours?: number | null
+          id?: string
+          impacted_participants?: Json | null
+          last_updated_by_id?: string | null
+          meeting_id?: string
+          owner_id?: string | null
+          priority?: Database["public"]["Enums"]["priority_level"] | null
+          status?: Database["public"]["Enums"]["action_point_status"] | null
+          tags?: Json | null
+          title?: string
+          updated_at?: string | null
+          urgency?: Database["public"]["Enums"]["priority_level"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "action_points_assigned_by_id_fkey"
+            columns: ["assigned_by_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_created_by_id_fkey"
+            columns: ["created_by_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_last_updated_by_id_fkey"
+            columns: ["last_updated_by_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_conversations: {
         Row: {
           answer: string
@@ -40,6 +265,124 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      calendar_events: {
+        Row: {
+          attendees: Json | null
+          created_at: string | null
+          description: string | null
+          end_date: string | null
+          end_datetime: string | null
+          event_type: string | null
+          google_calendar_id: string | null
+          google_created_at: string | null
+          google_event_id: string
+          google_updated_at: string | null
+          html_link: string | null
+          id: string
+          importance_flag: Database["public"]["Enums"]["importance_type"] | null
+          importance_set_at: string | null
+          importance_set_by: string | null
+          is_recurring: boolean | null
+          last_synced_at: string | null
+          location: string | null
+          organizer: Json | null
+          recurrence_rule: string | null
+          recurring_event_id: string | null
+          start_date: string | null
+          start_datetime: string | null
+          status: string | null
+          summary: string
+          sync_status: string | null
+          timezone: string | null
+          updated_at: string | null
+          user_id: string
+          visibility: string | null
+        }
+        Insert: {
+          attendees?: Json | null
+          created_at?: string | null
+          description?: string | null
+          end_date?: string | null
+          end_datetime?: string | null
+          event_type?: string | null
+          google_calendar_id?: string | null
+          google_created_at?: string | null
+          google_event_id: string
+          google_updated_at?: string | null
+          html_link?: string | null
+          id?: string
+          importance_flag?:
+            | Database["public"]["Enums"]["importance_type"]
+            | null
+          importance_set_at?: string | null
+          importance_set_by?: string | null
+          is_recurring?: boolean | null
+          last_synced_at?: string | null
+          location?: string | null
+          organizer?: Json | null
+          recurrence_rule?: string | null
+          recurring_event_id?: string | null
+          start_date?: string | null
+          start_datetime?: string | null
+          status?: string | null
+          summary: string
+          sync_status?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+          user_id: string
+          visibility?: string | null
+        }
+        Update: {
+          attendees?: Json | null
+          created_at?: string | null
+          description?: string | null
+          end_date?: string | null
+          end_datetime?: string | null
+          event_type?: string | null
+          google_calendar_id?: string | null
+          google_created_at?: string | null
+          google_event_id?: string
+          google_updated_at?: string | null
+          html_link?: string | null
+          id?: string
+          importance_flag?:
+            | Database["public"]["Enums"]["importance_type"]
+            | null
+          importance_set_at?: string | null
+          importance_set_by?: string | null
+          is_recurring?: boolean | null
+          last_synced_at?: string | null
+          location?: string | null
+          organizer?: Json | null
+          recurrence_rule?: string | null
+          recurring_event_id?: string | null
+          start_date?: string | null
+          start_datetime?: string | null
+          status?: string | null
+          summary?: string
+          sync_status?: string | null
+          timezone?: string | null
+          updated_at?: string | null
+          user_id?: string
+          visibility?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_importance_set_by_fkey"
+            columns: ["importance_set_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       employee_timeline_events: {
         Row: {
@@ -171,7 +514,6 @@ export type Database = {
       }
       meetings: {
         Row: {
-          action_points: Json | null
           agenda: string | null
           created_at: string | null
           date: string
@@ -190,7 +532,6 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
-          action_points?: Json | null
           agenda?: string | null
           created_at?: string | null
           date: string
@@ -209,7 +550,6 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          action_points?: Json | null
           agenda?: string | null
           created_at?: string | null
           date?: string
@@ -247,6 +587,66 @@ export type Database = {
             columns: ["scheduled_meeting_id"]
             isOneToOne: false
             referencedRelation: "scheduled_meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recurring_event_groups: {
+        Row: {
+          created_at: string | null
+          event_summary: string | null
+          google_recurring_event_id: string
+          id: string
+          importance_set_at: string | null
+          importance_set_by: string | null
+          master_importance_flag:
+            | Database["public"]["Enums"]["importance_type"]
+            | null
+          recurrence_rule: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          event_summary?: string | null
+          google_recurring_event_id: string
+          id?: string
+          importance_set_at?: string | null
+          importance_set_by?: string | null
+          master_importance_flag?:
+            | Database["public"]["Enums"]["importance_type"]
+            | null
+          recurrence_rule?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          event_summary?: string | null
+          google_recurring_event_id?: string
+          id?: string
+          importance_set_at?: string | null
+          importance_set_by?: string | null
+          master_importance_flag?:
+            | Database["public"]["Enums"]["importance_type"]
+            | null
+          recurrence_rule?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_event_groups_importance_set_by_fkey"
+            columns: ["importance_set_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_event_groups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -398,114 +798,169 @@ export type Database = {
       }
     }
     Views: {
-      rls_policy_summary: {
+      action_points_with_details: {
         Row: {
-          policy_count: number | null
-          table_name: string | null
-        }
-        Relationships: []
-      }
-      unified_meetings: {
-        Row: {
-          action_points: Json | null
-          agenda: string | null
-          completed_meeting_id: string | null
+          assigned_by_email: string | null
+          assigned_by_id: string | null
+          assigned_by_name: string | null
+          blocks_action_ids: string[] | null
+          cancelled_at: string | null
+          comment_count: number | null
+          comments: string | null
+          completed_at: string | null
+          completion_percentage: number | null
           created_at: string | null
-          date: string | null
-          employee_id: string | null
-          followups: Json | null
+          created_by_email: string | null
+          created_by_id: string | null
+          created_by_name: string | null
+          days_until_due: number | null
+          depends_on_action_ids: string[] | null
+          description: string | null
+          due_date: string | null
+          employee_department: string | null
+          employee_name: string | null
+          estimated_hours: number | null
           id: string | null
-          manager_id: string | null
-          meeting_type: string | null
-          mood_score: number | null
-          scheduled_date: string | null
-          status: string | null
-          summary: string | null
+          impacted_participants: Json | null
+          is_overdue: boolean | null
+          last_updated_by_id: string | null
+          meeting_date: string | null
+          meeting_id: string | null
+          meeting_summary: string | null
+          owner_email: string | null
+          owner_id: string | null
+          owner_name: string | null
+          priority: Database["public"]["Enums"]["priority_level"] | null
+          status: Database["public"]["Enums"]["action_point_status"] | null
+          tags: Json | null
+          title: string | null
           updated_at: string | null
+          urgency: Database["public"]["Enums"]["priority_level"] | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "action_points_assigned_by_id_fkey"
+            columns: ["assigned_by_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_created_by_id_fkey"
+            columns: ["created_by_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_last_updated_by_id_fkey"
+            columns: ["last_updated_by_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
-      bulk_insert_employees: {
+      bytea_to_text: {
+        Args: { data: string }
+        Returns: string
+      }
+      get_event_importance: {
+        Args: {
+          event_row: Database["public"]["Tables"]["calendar_events"]["Row"]
+        }
+        Returns: Database["public"]["Enums"]["importance_type"]
+      }
+      http: {
+        Args: { request: Database["public"]["CompositeTypes"]["http_request"] }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+      }
+      http_delete: {
+        Args:
+          | { content: string; content_type: string; uri: string }
+          | { uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+      }
+      http_get: {
+        Args: { data: Json; uri: string } | { uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+      }
+      http_head: {
+        Args: { uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+      }
+      http_header: {
+        Args: { field: string; value: string }
+        Returns: Database["public"]["CompositeTypes"]["http_header"]
+      }
+      http_list_curlopt: {
         Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      bulk_insert_employees_batch2: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      bulk_insert_employees_batch3: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      bulk_insert_employees_batch4: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      bulk_insert_employees_batch5: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      bulk_insert_employees_batch6: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      bulk_insert_employees_batch7: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      bulk_insert_employees_batch8: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      can_be_manager: {
-        Args: { user_id: string }
-        Returns: boolean
-      }
-      can_manage_relationships: {
-        Args: { user_id: string }
-        Returns: boolean
-      }
-      get_employee_relationships: {
-        Args: { p_employee_id: string }
         Returns: {
-          id: string
-          manager_id: string
-          employee_id: string
-          relationship_type: Database["public"]["Enums"]["relationship_type"]
-          created_at: string
-          updated_at: string
-          manager_name: string
-          manager_email: string
-          manager_role: string
+          curlopt: string
+          value: string
         }[]
       }
-      insert_employee: {
-        Args: {
-          p_employee_id: string
-          p_full_name: string
-          p_email: string
-          p_department: string
-          p_position: string
-          p_phone: string
-          p_hire_date: string
-          p_birth_date: string
-          p_gender: string
-          p_address: string
-          p_city: string
-          p_country: string
-          p_postal_code: string
-          p_emergency_contact_name: string
-          p_emergency_contact_phone: string
-          p_emergency_contact_relationship: string
-        }
+      http_patch: {
+        Args: { content: string; content_type: string; uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+      }
+      http_post: {
+        Args:
+          | { content: string; content_type: string; uri: string }
+          | { data: Json; uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+      }
+      http_put: {
+        Args: { content: string; content_type: string; uri: string }
+        Returns: Database["public"]["CompositeTypes"]["http_response"]
+      }
+      http_reset_curlopt: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      http_set_curlopt: {
+        Args: { curlopt: string; value: string }
+        Returns: boolean
+      }
+      text_to_bytea: {
+        Args: { data: string }
+        Returns: string
+      }
+      urlencode: {
+        Args: { data: Json } | { string: string } | { string: string }
         Returns: string
       }
     }
     Enums: {
-      action_item_status: "pending" | "completed" | "overdue"
-      relationship_type: "direct_manager" | "people_developer"
+      action_point_status:
+        | "pending"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
+        | "on_hold"
+      importance_type:
+        | "internal"
+        | "client"
+        | "sales"
+        | "personal"
+        | "informative"
+      priority_level: "low" | "medium" | "high" | "critical"
       user_role:
         | "people_developer"
         | "people_manager"
@@ -513,7 +968,23 @@ export type Database = {
         | "employee"
     }
     CompositeTypes: {
-      [_ in never]: never
+      http_header: {
+        field: string | null
+        value: string | null
+      }
+      http_request: {
+        method: unknown | null
+        uri: string | null
+        headers: Database["public"]["CompositeTypes"]["http_header"][] | null
+        content_type: string | null
+        content: string | null
+      }
+      http_response: {
+        status: number | null
+        content_type: string | null
+        headers: Database["public"]["CompositeTypes"]["http_header"][] | null
+        content: string | null
+      }
     }
   }
 }
@@ -638,8 +1109,21 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      action_item_status: ["pending", "completed", "overdue"],
-      relationship_type: ["direct_manager", "people_developer"],
+      action_point_status: [
+        "pending",
+        "in_progress",
+        "completed",
+        "cancelled",
+        "on_hold",
+      ],
+      importance_type: [
+        "internal",
+        "client",
+        "sales",
+        "personal",
+        "informative",
+      ],
+      priority_level: ["low", "medium", "high", "critical"],
       user_role: [
         "people_developer",
         "people_manager",
@@ -649,3 +1133,22 @@ export const Constants = {
     },
   },
 } as const
+
+// Additional type exports for convenience
+export type ActionPoint = Tables<'action_points'>
+export type ActionPointInsert = TablesInsert<'action_points'>
+export type ActionPointUpdate = TablesUpdate<'action_points'>
+export type ActionPointWithRelations = ActionPoint & {
+  owner?: Tables<'users'>
+  assigned_by?: Tables<'users'>
+  created_by?: Tables<'users'>
+  meeting?: Tables<'meetings'> & {
+    organizer?: Tables<'users'>
+    participant?: Tables<'employees'>
+  }
+}
+
+export type ActionPointStatus = Enums<'action_point_status'>
+export type PriorityLevel = Enums<'priority_level'>
+export type UserRole = Enums<'user_role'>
+export type ImportanceType = Enums<'importance_type'>

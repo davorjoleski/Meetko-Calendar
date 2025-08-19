@@ -12,11 +12,11 @@ interface MeetingStats {
   currentMonthName: string;
 }
 
-export const useMeetingStats = () => {
+export const useMeetingStats = (options: { forceMyMeetingsView?: boolean } = {}) => {
   const { user, userRole, getEffectiveUserId } = useAuth();
   
   return useQuery({
-    queryKey: ['meeting-stats', user?.id, userRole],
+    queryKey: ['meeting-stats', user?.id, userRole, options.forceMyMeetingsView],
     queryFn: async (): Promise<MeetingStats> => {
       const effectiveUserId = getEffectiveUserId();
       if (!effectiveUserId) throw new Error('User not authenticated');
@@ -66,7 +66,6 @@ export const useMeetingStats = () => {
           id,
           date,
           mood_score,
-          action_points,
           employee_id,
           manager_id
         `);
@@ -79,7 +78,11 @@ export const useMeetingStats = () => {
           // People managers see meetings they conducted
           query = query.eq('manager_id', effectiveUserId);
         } else if (userRole === 'general_manager') {
-          // General Manager sees all meetings (no additional filter)
+          // General Manager: if forceMyMeetingsView is true, filter to their meetings only
+          if (options.forceMyMeetingsView) {
+            query = query.eq('manager_id', effectiveUserId);
+          }
+          // Otherwise, General Manager sees all meetings (no additional filter)
         } else {
           // Employee sees only their own meetings
           query = query.eq('employee_id', employeeId);
@@ -131,12 +134,24 @@ export const useMeetingStats = () => {
           teamMembersCount = employees.length;
         }
       } else if (userRole === 'general_manager') {
-        const { data: employees, error: employeesError } = await supabase
-          .from('employees')
-          .select('id');
-        
-        if (!employeesError && employees) {
-          teamMembersCount = employees.length;
+        if (options.forceMyMeetingsView) {
+          // In "My Meetings" view, show only employees that this general manager has meetings with
+          const uniqueEmployeeIds = new Set();
+          thisMonthMeetings?.forEach(meeting => {
+            if (meeting.employee_id) {
+              uniqueEmployeeIds.add(meeting.employee_id);
+            }
+          });
+          teamMembersCount = uniqueEmployeeIds.size;
+        } else {
+          // In "All Meetings" view, show all employees in the organization
+          const { data: employees, error: employeesError } = await supabase
+            .from('employees')
+            .select('id');
+          
+          if (!employeesError && employees) {
+            teamMembersCount = employees.length;
+          }
         }
       }
       
@@ -146,30 +161,10 @@ export const useMeetingStats = () => {
         ? thisMonthMeetingsWithMood.reduce((sum, m) => sum + m.mood_score, 0) / thisMonthMeetingsWithMood.length
         : 0;
       
-             // Calculate action items
-       let totalActionItems = 0;
-       let overdueActionItems = 0;
-       
-       thisMonthMeetings?.forEach(meeting => {
-         if (Array.isArray(meeting.action_points)) {
-           const actionPoints = meeting.action_points as Array<{
-             status?: string;
-             description?: string;
-             [key: string]: unknown;
-           }>;
-           totalActionItems += actionPoints.length;
-           
-           // Count overdue action items (assuming items without completion date or status 'pending' are potentially overdue)
-           const meetingDate = new Date(meeting.date);
-           const daysSinceMeeting = Math.floor((now.getTime() - meetingDate.getTime()) / (1000 * 60 * 60 * 24));
-           
-           actionPoints.forEach(point => {
-             if (point.status === 'pending' && daysSinceMeeting > 7) { // Consider overdue if pending for more than 7 days
-               overdueActionItems++;
-             }
-           });
-         }
-       });
+      // Action items are now handled by the dedicated action_points table
+      // For now, return 0 for action items stats since they're managed separately
+      const totalActionItems = 0;
+      const overdueActionItems = 0;
       
       return {
         thisMonth: thisMonthMeetings?.length || 0,

@@ -5,11 +5,14 @@ import {
   LayoutDashboard, 
   User, 
   Calendar,
+  CalendarDays,
   CalendarPlus,
   BarChart3,
   Users,
   FileText,
-  Settings
+  Settings,
+  CheckSquare,
+  Target
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -45,7 +48,10 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
         return [
           ...baseItems,
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
-          { name: 'All Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'My Meetings', icon: Calendar, href: '/meetings/my', current: location.pathname === '/meetings/my' },
+          { name: 'All Meetings', icon: CalendarDays, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'My Actions', icon: Target, href: '/actions/my', current: location.pathname === '/actions/my' },
+          { name: 'All Actions', icon: CheckSquare, href: '/actions', current: location.pathname === '/actions' },
           { name: 'Calendar Events', icon: CalendarPlus, href: '/calendar', current: location.pathname === '/calendar' },
           { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
         ];
@@ -56,6 +62,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           
           { name: 'All Employees', icon: Users, href: '/employees', current: location.pathname === '/employees' },
           { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'My Actions', icon: Target, href: '/actions/my', current: location.pathname === '/actions/my' },
           { name: 'Calendar Events', icon: CalendarPlus, href: '/calendar', current: location.pathname === '/calendar' },
           { name: 'Weekly Report', icon: FileText, href: '/weekly-report', current: location.pathname === '/weekly-report' },
         ];
@@ -64,6 +71,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
         return [
           ...baseItems,
           { name: 'My Meetings', icon: Calendar, href: '/meetings', current: location.pathname === '/meetings' },
+          { name: 'My Actions', icon: Target, href: '/actions/my', current: location.pathname === '/actions/my' },
           { name: 'Calendar Events', icon: CalendarPlus, href: '/calendar', current: location.pathname === '/calendar' },
         ];
 

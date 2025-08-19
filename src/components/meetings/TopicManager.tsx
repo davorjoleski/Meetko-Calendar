@@ -40,7 +40,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
     append({ 
       topic: '', 
       notes: '', 
-      priority: 'medium', 
+      priority: 'medium',
       urgency: 'medium',
       status: 'pending',
       status_of_completion: ''
@@ -50,7 +50,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <FormLabel>Discussion Topics</FormLabel>
+        <FormLabel>Action Points</FormLabel>
         {!disabled && (
           <Button
             type="button"
@@ -60,7 +60,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
             className="flex items-center gap-1"
           >
             <Plus className="h-3 w-3" />
-            Add Topic
+            Add Action
           </Button>
         )}
       </div>
@@ -76,7 +76,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
                   <FormItem>
                     <FormControl>
                       <Input
-                        placeholder="Discussion topic..."
+                        placeholder="Action title..."
                         disabled={disabled}
                         {...topicField}
                       />
@@ -93,7 +93,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
                   <FormItem>
                     <FormControl>
                       <Textarea
-                        placeholder="Notes and key points..."
+                        placeholder="Details and next steps..."
                         rows={2}
                         disabled={disabled}
                         {...notesField}
@@ -104,7 +104,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
                 )}
               />
 
-              {/* Priority, Urgency, and Status Row */}
+              {/* Priority, Urgency and Status Row */}
               <div className="grid grid-cols-3 gap-3">
                 <FormField
                   control={control}
@@ -140,8 +140,14 @@ const TopicManager: React.FC<TopicManagerProps> = ({
                           </SelectItem>
                           <SelectItem value="high">
                             <span className="flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                              <span className="w-2 h-2 rounded-full bg-orange-500"></span>
                               High
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="critical">
+                            <span className="flex items-center gap-2">
+                              <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                              Critical
                             </span>
                           </SelectItem>
                         </SelectContent>
@@ -173,20 +179,26 @@ const TopicManager: React.FC<TopicManagerProps> = ({
                         <SelectContent>
                           <SelectItem value="low">
                             <span className="flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                              <span className="w-2 h-2 rounded-full bg-green-500"></span>
                               Low
                             </span>
                           </SelectItem>
                           <SelectItem value="medium">
                             <span className="flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full bg-orange-500"></span>
+                              <span className="w-2 h-2 rounded-full bg-yellow-500"></span>
                               Medium
                             </span>
                           </SelectItem>
                           <SelectItem value="high">
                             <span className="flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+                              <span className="w-2 h-2 rounded-full bg-orange-500"></span>
                               High
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="critical">
+                            <span className="flex items-center gap-2">
+                              <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                              Critical
                             </span>
                           </SelectItem>
                         </SelectContent>
@@ -282,7 +294,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
 
       {fields.length === 0 && (
         <div className="text-center py-8 text-gray-500">
-          <p>No discussion topics added yet.</p>
+          <p>No action points added yet.</p>
           {!disabled && (
             <Button
               type="button"
@@ -291,7 +303,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
               className="mt-2"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add First Topic
+              Add Action Point
             </Button>
           )}
         </div>

@@ -54,6 +54,11 @@ const RecentMeetings = () => {
     return '😔';
   };
 
+  const getStatusLabel = (status?: string) => {
+    if (!status) return 'unknown';
+    return status.replace('_', ' ');
+  };
+
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', {
@@ -63,22 +68,9 @@ const RecentMeetings = () => {
     });
   };
 
-  const parseActionPoints = (actionPoints: any): any[] => {
-    if (!actionPoints) return [];
-    if (Array.isArray(actionPoints)) return actionPoints;
-    if (typeof actionPoints === 'string') {
-      try {
-        return JSON.parse(actionPoints);
-      } catch {
-        return [];
-      }
-    }
-    return [];
-  };
 
-  const getTopics = (actionPoints: any[]) => {
-    return actionPoints.filter(item => item.type === 'topic') || [];
-  };
+
+
 
   const getFollowups = (followups: any) => {
     if (!followups) return [];
@@ -103,8 +95,6 @@ const RecentMeetings = () => {
   };
 
   const getTooltipContent = (meeting: any) => {
-    const actionPoints = parseActionPoints(meeting.action_points);
-    const topics = getTopics(actionPoints);
     const followups = getFollowups(meeting.followups);
     
     return (
@@ -113,13 +103,11 @@ const RecentMeetings = () => {
         <div className="space-y-1 text-xs">
           <div><strong>Date:</strong> {formatDate(meeting.date)}</div>
           <div><strong>Mood:</strong> {meeting.mood_score}/5 {getMoodEmoji(meeting.mood_score)}</div>
-          <div><strong>Status:</strong> {meeting.status.replace('_', ' ')}</div>
+          <div><strong>Status:</strong> {getStatusLabel(meeting.status)}</div>
           {meeting.summary && (
             <div><strong>Summary:</strong> {meeting.summary}</div>
           )}
-          {topics.length > 0 && (
-            <div><strong>Topics:</strong> {topics.length} discussed</div>
-          )}
+          <div><strong>Action Points:</strong> See Action Points page</div>
           {followups.length > 0 && (
             <div><strong>Follow-ups:</strong> {followups.length} items</div>
           )}
@@ -149,11 +137,10 @@ const RecentMeetings = () => {
               </div>
             ) : (
               recentMeetings.map((meeting) => {
-                const actionPoints = parseActionPoints(meeting.action_points);
-                const topics = getTopics(actionPoints);
                 const followups = getFollowups(meeting.followups);
+                const topics = Array.isArray((meeting as any).topics) ? (meeting as any).topics : [];
                 const isExpanded = expandedMeeting === meeting.id;
-                const hasDetails = topics.length > 0 || followups.length > 0;
+                const hasDetails = followups.length > 0; // Only followups, action points are in separate table
 
                 return (
                   <Tooltip key={meeting.id}>
@@ -172,7 +159,7 @@ const RecentMeetings = () => {
                                   {userRole === 'employee' ? `With: ${meeting.manager_name}` : meeting.employee_name}
                                 </span>
                                 <Badge variant="secondary" className={getStatusColor(meeting.status)}>
-                                  {meeting.status.replace('_', ' ')}
+                                  {getStatusLabel(meeting.status)}
                                 </Badge>
                               </div>
                               <div className="flex items-center space-x-4 text-sm text-gray-500 mt-1">
@@ -317,12 +304,12 @@ const RecentMeetings = () => {
               hour: '2-digit', 
               minute: '2-digit' 
             }),
-            topics: getTopics(parseActionPoints(selectedMeeting.action_points)),
+            topics: [{ topic: '', notes: '', priority: 'medium' as const, urgency: 'medium' as const, status: 'pending' as const, status_of_completion: '' }],
             follow_up: getFollowups(selectedMeeting.followups).map(f => f.description).join('\n'),
             mood_score: selectedMeeting.mood_score,
             status: selectedMeeting.status as 'healthy' | 'action_needed' | 'critical',
             status_reason: selectedMeeting.status_reason,
-            action_items: selectedMeeting.action_points ? JSON.stringify(selectedMeeting.action_points, null, 2) : '',
+            action_items: '', // Action items are now in dedicated table
             meeting_type: selectedMeeting.meeting_type as 'online' | 'in_person',
             personal_message: selectedMeeting.personal_message,
           }}

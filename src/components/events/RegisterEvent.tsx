@@ -30,7 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Toggle } from '@/components/ui/toggle';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Monitor, Users, Calendar, Clock } from 'lucide-react';
+import { Monitor, Users, Calendar, Clock, Upload, Sparkles, Plus, Trash } from 'lucide-react';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -38,6 +38,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCompleteScheduledMeeting, useConnectScheduledMeeting, useCreateScheduledMeeting } from '@/hooks/useScheduledMeetings';
 import { useMeetingsByEmployee } from '@/hooks/useMeetings';
 import { useCreateGoogleCalendarEvent, useGetUserGoogleCalendar } from '@/hooks/useGoogleCalendar';
+import { createActionPointsFromMeetingData } from '../../utils/actionPointsUtils';
 import MoodSelector from '../meetings/MoodSelector';
 import StatusSelector from '../meetings/StatusSelector';
 import TopicManager from '../meetings/TopicManager';
@@ -124,6 +125,17 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
     const [selectedMeeting, setSelectedMeeting] = useState<any>(null);
     const [activeTab, setActiveTab] = useState('register');
     const [selectedExistingMeeting, setSelectedExistingMeeting] = useState<string | null>(null);
+    const [aiTranscript, setAiTranscript] = useState('');
+    const [aiSuggestions, setAiSuggestions] = useState<Array<{
+        id: string;
+        topic: string;
+        notes: string;
+        priority: 'low' | 'medium' | 'high';
+        urgency: 'low' | 'medium' | 'high';
+        status: 'pending';
+        status_of_completion: string;
+    }>>([]);
+    const [isGenerating, setIsGenerating] = useState(false);
 
     const isCompletingScheduledMeeting = !!scheduledMeetingId;
 
@@ -196,6 +208,8 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
         if (open) {
             setActiveTab('register');
             setSelectedExistingMeeting(null);
+            setAiTranscript('');
+            setAiSuggestions([]);
         }
     }, [open]);
 
@@ -306,7 +320,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
             });
 
             // Step 3: Complete the meeting using existing onSubmit logic
-            await completeScheduledMeeting.mutateAsync({
+            const completedMeeting = await completeScheduledMeeting.mutateAsync({
                 scheduledMeetingId: scheduledMeeting.id,
                 meetingData: {
                     manager_id: effectiveUserId,
@@ -319,10 +333,30 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                     agenda: data.agenda || null,
                     meeting_type: data.meeting_type,
                     personal_message: data.personal_message || null,
-                    action_points: createActionPoints(data),
+
                     followups: createFollowups(data),
                 },
             });
+
+            // Step 4: Create action points in the new relational table
+            if (completedMeeting) {
+                await createActionPointsFromMeetingData({
+                    meetingId: completedMeeting.id,
+                    topics: (data.topics || []).filter(t => t.topic?.trim()).map(t => ({
+                        topic: t.topic || '',
+                        notes: t.notes || '',
+                        priority: t.priority || 'medium' as const,
+                        urgency: t.urgency || 'medium' as const,
+                        status: t.status || 'pending' as const,
+                        status_of_completion: t.status_of_completion || ''
+                    })),
+                    actionItems: data.action_items,
+                    followUp: data.follow_up,
+                    status: data.status,
+                    assignedById: effectiveUserId,
+                    createdById: effectiveUserId,
+                });
+            }
 
             toast({
                 title: 'Event Registered & Completed',
@@ -500,7 +534,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                     agenda: data.agenda || null,
                     meeting_type: data.meeting_type,
                     personal_message: data.personal_message || null,
-                    action_points: actionPoints,
+
                     followups: followups,
                 };
 
@@ -531,7 +565,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                     agenda: data.agenda || null,
                     meeting_type: data.meeting_type,
                     personal_message: data.personal_message || null,
-                    action_points: actionPoints,
+
                     followups: followups,
                 };
 
@@ -552,7 +586,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                     meeting_type: data.meeting_type,
                     personal_message: data.personal_message || null,
                     summary: '', // Will be filled later when meeting is completed
-                    action_points: actionPoints,
+
                     followups: followups,
                 };
 
@@ -668,8 +702,76 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
     const getModalDescription = () => {
         if (isReadOnly) return 'View the details of this completed event.';
         if (isEditMode) return 'Edit the details of this completed event.';
-        if (isCompletingScheduledMeeting) return 'Complete your scheduled event by either registering a new event or connecting to an existing one.';
+        if (isCompletingScheduledMeeting) return 'Complete your scheduled event by registering a new event, connecting to an existing one, or generating action points with AI.';
         return 'Record a completed event with an employee, including discussion topics, mood assessment, and action items. Note: This will create a calendar event in the past for record-keeping purposes.';
+    };
+
+    const handleUploadTranscript: React.ChangeEventHandler<HTMLInputElement> = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            const text = await file.text();
+            setAiTranscript(text);
+        } catch (err) {
+            toast({ title: 'Error', description: 'Failed to read transcript file.', variant: 'destructive' });
+        }
+    };
+
+    const handleGenerateWithAI = async () => {
+        if (!aiTranscript.trim()) {
+            toast({ title: 'Transcript required', description: 'Paste or upload a transcript first.', variant: 'destructive' });
+            return;
+        }
+        setIsGenerating(true);
+        try {
+            const { data, error } = await supabase.functions.invoke('action-points-ai', {
+                body: { action: 'suggest', transcript: aiTranscript }
+            });
+            if (error || !data?.success) {
+                throw new Error(data?.error || error?.message || 'Generation failed');
+            }
+            setAiSuggestions(data.suggestions || []);
+            toast({ title: 'Suggestions ready', description: 'AI generated action point suggestions.' });
+        } catch (err: any) {
+            toast({ title: 'AI Error', description: err?.message || 'Failed to generate suggestions.', variant: 'destructive' });
+        } finally {
+            setIsGenerating(false);
+        }
+    };
+
+    const handleAddSuggestionToTopics = (idx: number) => {
+        const s = aiSuggestions[idx];
+        if (!s) return;
+        append({
+            topic: s.topic,
+            notes: s.notes,
+            priority: s.priority,
+            urgency: s.urgency,
+            status: 'pending',
+            status_of_completion: ''
+        });
+        toast({ title: 'Added', description: 'Suggestion added to topics.' });
+    };
+
+    const handleAddAllSuggestions = () => {
+        if (aiSuggestions.length === 0) return;
+        aiSuggestions.forEach(s => append({
+            topic: s.topic,
+            notes: s.notes,
+            priority: s.priority,
+            urgency: s.urgency,
+            status: 'pending',
+            status_of_completion: ''
+        }));
+        toast({ title: 'Added', description: 'All suggestions added to topics.' });
+    };
+
+    const updateSuggestionField = (idx: number, key: 'topic' | 'notes' | 'priority' | 'urgency', value: string) => {
+        setAiSuggestions(prev => prev.map((s, i) => i === idx ? { ...s, [key]: value } as any : s));
+    };
+
+    const removeSuggestion = (idx: number) => {
+        setAiSuggestions(prev => prev.filter((_, i) => i !== idx));
     };
 
     return (
@@ -682,9 +784,10 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
 
                 {isCompletingScheduledMeeting && !isReadOnly ? (
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                        <TabsList className="grid w-full grid-cols-2">
+                        <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="register">Register New Event</TabsTrigger>
                             <TabsTrigger value="connect">Connect to Existing Event</TabsTrigger>
+                            <TabsTrigger value="ai">Create Action Points with AI</TabsTrigger>
                         </TabsList>
 
                         <TabsContent value="register" className="mt-6">
@@ -926,9 +1029,98 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                                 </div>
                             </div>
                         </TabsContent>
+                        <TabsContent value="ai" className="mt-6">
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <label className="inline-flex items-center gap-2 px-3 py-2 border rounded-md cursor-pointer hover:bg-gray-50">
+                                        <Upload className="w-4 h-4" />
+                                        <span>Upload transcript</span>
+                                        <input type="file" accept=".txt,.md,.vtt,.srt" className="hidden" onChange={handleUploadTranscript} />
+                                    </label>
+                                    <Button onClick={handleGenerateWithAI} disabled={isGenerating || !aiTranscript.trim()} className="ml-auto inline-flex items-center gap-2">
+                                        <Sparkles className="w-4 h-4" />
+                                        {isGenerating ? 'Generating…' : 'Generate Suggestions'}
+                                    </Button>
+                                </div>
+                                <Textarea
+                                    placeholder="Paste transcript here…"
+                                    className="min-h-[140px]"
+                                    value={aiTranscript}
+                                    onChange={(e) => setAiTranscript(e.target.value)}
+                                />
+
+                                {aiSuggestions.length > 0 && (
+                                    <div className="space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <h4 className="font-medium">Suggested Action Points</h4>
+                                            <Button variant="secondary" onClick={handleAddAllSuggestions}>Add All to Topics</Button>
+                                        </div>
+                                        <div className="space-y-3">
+                                            {aiSuggestions.map((s, idx) => (
+                                                <div key={s.id} className="border rounded-md p-3 space-y-2">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <input
+                                                            aria-label="Topic"
+                                                            className="w-full border rounded px-3 py-2 text-sm"
+                                                            value={s.topic}
+                                                            onChange={(e) => updateSuggestionField(idx, 'topic', e.target.value)}
+                                                        />
+                                                        <div className="flex items-center gap-2">
+                                                            <select
+                                                                aria-label="Priority"
+                                                                className="border rounded px-2 py-2 text-sm"
+                                                                value={s.priority}
+                                                                onChange={(e) => updateSuggestionField(idx, 'priority', e.target.value)}
+                                                            >
+                                                                <option value="low">low</option>
+                                                                <option value="medium">medium</option>
+                                                                <option value="high">high</option>
+                                                            </select>
+                                                            <select
+                                                                aria-label="Urgency"
+                                                                className="border rounded px-2 py-2 text-sm"
+                                                                value={s.urgency}
+                                                                onChange={(e) => updateSuggestionField(idx, 'urgency', e.target.value)}
+                                                            >
+                                                                <option value="low">low</option>
+                                                                <option value="medium">medium</option>
+                                                                <option value="high">high</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <textarea
+                                                        aria-label="Notes"
+                                                        className="w-full border rounded px-3 py-2 text-sm min-h-[60px]"
+                                                        value={s.notes}
+                                                        onChange={(e) => updateSuggestionField(idx, 'notes', e.target.value)}
+                                                    />
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <Button variant="ghost" onClick={() => removeSuggestion(idx)} className="inline-flex items-center gap-2">
+                                                            <Trash className="w-4 h-4" />
+                                                            Remove
+                                                        </Button>
+                                                        <Button onClick={() => handleAddSuggestionToTopics(idx)} className="inline-flex items-center gap-2">
+                                                            <Plus className="w-4 h-4" />
+                                                            Add to Topics
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </TabsContent>
                     </Tabs>
                 ) : (
-                    <Form {...form}>
+                    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="register">Register New Event</TabsTrigger>
+                            <TabsTrigger value="ai">Create Action Points with AI</TabsTrigger>
+                        </TabsList>
+
+                        <TabsContent value="register" className="mt-6">
+                        <Form {...form}>
                         <form onSubmit={form.handleSubmit(handleRegisterEvent)} className="space-y-6">
                             <FormField
                                 control={form.control}
@@ -1080,6 +1272,91 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             </div>
                         </form>
                     </Form>
+                        </TabsContent>
+
+                        <TabsContent value="ai" className="mt-6">
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <label className="inline-flex items-center gap-2 px-3 py-2 border rounded-md cursor-pointer hover:bg-gray-50">
+                                        <Upload className="w-4 h-4" />
+                                        <span>Upload transcript</span>
+                                        <input type="file" accept=".txt,.md,.vtt,.srt" className="hidden" onChange={handleUploadTranscript} />
+                                    </label>
+                                    <Button onClick={handleGenerateWithAI} disabled={isGenerating || !aiTranscript.trim()} className="ml-auto inline-flex items-center gap-2">
+                                        <Sparkles className="w-4 h-4" />
+                                        {isGenerating ? 'Generating…' : 'Generate Suggestions'}
+                                    </Button>
+                                </div>
+                                <Textarea
+                                    placeholder="Paste transcript here…"
+                                    className="min-h-[140px]"
+                                    value={aiTranscript}
+                                    onChange={(e) => setAiTranscript(e.target.value)}
+                                />
+
+                                {aiSuggestions.length > 0 && (
+                                    <div className="space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <h4 className="font-medium">Suggested Action Points</h4>
+                                            <Button variant="secondary" onClick={handleAddAllSuggestions}>Add All to Topics</Button>
+                                        </div>
+                                        <div className="space-y-3">
+                                            {aiSuggestions.map((s, idx) => (
+                                                <div key={s.id} className="border rounded-md p-3 space-y-2">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <input
+                                                            aria-label="Topic"
+                                                            className="w-full border rounded px-3 py-2 text-sm"
+                                                            value={s.topic}
+                                                            onChange={(e) => updateSuggestionField(idx, 'topic', e.target.value)}
+                                                        />
+                                                        <div className="flex items-center gap-2">
+                                                            <select
+                                                                aria-label="Priority"
+                                                                className="border rounded px-2 py-2 text-sm"
+                                                                value={s.priority}
+                                                                onChange={(e) => updateSuggestionField(idx, 'priority', e.target.value)}
+                                                            >
+                                                                <option value="low">low</option>
+                                                                <option value="medium">medium</option>
+                                                                <option value="high">high</option>
+                                                            </select>
+                                                            <select
+                                                                aria-label="Urgency"
+                                                                className="border rounded px-2 py-2 text-sm"
+                                                                value={s.urgency}
+                                                                onChange={(e) => updateSuggestionField(idx, 'urgency', e.target.value)}
+                                                            >
+                                                                <option value="low">low</option>
+                                                                <option value="medium">medium</option>
+                                                                <option value="high">high</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <textarea
+                                                        aria-label="Notes"
+                                                        className="w-full border rounded px-3 py-2 text-sm min-h-[60px]"
+                                                        value={s.notes}
+                                                        onChange={(e) => updateSuggestionField(idx, 'notes', e.target.value)}
+                                                    />
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <Button variant="ghost" onClick={() => removeSuggestion(idx)} className="inline-flex items-center gap-2">
+                                                            <Trash className="w-4 h-4" />
+                                                            Remove
+                                                        </Button>
+                                                        <Button onClick={() => handleAddSuggestionToTopics(idx)} className="inline-flex items-center gap-2">
+                                                            <Plus className="w-4 h-4" />
+                                                            Add to Topics
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </TabsContent>
+                    </Tabs>
                 )}
             </DialogContent>
         </Dialog>

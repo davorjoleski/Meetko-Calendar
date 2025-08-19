@@ -1,37 +1,48 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar, Users, TrendingUp, Clock } from 'lucide-react';
+import { Calendar, Users, TrendingUp } from 'lucide-react';
 import MeetingTable from '@/components/meetings/MeetingTable';
 import MeetingFilters from '@/components/meetings/MeetingFilters';
 import ScheduledMeetingsTable from '@/components/meetings/ScheduledMeetingsTable';
 import { useAuth } from '../hooks/useAuth';
 import { useMeetingStats } from '../hooks/useMeetingStats';
-import { useMeetings } from '../hooks/useMeetings';
-import usePendingActionItems from '../hooks/usePendingActionItems';
-import PendingActionItemsModal from '../components/meetings/PendingActionItemsModal';
+import { useMeetings, useAllMeetings } from '../hooks/useMeetings';
+
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
 import UserSwitcher from '../components/UserSwitcher';
 
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
 const Meetings = () => {
+  const location = useLocation();
   const {
     user,
     userRole,
     loading
   } = useAuth();
+  
+  // Determine if this is "My Meetings" or "All Meetings" based on route
+  const isMyMeetingsView = location.pathname === '/meetings/my';
+  const effectiveRole = isMyMeetingsView && userRole === 'general_manager' ? 'people_developer' : userRole;
   const {
     data: stats,
     isLoading: statsLoading,
     error: statsError
-  } = useMeetingStats();
-  const { data: pendingItems = [] } = usePendingActionItems();
-  const { data: meetings = [] } = useMeetings();
+  } = useMeetingStats({ forceMyMeetingsView: isMyMeetingsView });
+  
+  // Use appropriate hook based on the view and role
+  const shouldUseAllMeetings = userRole === 'general_manager' && !isMyMeetingsView;
+  const { data: myMeetings = [], isLoading: myMeetingsLoading, error: myMeetingsError } = useMeetings();
+  const { data: allMeetings = [], isLoading: allMeetingsLoading, error: allMeetingsError } = useAllMeetings();
+  
+  const meetings = shouldUseAllMeetings ? allMeetings : myMeetings;
+  const meetingsLoading = shouldUseAllMeetings ? allMeetingsLoading : myMeetingsLoading;
+  const meetingsError = shouldUseAllMeetings ? allMeetingsError : myMeetingsError;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedManager, setSelectedManager] = useState('all');
   const [selectedActions, setSelectedActions] = useState('all');
   const [selectedDateRange, setSelectedDateRange] = useState('all');
-  const [actionItemsModalOpen, setActionItemsModalOpen] = useState(false);
 
   // Generate manager options from meetings data
   const managerOptions = React.useMemo(() => {
@@ -61,9 +72,11 @@ const Meetings = () => {
       </div>;
   }
   const getPageTitle = () => {
-    switch (userRole) {
-      case 'general_manager':
-        return 'All Meetings';
+    if (userRole === 'general_manager') {
+      return isMyMeetingsView ? 'My Meetings' : 'All Meetings';
+    }
+    
+    switch (effectiveRole) {
       case 'people_developer':
       case 'people_manager':
         return 'My Meetings';
@@ -74,9 +87,13 @@ const Meetings = () => {
     }
   };
   const getPageDescription = () => {
-    switch (userRole) {
-      case 'general_manager':
-        return 'View and manage all one-on-one meetings across the organization';
+    if (userRole === 'general_manager') {
+      return isMyMeetingsView 
+        ? 'View and manage one-on-one meetings you personally conducted'
+        : 'View and manage all one-on-one meetings across the organization';
+    }
+    
+    switch (effectiveRole) {
       case 'people_developer':
       case 'people_manager':
         return 'Track and manage your one-on-one meetings with your team members';
@@ -109,7 +126,7 @@ const Meetings = () => {
               </div>
 
               {/* Stats Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">
@@ -175,23 +192,7 @@ const Meetings = () => {
                   </CardContent>
                 </Card>
 
-                <Card 
-                  className="cursor-pointer hover:bg-gray-50 transition-colors duration-200"
-                  onClick={() => setActionItemsModalOpen(true)}
-                >
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Action Items</CardTitle>
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{pendingItems.length}</div>
-                    <p className="text-xs text-muted-foreground">
-                      {pendingItems.length === 0 
-                        ? 'All items completed' 
-                        : `${pendingItems.length} pending item${pendingItems.length === 1 ? '' : 's'}`}
-                    </p>
-                  </CardContent>
-                </Card>
+
               </div>
 
               {/* Scheduled Meetings */}
@@ -201,13 +202,18 @@ const Meetings = () => {
                     <div>
                       <CardTitle>Scheduled Meetings</CardTitle>
                       <CardDescription>
-                        {userRole === 'general_manager' ? 'View and manage all scheduled one-on-one meetings' : userRole === 'employee' ? 'View your upcoming scheduled meetings' : 'View and manage your scheduled team meetings'}
+                        {userRole === 'general_manager' && !isMyMeetingsView ? 
+                          'View and manage all scheduled one-on-one meetings' : 
+                          userRole === 'employee' ? 
+                            'View your upcoming scheduled meetings' : 
+                            'View and manage your scheduled team meetings'
+                        }
                       </CardDescription>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <ScheduledMeetingsTable />
+                  <ScheduledMeetingsTable forceMyMeetingsView={isMyMeetingsView} />
                 </CardContent>
               </Card>
 
@@ -217,16 +223,16 @@ const Meetings = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle>
-                        {userRole === 'people_developer' ? 'Meetings I Conducted' : 
-                         userRole === 'general_manager' ? 'All completed meetings' : 
+                        {effectiveRole === 'people_developer' ? 'Meetings I Conducted' : 
+                         userRole === 'general_manager' && !isMyMeetingsView ? 'All completed meetings' : 
                          'My completed meetings'}
                       </CardTitle>
                       <CardDescription>
-                        {userRole === 'general_manager' ? 
+                        {userRole === 'general_manager' && !isMyMeetingsView ? 
                           'View and manage all team one-on-one meetings' : 
-                          userRole === 'employee' ? 
+                          effectiveRole === 'employee' ? 
                             'View your one-on-one meetings and action items' : 
-                            userRole === 'people_developer' ?
+                            effectiveRole === 'people_developer' ?
                               'View and manage one-on-one meetings you personally conducted' :
                               'View and manage your team\'s one-on-one meetings'
                         }
@@ -235,22 +241,26 @@ const Meetings = () => {
                   </div>
                 </CardHeader>
                 <CardContent>
-                                      <div className="space-y-4">
-                      <MeetingFilters selectedManager={selectedManager} selectedActions={selectedActions} selectedDateRange={selectedDateRange} onManagerChange={setSelectedManager} onActionsChange={setSelectedActions} onDateRangeChange={setSelectedDateRange} managerOptions={managerOptions} />
-                      <MeetingTable searchTerm={searchTerm} selectedManager={selectedManager} selectedActions={selectedActions} selectedDateRange={selectedDateRange} />
-                    </div>
+                                                        <div className="space-y-4">
+                    <MeetingFilters 
+                      selectedManager={selectedManager} 
+                      selectedActions={selectedActions} 
+                      selectedDateRange={selectedDateRange} 
+                      onManagerChange={setSelectedManager} 
+                      onActionsChange={setSelectedActions} 
+                      onDateRangeChange={setSelectedDateRange} 
+                      managerOptions={managerOptions}
+                      showManagerFilter={!isMyMeetingsView}
+                      showActionsFilter={!isMyMeetingsView}
+                    />
+                    <MeetingTable searchTerm={searchTerm} selectedManager={selectedManager} selectedActions={selectedActions} selectedDateRange={selectedDateRange} meetings={meetings} isLoading={meetingsLoading} error={meetingsError} />
+                  </div>
                 </CardContent>
               </Card>
             </div>
           </div>
         </SidebarInset>
       </div>
-
-      {/* Pending Action Items Modal */}
-      <PendingActionItemsModal 
-        open={actionItemsModalOpen}
-        onOpenChange={setActionItemsModalOpen}
-      />
     </SidebarProvider>;
 };
 export default Meetings;

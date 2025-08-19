@@ -27,9 +27,13 @@ import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
 import { useToast } from '@/hooks/use-toast';
 
-const ScheduledMeetingsTable = () => {
+interface ScheduledMeetingsTableProps {
+  forceMyMeetingsView?: boolean;
+}
+
+const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetingsTableProps) => {
   const { userRole } = useAuth();
-  const { data: scheduledMeetings = [], isLoading, error } = useScheduledMeetings();
+  const { data: scheduledMeetings = [], isLoading, error } = useScheduledMeetings({ forceMyMeetingsView });
   const cancelScheduledMeeting = useCancelScheduledMeeting();
   const { toast } = useToast();
   const [completeMeetingModalOpen, setCompleteMeetingModalOpen] = useState(false);

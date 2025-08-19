@@ -16,6 +16,8 @@ interface MeetingFiltersProps {
   onActionsChange: (value: string) => void;
   onDateRangeChange: (value: string) => void;
   managerOptions: Array<{ value: string; label: string }>;
+  showManagerFilter?: boolean;
+  showActionsFilter?: boolean;
 }
 
 const actionOptions = [
@@ -41,34 +43,40 @@ const MeetingFilters: React.FC<MeetingFiltersProps> = ({
   onActionsChange,
   onDateRangeChange,
   managerOptions,
+  showManagerFilter = true,
+  showActionsFilter = true,
 }) => {
   return (
     <div className="flex space-x-4">
-      <Select value={selectedManager} onValueChange={onManagerChange}>
-        <SelectTrigger className="w-48">
-          <SelectValue placeholder="Select manager" />
-        </SelectTrigger>
-        <SelectContent>
-          {managerOptions.map((manager) => (
-            <SelectItem key={manager.value} value={manager.value}>
-              {manager.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {showManagerFilter && (
+        <Select value={selectedManager} onValueChange={onManagerChange}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Select manager" />
+          </SelectTrigger>
+          <SelectContent>
+            {managerOptions.map((manager) => (
+              <SelectItem key={manager.value} value={manager.value}>
+                {manager.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
-      <Select value={selectedActions} onValueChange={onActionsChange}>
-        <SelectTrigger className="w-48">
-          <SelectValue placeholder="Select actions" />
-        </SelectTrigger>
-        <SelectContent>
-          {actionOptions.map((action) => (
-            <SelectItem key={action.value} value={action.value}>
-              {action.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {showActionsFilter && (
+        <Select value={selectedActions} onValueChange={onActionsChange}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Select actions" />
+          </SelectTrigger>
+          <SelectContent>
+            {actionOptions.map((action) => (
+              <SelectItem key={action.value} value={action.value}>
+                {action.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
       <Select value={selectedDateRange} onValueChange={onDateRangeChange}>
         <SelectTrigger className="w-48">
