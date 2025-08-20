@@ -87,15 +87,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return getUserFromStorage();
   });
 
-  // Fetch users from Supabase - single query shared across the app
+  // Fetch users from Supabase - only when a user is authenticated
   const { data: users, isLoading, error } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
       try {
-        // First try to get from users table
+        // First try to get from users table (excluding sensitive fields)
         const { data: usersData, error: usersError } = await supabase
           .from('users')
-          .select('*')
+          .select('id, email, full_name, role, department, position, phone, avatar_url, theme_preference, notification_settings, dashboard_layout, status, slack_user_id, slack_workspace_id, created_at, updated_at')
           .order('full_name', { ascending: true });
         
         if (usersError) {
@@ -135,6 +135,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         throw err;
       }
     },
+    // Only fetch users when we have a current user (authenticated)
+    enabled: !!currentUser && !isLoggedOut(),
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes to prevent unnecessary refetches
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
   });
@@ -173,8 +175,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const user = currentUser;
   const userRole = user?.role || null;
-  // Simplified loading state - just based on users query
-  const loading = isLoading;
+  // Loading state - only show loading when fetching users for authenticated user
+  const loading = currentUser ? isLoading : false;
 
   const switchUser = (user: any) => {
     setCurrentUser(user);

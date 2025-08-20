@@ -2,22 +2,15 @@ import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Separator } from '../components/ui/separator';
+
 import { toast } from 'sonner';
-import { Mail, Lock, Eye, EyeOff, Calendar, MessageSquare, Shield, ArrowRight, Zap, Users, Chrome } from 'lucide-react';
+import { Mail, Calendar, Shield, Zap, Users, Chrome } from 'lucide-react';
 import { useGoogleLogin } from '../hooks/useGoogleAuth';
 
 const Login = () => {
-  const { user, users, switchUser, loading: authLoading } = useAuth();
+  const { loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [showLegacyLogin, setShowLegacyLogin] = useState(false);
 
   const { initiateLogin } = useGoogleLogin();
 
@@ -32,55 +25,7 @@ const Login = () => {
     }
   };
 
-  const handleLegacyLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!email.trim()) {
-      toast.error('Please enter your email address');
-      return;
-    }
 
-    if (!password.trim()) {
-      toast.error('Please enter your password');
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      // Check if user exists in our users table
-      const existingUser = users?.find(user => user.email.toLowerCase() === email.toLowerCase());
-
-      if (existingUser) {
-        // Check password
-        if (existingUser.password === password) {
-          // Password is correct, log user in
-          switchUser(existingUser);
-          
-          toast.success(`Welcome back, ${existingUser.full_name}!`, {
-            action: {
-              label: 'Switch User',
-              onClick: () => navigate('/select-user')
-            }
-          });
-          
-          // Navigate to dashboard
-          navigate('/');
-        } else {
-          // Incorrect password
-          toast.error('Incorrect password. Please try again.');
-        }
-      } else {
-        // User doesn't exist in our system
-        toast.error('Email not found in the system. Please contact your administrator.');
-      }
-    } catch (error) {
-      console.error('Error during login:', error);
-      toast.error('An error occurred during sign in.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   if (isLoading || authLoading) {
     return (
@@ -171,94 +116,7 @@ const Login = () => {
             </ul>
           </div>
 
-          {/* Legacy Login Toggle */}
-          <div className="mt-6">
-            <Separator className="mb-4" />
-            <Button
-              variant="ghost"
-              onClick={() => setShowLegacyLogin(!showLegacyLogin)}
-              className="w-full text-sm text-gray-500 hover:text-gray-700"
-            >
-              {showLegacyLogin ? 'Hide' : 'Show'} Legacy Login
-            </Button>
-          </div>
 
-          {/* Legacy Login Form */}
-          {showLegacyLogin && (
-            <div className="mt-4 p-4 bg-gray-50 rounded-lg border">
-              <h3 className="text-sm font-medium text-gray-700 mb-3">Legacy Authentication</h3>
-              <form onSubmit={handleLegacyLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-medium text-gray-700">
-                    Email Address
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="Enter your email address"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-9 h-10 text-sm"
-                      disabled={isLoading}
-                      autoComplete="email"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-sm font-medium text-gray-700">
-                    Password
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter your password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-9 pr-9 h-10 text-sm"
-                      disabled={isLoading}
-                      autoComplete="current-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                      disabled={isLoading}
-                    >
-                      {showPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={isLoading || !email.trim() || !password.trim()}
-                  className="w-full h-10 text-sm font-medium"
-                  variant="outline"
-                >
-                  {isLoading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-600 mr-2"></div>
-                      Signing in...
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="w-3 h-3 mr-2" />
-                      Sign In
-                    </>
-                  )}
-                </Button>
-              </form>
-            </div>
-          )}
 
           <p className="text-center text-sm text-gray-500 mt-6">
             Don't have access?{' '}
