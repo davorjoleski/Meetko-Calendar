@@ -60,6 +60,26 @@ Enable these APIs in your Google Cloud project:
    - `email`
    - `https://www.googleapis.com/auth/calendar`
 
+### 5. Configure for Persistent Authentication
+To prevent repeated consent prompts:
+1. **OAuth Consent Screen**: Set to "Internal" if for organization use
+2. **Scopes**: Ensure all required scopes are pre-approved
+3. **Domain Verification**: Verify your domain if using "External" consent screen
+4. **Refresh Tokens**: The app automatically manages token refresh for persistent sessions
+
+## Authentication Features
+
+### Persistent Sessions
+- **No Repeated Logins**: Once authenticated, users stay logged in across browser sessions
+- **Automatic Token Refresh**: Access tokens are automatically refreshed using stored refresh tokens
+- **Incremental Authorization**: Calendar permissions can be added without full re-authentication
+- **Session Validation**: Tokens are validated and refreshed proactively to prevent expiration
+
+### User Experience
+- **Single Sign-On**: Users authenticate once and maintain access
+- **Smart Prompts**: Only shows account selection, not consent, for returning users
+- **Seamless Integration**: Calendar access can be added to existing sessions without logout
+
 ## Deployment Setup
 
 ### Development

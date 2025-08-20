@@ -6,10 +6,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Loader2, Calendar, CheckCircle2, AlertCircle, User, ArrowRight } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useExchangeGoogleCode, useFindOrCreateUser } from '@/hooks/useGoogleAuth'
+import { useUpdateUserGoogleCalendar } from '@/hooks/useGoogleCalendar'
 import { toast } from 'sonner'
 
 export function GoogleAuthCallback() {
-  const { switchUser } = useAuth()
+  const { switchUser, user: currentUser } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
@@ -18,6 +19,7 @@ export function GoogleAuthCallback() {
 
   const exchangeCode = useExchangeGoogleCode()
   const findOrCreateUser = useFindOrCreateUser()
+  const updateUserCalendar = useUpdateUserGoogleCalendar()
 
   useEffect(() => {
     const handleCallback = async () => {
@@ -39,10 +41,10 @@ export function GoogleAuthCallback() {
 
       try {
         // Parse state to understand what integrations were requested
-        let requestedIntegrations = { includeCalendar: true, includeSlack: false }
+        let requestedIntegrations = { includeCalendar: true, includeSlack: false, incremental: false, additionalScopes: [] }
         if (state) {
           try {
-            requestedIntegrations = JSON.parse(decodeURIComponent(state))
+            requestedIntegrations = { ...requestedIntegrations, ...JSON.parse(decodeURIComponent(state)) }
           } catch (e) {
             console.warn('Failed to parse state parameter:', e)
           }
@@ -58,9 +60,42 @@ export function GoogleAuthCallback() {
           includeCalendar: requestedIntegrations.includeCalendar
         })
 
+        // Handle incremental authorization (just updating existing user with new permissions)
+        if (requestedIntegrations.incremental && currentUser) {
+          setMessage('Updating your account permissions...')
+          
+          // Update calendar tokens for existing user
+          await updateUserCalendar.mutateAsync({
+            userId: currentUser.id,
+            accessToken: googleAuth.access_token,
+            refreshToken: googleAuth.refresh_token,
+            email: googleAuth.email,
+            expiresAt: googleAuth.expires_at
+          })
+
+          setUserInfo({
+            ...currentUser,
+            hasCalendar: true,
+            hasSlack: requestedIntegrations.includeSlack
+          })
+
+          setStatus('success')
+          setMessage('Calendar permissions successfully added!')
+
+          toast.success('Calendar Connected!', {
+            description: 'Your Google Calendar is now connected and ready to use.',
+          })
+
+          // Navigate to settings page after a short delay
+          setTimeout(() => {
+            navigate('/settings')
+          }, 2000)
+          return
+        }
+
         setMessage('Finding or creating your user account...')
 
-        // Find or create user account
+        // Find or create user account (for full authentication)
         const user = await findOrCreateUser.mutateAsync(googleAuth)
 
         // Set user info for display

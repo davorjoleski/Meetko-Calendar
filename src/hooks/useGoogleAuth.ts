@@ -64,13 +64,38 @@ export const useGoogleLogin = () => {
       `scope=${encodeURIComponent(scope)}&` +
       `response_type=code&` +
       `access_type=offline&` +
-      `prompt=consent&` +
+      `prompt=select_account&` +
       `state=${encodeURIComponent(JSON.stringify({ includeCalendar, includeSlack }))}`
 
     window.location.href = authUrl
   }
 
-  return { initiateLogin }
+  const initiateIncrementalAuth = ({ existingEmail, additionalScopes = [] }: { existingEmail?: string, additionalScopes?: string[] } = {}) => {
+    const clientId = getEnvVar('VITE_GOOGLE_CALENDAR_CLIENT_ID') || getEnvVar('VITE_GOOGLE_CLIENT_ID') || getEnvVar('GOOGLE_CALENDAR_CLIENT_ID')
+    
+    if (!clientId) {
+      throw new Error('Google OAuth Client ID not configured. Please check environment variables.')
+    }
+
+    const redirectUri = `${window.location.origin}/auth/google/callback`
+    
+    // Only request additional scopes for incremental authorization
+    const scope = additionalScopes.join(' ')
+    
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+      `client_id=${clientId}&` +
+      `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+      `scope=${encodeURIComponent(scope)}&` +
+      `response_type=code&` +
+      `access_type=offline&` +
+      `include_granted_scopes=true&` +
+      (existingEmail ? `login_hint=${encodeURIComponent(existingEmail)}&` : '') +
+      `state=${encodeURIComponent(JSON.stringify({ incremental: true, additionalScopes }))}`
+
+    window.location.href = authUrl
+  }
+
+  return { initiateLogin, initiateIncrementalAuth }
 }
 
 /**

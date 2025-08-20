@@ -111,9 +111,16 @@ const Login = () => {
               </li>
               <li className="flex items-center gap-2">
                 <Shield className="w-3 h-3" />
-                Secure OAuth - no passwords stored
+                Secure OAuth - your session stays logged in
               </li>
             </ul>
+          </div>
+
+          {/* Persistent Auth Benefits */}
+          <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-200">
+            <p className="text-xs text-green-700 text-center">
+              ✨ <strong>One-time setup:</strong> Once connected, you won't need to re-authenticate with Google for future visits
+            </p>
           </div>
 
 

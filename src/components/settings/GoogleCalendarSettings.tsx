@@ -9,6 +9,8 @@ import { useToast } from '@/hooks/use-toast'
 import { AlertCircle, Calendar, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useEmployees } from '@/hooks/useEmployees'
+import { useGoogleLogin } from '@/hooks/useGoogleAuth'
+import { useGoogleAuthStatus } from '@/hooks/useGoogleSession'
 import {
   useTestGoogleCalendarConnection,
   useGetUserGoogleCalendar,
@@ -29,33 +31,54 @@ const GoogleCalendarSettings = () => {
   const updateUserCalendar = useUpdateUserGoogleCalendar()
   const createEvent = useCreateGoogleCalendarEvent()
   const { data: userCalendar, isLoading: isLoadingCalendar, refetch: refetchCalendar } = useGetUserGoogleCalendar(user?.id || '')
+  const { initiateIncrementalAuth } = useGoogleLogin()
+  const { fullyAuthenticated, needsCalendarAuth, needsReauth, tokenExpired } = useGoogleAuthStatus()
 
   const handleConnectGoogleCalendar = () => {
     setIsConnecting(true)
 
-    const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID || process.env.VITE_GOOGLE_CALENDAR_CLIENT_ID
-    if (!clientId) {
+    try {
+      // Check if user is already authenticated with Google (has email)
+      if (user?.email && user.email.includes('@')) {
+        // Use incremental authorization to add calendar permissions to existing session
+        initiateIncrementalAuth({
+          existingEmail: user.email,
+          additionalScopes: ['https://www.googleapis.com/auth/calendar']
+        })
+      } else {
+        // Full authentication flow for new users
+        const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID || process.env.VITE_GOOGLE_CALENDAR_CLIENT_ID
+        if (!clientId) {
+          toast({
+            title: 'Configuration Error',
+            description: 'Google Calendar Client ID not configured. Please check environment variables.',
+            variant: 'destructive',
+          })
+          setIsConnecting(false)
+          return
+        }
+
+        const redirectUri = `${window.location.origin}/auth/google-calendar/callback`
+        const scope = 'openid profile email https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/userinfo.email'
+
+        const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+          `client_id=${clientId}&` +
+          `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+          `scope=${encodeURIComponent(scope)}&` +
+          `response_type=code&` +
+          `access_type=offline&` +
+          `prompt=select_account`
+
+        window.location.href = authUrl
+      }
+    } catch (error) {
       toast({
-        title: 'Configuration Error',
-        description: 'Google Calendar Client ID not configured. Please check environment variables.',
+        title: 'Connection Failed',
+        description: error instanceof Error ? error.message : 'Failed to initiate Google Calendar connection',
         variant: 'destructive',
       })
       setIsConnecting(false)
-      return
     }
-
-    const redirectUri = `${window.location.origin}/auth/google-calendar/callback`
-    const scope = 'openid profile email https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/userinfo.email'
-
-    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
-      `client_id=${clientId}&` +
-      `redirect_uri=${encodeURIComponent(redirectUri)}&` +
-      `scope=${encodeURIComponent(scope)}&` +
-      `response_type=code&` +
-      `access_type=offline&` +
-      `prompt=consent`
-
-    window.location.href = authUrl
   }
 
   const handleTestConnection = async () => {
@@ -227,11 +250,8 @@ const GoogleCalendarSettings = () => {
     }
   }
 
-  // Check if properly connected (has both email and actual access tokens)
-  const isConnected = userCalendar?.google_calendar_email && 
-                     userCalendar?.google_calendar_access_token && 
-                     userCalendar?.google_calendar_access_token.trim() !== '' &&
-                     userCalendar?.google_calendar_token_expires_at
+  // Check if properly connected using the new session management
+  const isConnected = fullyAuthenticated
 
   return (
     <div className="space-y-6">
@@ -252,18 +272,22 @@ const GoogleCalendarSettings = () => {
             <div className="flex items-center gap-3">
               {isConnected ? (
                 <CheckCircle2 className="h-5 w-5 text-green-600" />
+              ) : needsReauth ? (
+                <AlertCircle className="h-5 w-5 text-red-500" />
               ) : (
                 <AlertCircle className="h-5 w-5 text-orange-500" />
               )}
               <div>
                 <p className="font-medium">
-                  {isConnected ? 'Connected' : 'Not Connected'}
+                  {isConnected ? 'Connected' : needsReauth ? 'Authentication Expired' : needsCalendarAuth ? 'Calendar Permission Needed' : 'Not Connected'}
                 </p>
                 <p className="text-sm text-gray-600">
                   {isConnected
-                    ? `Organizational Calendar: ${userCalendar.google_calendar_email}`
-                    : userCalendar?.google_calendar_email && !userCalendar?.google_calendar_access_token
-                    ? `Email set (${userCalendar.google_calendar_email}) but OAuth not completed. Click "Connect Organizational Calendar" to authorize.`
+                    ? `Organizational Calendar: ${userCalendar?.google_calendar_email} (Session active)`
+                    : needsReauth
+                    ? `Your session has expired. Click "Reconnect" to refresh your authentication without losing your account.`
+                    : needsCalendarAuth
+                    ? `You're logged in as ${user?.email}, but need to grant calendar permissions. Click "Add Calendar Access" to continue with your existing account.`
                     : 'Connect your organization\'s Google Calendar to enable automatic event creation for all employees'
                   }
                 </p>
@@ -278,6 +302,22 @@ const GoogleCalendarSettings = () => {
                   size="sm"
                 >
                   {testConnection.isPending ? 'Testing...' : 'Test Connection'}
+                </Button>
+              ) : needsReauth ? (
+                <Button
+                  onClick={handleConnectGoogleCalendar}
+                  disabled={isConnecting}
+                  className="bg-orange-600 hover:bg-orange-700"
+                >
+                  {isConnecting ? 'Reconnecting...' : 'Reconnect Calendar'}
+                </Button>
+              ) : needsCalendarAuth ? (
+                <Button
+                  onClick={handleConnectGoogleCalendar}
+                  disabled={isConnecting}
+                  className="bg-green-600 hover:bg-green-700"
+                >
+                  {isConnecting ? 'Adding Access...' : 'Add Calendar Access'}
                 </Button>
               ) : (
                 <Button
@@ -324,11 +364,21 @@ const GoogleCalendarSettings = () => {
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
                 <strong>How to connect organizational calendar:</strong><br />
-                1. Create a dedicated Google account for your organization (e.g., meetko@yourcompany.com)<br />
-                2. Click "Connect Organizational Calendar" above<br />
-                3. Sign in with the organizational Google account<br />
-                4. Grant calendar permissions<br />
-                5. All 1:1 meetings will be created from this central calendar
+                {needsCalendarAuth ? (
+                  <>
+                    1. Click "Add Calendar Access" above (you'll stay logged in as {user?.email})<br />
+                    2. Grant calendar permissions for your existing account<br />
+                    3. No need to re-enter credentials - your session will be preserved
+                  </>
+                ) : (
+                  <>
+                    1. Create a dedicated Google account for your organization (e.g., meetko@yourcompany.com)<br />
+                    2. Click "Connect Organizational Calendar" above<br />
+                    3. Sign in with the organizational Google account<br />
+                    4. Grant calendar permissions<br />
+                    5. Your authentication will be saved for future use - no repeated logins required
+                  </>
+                )}
               </AlertDescription>
             </Alert>
           )}

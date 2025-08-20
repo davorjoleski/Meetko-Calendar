@@ -162,6 +162,16 @@ const SelectUser = () => {
             <p className="text-blue-800 font-medium">Currently viewing as:</p>
             <p className="text-blue-900 text-lg">{currentUser.full_name}</p>
             <p className="text-blue-700 text-sm">{currentUser.email}</p>
+            <div className="mt-2 p-2 bg-blue-100 rounded border border-blue-300">
+              <p className="text-blue-800 text-xs font-medium">Auth ID:</p>
+              <p className="text-blue-900 text-xs font-mono break-all">{currentUser.id}</p>
+              {currentUser.google_calendar_email && (
+                <div className="mt-1 pt-1 border-t border-blue-200">
+                  <p className="text-blue-800 text-xs font-medium">Google Account:</p>
+                  <p className="text-blue-900 text-xs">{currentUser.google_calendar_email}</p>
+                </div>
+              )}
+            </div>
             <p className="text-blue-600 text-xs mt-2">✓ User selection persists across page refreshes</p>
           </div>
         ) : (
