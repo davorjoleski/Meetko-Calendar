@@ -72,10 +72,13 @@ export function EmployeeAutocomplete({
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-full p-0" style={{ width: 'var(--radix-popover-trigger-width)' }}>
+            <PopoverContent 
+                className="w-full p-0" 
+                style={{ width: 'var(--radix-popover-trigger-width)' }}
+            >
                 <Command filter={filterEmployee}>
                     <CommandInput placeholder="Search by name or email..." />
-                    <CommandList>
+                    <CommandList className="max-h-[240px] overflow-y-auto">
                         <CommandEmpty>No employee found.</CommandEmpty>
                         <CommandGroup>
                             {employees.map((employee) => (
@@ -86,7 +89,7 @@ export function EmployeeAutocomplete({
                                         onValueChange(currentValue === value ? "" : currentValue)
                                         setOpen(false)
                                     }}
-                                    className="cursor-pointer"
+                                    className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
                                 >
                                     <Check
                                         className={cn(

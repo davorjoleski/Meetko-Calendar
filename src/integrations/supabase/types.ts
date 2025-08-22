@@ -515,6 +515,9 @@ export type Database = {
       meetings: {
         Row: {
           agenda: string | null
+          archived: boolean | null
+          archived_at: string | null
+          archived_by: string | null
           created_at: string | null
           date: string
           employee_id: string
@@ -522,6 +525,7 @@ export type Database = {
           google_calendar_event_id: string | null
           id: string
           manager_id: string
+          meeting_category: string | null
           meeting_type: string | null
           mood_score: number | null
           personal_message: string | null
@@ -533,6 +537,9 @@ export type Database = {
         }
         Insert: {
           agenda?: string | null
+          archived?: boolean | null
+          archived_at?: string | null
+          archived_by?: string | null
           created_at?: string | null
           date: string
           employee_id: string
@@ -540,6 +547,7 @@ export type Database = {
           google_calendar_event_id?: string | null
           id?: string
           manager_id: string
+          meeting_category?: string | null
           meeting_type?: string | null
           mood_score?: number | null
           personal_message?: string | null
@@ -551,6 +559,9 @@ export type Database = {
         }
         Update: {
           agenda?: string | null
+          archived?: boolean | null
+          archived_at?: string | null
+          archived_by?: string | null
           created_at?: string | null
           date?: string
           employee_id?: string
@@ -558,6 +569,7 @@ export type Database = {
           google_calendar_event_id?: string | null
           id?: string
           manager_id?: string
+          meeting_category?: string | null
           meeting_type?: string | null
           mood_score?: number | null
           personal_message?: string | null
@@ -568,6 +580,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "meetings_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "meetings_employee_id_fkey"
             columns: ["employee_id"]
@@ -660,6 +679,7 @@ export type Database = {
           google_calendar_event_id: string | null
           id: string
           manager_id: string
+          meeting_category: string | null
           meeting_type: string | null
           notes: string | null
           reminder_date: string | null
@@ -676,6 +696,7 @@ export type Database = {
           google_calendar_event_id?: string | null
           id?: string
           manager_id: string
+          meeting_category?: string | null
           meeting_type?: string | null
           notes?: string | null
           reminder_date?: string | null
@@ -692,6 +713,7 @@ export type Database = {
           google_calendar_event_id?: string | null
           id?: string
           manager_id?: string
+          meeting_category?: string | null
           meeting_type?: string | null
           notes?: string | null
           reminder_date?: string | null
@@ -1133,22 +1155,3 @@ export const Constants = {
     },
   },
 } as const
-
-// Additional type exports for convenience
-export type ActionPoint = Tables<'action_points'>
-export type ActionPointInsert = TablesInsert<'action_points'>
-export type ActionPointUpdate = TablesUpdate<'action_points'>
-export type ActionPointWithRelations = ActionPoint & {
-  owner?: Tables<'users'>
-  assigned_by?: Tables<'users'>
-  created_by?: Tables<'users'>
-  meeting?: Tables<'meetings'> & {
-    organizer?: Tables<'users'>
-    participant?: Tables<'employees'>
-  }
-}
-
-export type ActionPointStatus = Enums<'action_point_status'>
-export type PriorityLevel = Enums<'priority_level'>
-export type UserRole = Enums<'user_role'>
-export type ImportanceType = Enums<'importance_type'>

@@ -26,7 +26,9 @@ export const useMeetings = () => {
           agenda,
           meeting_type,
           personal_message,
-
+          archived,
+          archived_at,
+          archived_by,
           followups,
           manager_id,
           employee_id,
@@ -50,6 +52,7 @@ export const useMeetings = () => {
             status
           )
         `)
+        .eq('archived', false) // Filter out archived meetings
         .order('date', { ascending: false }) // Sort by date & time descending (most recent first)
         .order('created_at', { ascending: false }); // Secondary sort for consistent ordering
 
@@ -144,7 +147,9 @@ export const useAllMeetings = () => {
           agenda,
           meeting_type,
           personal_message,
-
+          archived,
+          archived_at,
+          archived_by,
           followups,
           manager_id,
           employee_id,
@@ -168,6 +173,7 @@ export const useAllMeetings = () => {
             status
           )
         `)
+        .eq('archived', false) // Filter out archived meetings
         .order('date', { ascending: false })
         .order('created_at', { ascending: false }); // Secondary sort for consistent ordering
 
@@ -238,7 +244,9 @@ export const useMeetingsByEmployee = (employeeId: string | undefined) => {
           status_reason,
           agenda,
           meeting_type,
-
+          archived,
+          archived_at,
+          archived_by,
           followups,
           manager_id,
           employee_id,
@@ -258,6 +266,7 @@ export const useMeetingsByEmployee = (employeeId: string | undefined) => {
         `)
         .eq('employee_id', employeeId)
         .eq('manager_id', effectiveUserId)
+        .eq('archived', false) // Filter out archived meetings
         .is('scheduled_meeting_id', null) // Only unlinked meetings
         .order('date', { ascending: false });
 

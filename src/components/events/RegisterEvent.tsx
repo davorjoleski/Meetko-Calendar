@@ -58,6 +58,7 @@ const topicSchema = z.object({
 const formSchema = z.object({
     employee_id: z.string().min(1, 'Please select an employee'),
     additional_participants: z.array(z.string()).optional(),
+    event_category: z.string().min(1, 'Please select an event type'),
     meeting_type: z.enum(['online', 'in_person']),
     meeting_date: z.date({
         required_error: 'Please select a meeting date',
@@ -75,16 +76,30 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
+const eventTypes = [
+    { value: 'meeting', label: 'Meeting 1:1' },
+    { value: 'feedback', label: 'Feedback' },
+    { value: 'performance_evaluation', label: 'Performance Evaluation' },
+    { value: 'salary_change', label: 'Salary Change' },
+    { value: 'bonus', label: 'Bonus' },
+    { value: 'training', label: 'Training' },
+    { value: 'promotion', label: 'Promotion' },
+    { value: 'warning', label: 'Warning' },
+    { value: 'other', label: 'Other' },
+];
+
 interface RegisterEventProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     preSelectedEmployeeId?: string;
     scheduledMeetingId?: string;
     existingMeetingId?: string;
+    onCompleted?: () => void;
     preFilledData?: {
         agenda?: string;
         meeting_date?: Date;
         meeting_time?: string;
+        event_category?: string;
         topics?: Array<{
             topic: string;
             notes?: string;
@@ -114,6 +129,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
     preFilledData,
     isReadOnly = false,
     isEditMode = false,
+    onCompleted,
 }) => {
     const { data: employees = [], isLoading: employeesLoading } = useEmployees();
     const { user, getEffectiveUserId } = useAuth();
@@ -149,6 +165,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
     const form = useForm<FormData>({
         resolver: zodResolver(formSchema),
         defaultValues: {
+            event_category: preFilledData?.event_category || 'meeting',
             meeting_type: preFilledData?.meeting_type || 'online',
             mood_score: preFilledData?.mood_score || 3,
             status: preFilledData?.status || 'healthy',
@@ -221,6 +238,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
         if (preFilledData && open) {
             form.reset({
                 employee_id: selectedMeeting?.employee_id || preSelectedEmployeeId || '',
+                event_category: preFilledData.event_category || 'meeting',
                 meeting_type: preFilledData.meeting_type || 'online',
                 mood_score: preFilledData.mood_score || 3,
                 status: preFilledData.status || 'healthy',
@@ -259,150 +277,163 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
         setIsSubmitting(true);
 
         try {
-            // Step 1: Create Google Calendar event with selected date and default meeting_type as "meet"
-            let googleCalendarEventId = null;
-            if (hasGoogleCalendar && user?.id) {
-                const selectedEmployee = employees.find(emp => emp.id === data.employee_id);
-
-                if (selectedEmployee) {
-                    // Combine date and time into a single datetime
-                    const [hours, minutes] = data.meeting_time.split(':').map(Number);
-                    const meetingDateTime = new Date(data.meeting_date);
-                    meetingDateTime.setHours(hours, minutes, 0, 0);
-
-                    // Set end time (1 hour later by default)
-                    const endDateTime = new Date(meetingDateTime);
-                    endDateTime.setHours(hours + 1, minutes, 0, 0);
-
-                    const employeeName = `${selectedEmployee.first_name} ${selectedEmployee.last_name}`;
-
-                    // Collect all attendee emails
-                    const attendeeEmails = [];
-                    if (selectedEmployee.email) {
-                        attendeeEmails.push(selectedEmployee.email);
-                    }
-
-                    // Add additional participants
-                    if (data.additional_participants && data.additional_participants.length > 0) {
-                        const additionalEmployees = employees.filter(emp => 
-                            data.additional_participants!.includes(emp.id) && emp.email
-                        );
-                        additionalEmployees.forEach(emp => {
-                            if (emp.email && !attendeeEmails.includes(emp.email)) {
-                                attendeeEmails.push(emp.email);
-                            }
-                        });
-                    }
-
-                    const participantNames = data.additional_participants && data.additional_participants.length > 0
-                        ? ` and ${data.additional_participants.length} other${data.additional_participants.length > 1 ? 's' : ''}`
-                        : '';
-
-                    const eventData = {
-                        summary: `Event with ${employeeName}${participantNames}`,
-                        description: data.agenda || `Event scheduled with ${employeeName}${participantNames}`,
-                        startDateTime: meetingDateTime.toISOString(),
-                        endDateTime: endDateTime.toISOString(),
-                        attendeeEmails,
-                        location: data.meeting_type === 'online' ? 'Google Meet' : 'In Person'
-                    };
-
-                    try {
-                        const result = await createGoogleCalendarEvent.mutateAsync({
-                            userId: user.id,
-                            eventData
-                        });
-
-                        if (result.success && result.eventId) {
-                            googleCalendarEventId = result.eventId;
-                            toast({
-                                title: 'Google Calendar Event Created',
-                                description: `Calendar event created successfully with ${employeeName}`,
-                            });
-                        }
-                    } catch (error) {
-                        console.error('Error creating Google Calendar event:', error);
-                        toast({
-                            title: 'Warning',
-                            description: 'Event will be registered but Google Calendar event creation failed.',
-                            variant: 'destructive',
-                        });
-                    }
-                }
-            }
-
-            // Step 2: Create scheduled_meetings record
+            // Combine date and time into a single datetime
             const [hours, minutes] = data.meeting_time.split(':').map(Number);
-            const scheduledDateTime = new Date(data.meeting_date);
-            scheduledDateTime.setHours(hours, minutes, 0, 0);
+            const meetingDateTime = new Date(data.meeting_date);
+            meetingDateTime.setHours(hours, minutes, 0, 0);
 
-            const scheduledMeeting = await createScheduledMeeting.mutateAsync({
-                manager_id: effectiveUserId,
-                employee_id: data.employee_id,
-                scheduled_date: scheduledDateTime.toISOString(),
-                agenda: data.agenda || 'Event meeting',
-                meeting_type: 'meet', // Default meeting_type as requested
-                google_calendar_event_id: googleCalendarEventId,
-            });
+            // Create followups data
+            const followups = createFollowups(data);
 
-            // Step 3: Complete the meeting using existing onSubmit logic
-            const completedMeeting = await completeScheduledMeeting.mutateAsync({
-                scheduledMeetingId: scheduledMeeting.id,
-                meetingData: {
-                    manager_id: effectiveUserId,
+            if (isEditMode && existingMeetingId) {
+                // Update existing meeting
+                const meetingData = {
                     employee_id: data.employee_id,
-                    date: scheduledDateTime.toISOString(),
-                    summary: `Event completed on ${format(scheduledDateTime, 'PPP')}`,
+                    date: meetingDateTime.toISOString(),
                     mood_score: data.mood_score,
                     status: data.status,
                     status_reason: data.status_reason || null,
                     agenda: data.agenda || null,
                     meeting_type: data.meeting_type,
+                    meeting_category: data.event_category,
                     personal_message: data.personal_message || null,
 
-                    followups: createFollowups(data),
-                },
-            });
+                    followups: followups,
+                };
 
-            // Step 4: Create action points in the new relational table
-            if (completedMeeting) {
-                await createActionPointsFromMeetingData({
-                    meetingId: completedMeeting.id,
-                    topics: (data.topics || []).filter(t => t.topic?.trim()).map(t => ({
-                        topic: t.topic || '',
-                        notes: t.notes || '',
-                        priority: t.priority || 'medium' as const,
-                        urgency: t.urgency || 'medium' as const,
-                        status: t.status || 'pending' as const,
-                        status_of_completion: t.status_of_completion || ''
-                    })),
-                    actionItems: data.action_items,
-                    followUp: data.follow_up,
-                    status: data.status,
-                    assignedById: effectiveUserId,
-                    createdById: effectiveUserId,
+                const { error: updateError } = await supabase
+                    .from('meetings')
+                    .update(meetingData)
+                    .eq('id', existingMeetingId);
+
+                if (updateError) {
+                    console.error('Error updating meeting:', updateError);
+                    throw updateError;
+                }
+
+                toast({
+                    title: 'Event Updated',
+                    description: 'Event has been updated successfully.',
                 });
+            } else if (isCompletingScheduledMeeting && scheduledMeetingId) {
+                // Complete a scheduled meeting
+                console.log('🔄 Completing scheduled meeting:', scheduledMeetingId);
+                const meetingData = {
+                    manager_id: effectiveUserId,
+                    employee_id: data.employee_id,
+                    date: meetingDateTime.toISOString(),
+                    summary: `Event completed on ${format(meetingDateTime, 'PPP')}`,
+                    mood_score: data.mood_score,
+                    status: data.status,
+                    status_reason: data.status_reason || null,
+                    agenda: data.agenda || null,
+                    meeting_type: data.meeting_type,
+                    meeting_category: data.event_category,
+                    personal_message: data.personal_message || null,
+
+                    followups: followups,
+                };
+
+                const completedMeeting = await completeScheduledMeeting.mutateAsync({
+                    scheduledMeetingId,
+                    meetingData,
+                });
+
+                console.log('✅ Scheduled meeting completed:', completedMeeting?.id);
+
+                // Create action points for the completed meeting
+                if (completedMeeting) {
+                    await createActionPointsFromMeetingData({
+                        meetingId: completedMeeting.id,
+                        topics: (data.topics || []).filter(t => t.topic?.trim()).map(t => ({
+                            topic: t.topic || '',
+                            notes: t.notes || '',
+                            priority: t.priority || 'medium' as const,
+                            urgency: t.urgency || 'medium' as const,
+                            status: t.status || 'pending' as const,
+                            status_of_completion: t.status_of_completion || ''
+                        })),
+                        actionItems: data.action_items,
+                        followUp: data.follow_up,
+                        status: data.status,
+                        assignedById: effectiveUserId,
+                        createdById: effectiveUserId,
+                    });
+                }
+            } else {
+                // Create a new meeting record (for future scheduling or immediate completion)
+                const meetingData = {
+                    employee_id: data.employee_id,
+                    manager_id: effectiveUserId,
+                    date: meetingDateTime.toISOString(),
+                    mood_score: data.mood_score,
+                    status: data.status,
+                    status_reason: data.status_reason || null,
+                    agenda: data.agenda || null,
+                    meeting_type: data.meeting_type,
+                    meeting_category: data.event_category,
+                    personal_message: data.personal_message || null,
+                    summary: `Event completed on ${format(meetingDateTime, 'PPP')}`,
+
+                    followups: followups,
+                };
+
+                const { data: createdMeeting, error: meetingError } = await supabase
+                    .from('meetings')
+                    .insert(meetingData)
+                    .select()
+                    .single();
+
+                if (meetingError) {
+                    console.error('Error creating meeting:', meetingError);
+                    throw meetingError;
+                }
+
+                // Create action points for the new meeting
+                if (createdMeeting) {
+                    await createActionPointsFromMeetingData({
+                        meetingId: createdMeeting.id,
+                        topics: (data.topics || []).filter(t => t.topic?.trim()).map(t => ({
+                            topic: t.topic || '',
+                            notes: t.notes || '',
+                            priority: t.priority || 'medium' as const,
+                            urgency: t.urgency || 'medium' as const,
+                            status: t.status || 'pending' as const,
+                            status_of_completion: t.status_of_completion || ''
+                        })),
+                        actionItems: data.action_items,
+                        followUp: data.follow_up,
+                        status: data.status,
+                        assignedById: effectiveUserId,
+                        createdById: effectiveUserId,
+                    });
+                }
             }
 
             toast({
-                title: 'Event Registered & Completed',
-                description: `Event has been successfully registered and completed for ${format(scheduledDateTime, 'PPP')} at ${format(scheduledDateTime, 'p')}.`,
+                title: isEditMode ? 'Event Updated' : isCompletingScheduledMeeting ? 'Event Completed' : 'Event Registered',
+                description: isEditMode
+                    ? 'Event has been updated successfully.'
+                    : isCompletingScheduledMeeting
+                        ? 'Scheduled event has been completed successfully.'
+                        : `Event has been successfully registered for ${format(meetingDateTime, 'PPP')} at ${format(meetingDateTime, 'p')}.`,
             });
 
             // Reset form and close modal
-            form.reset({
-                meeting_type: 'online',
-                mood_score: 3,
-                status: 'healthy',
-                meeting_time: '10:00',
-                additional_participants: [],
-                topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
-                personal_message: '',
-            });
+            if (!isEditMode) {
+                form.reset({
+                    event_category: 'meeting',
+                    meeting_type: 'online',
+                    mood_score: 3,
+                    status: 'healthy',
+                    meeting_time: '10:00',
+                    additional_participants: [],
+                    topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
+                    personal_message: '',
+                });
+            }
             onOpenChange(false);
-
-            // Refresh the page to show updates
-            window.location.reload();
+            onCompleted?.();
 
         } catch (error) {
             console.error('Error registering event:', error);
@@ -549,111 +580,6 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                     notes: 'Action needed item'
                 });
             }
-
-            if (isEditMode && existingMeetingId) {
-                // Update existing meeting
-                const meetingData = {
-                    employee_id: data.employee_id,
-                    date: meetingDateTime.toISOString(),
-                    mood_score: data.mood_score,
-                    status: data.status,
-                    status_reason: data.status_reason || null,
-                    agenda: data.agenda || null,
-                    meeting_type: data.meeting_type,
-                    personal_message: data.personal_message || null,
-
-                    followups: followups,
-                };
-
-                const { error: updateError } = await supabase
-                    .from('meetings')
-                    .update(meetingData)
-                    .eq('id', existingMeetingId);
-
-                if (updateError) {
-                    console.error('Error updating meeting:', updateError);
-                    throw updateError;
-                }
-
-                toast({
-                    title: 'Event Updated',
-                    description: 'Event has been updated successfully.',
-                });
-            } else if (isCompletingScheduledMeeting && scheduledMeetingId) {
-                // Complete a scheduled meeting
-                const meetingData = {
-                    manager_id: effectiveUserId,
-                    employee_id: data.employee_id,
-                    date: meetingDateTime.toISOString(),
-                    summary: `Event completed on ${format(meetingDateTime, 'PPP')}`,
-                    mood_score: data.mood_score,
-                    status: data.status,
-                    status_reason: data.status_reason || null,
-                    agenda: data.agenda || null,
-                    meeting_type: data.meeting_type,
-                    personal_message: data.personal_message || null,
-
-                    followups: followups,
-                };
-
-                await completeScheduledMeeting.mutateAsync({
-                    scheduledMeetingId,
-                    meetingData,
-                });
-            } else {
-                // Create a new meeting record
-                const meetingData = {
-                    employee_id: data.employee_id,
-                    manager_id: effectiveUserId,
-                    date: meetingDateTime.toISOString(),
-                    mood_score: data.mood_score,
-                    status: data.status,
-                    status_reason: data.status_reason || null,
-                    agenda: data.agenda || null,
-                    meeting_type: data.meeting_type,
-                    personal_message: data.personal_message || null,
-                    summary: '', // Will be filled later when meeting is completed
-
-                    followups: followups,
-                };
-
-                const { data: createdMeeting, error: meetingError } = await supabase
-                    .from('meetings')
-                    .insert(meetingData)
-                    .select()
-                    .single();
-
-                if (meetingError) {
-                    console.error('Error creating meeting:', meetingError);
-                    throw meetingError;
-                }
-            }
-
-            toast({
-                title: isEditMode ? 'Event Updated' : isCompletingScheduledMeeting ? 'Event Completed' : 'Event Registered',
-                description: isEditMode
-                    ? 'Event has been updated successfully.'
-                    : isCompletingScheduledMeeting
-                        ? 'Scheduled event has been completed successfully.'
-                        : `Event has been successfully scheduled for ${format(meetingDateTime, 'PPP')} at ${format(meetingDateTime, 'p')}.`,
-            });
-
-            // Reset form and close modal
-            if (!isEditMode) {
-                form.reset({
-                    meeting_type: 'online',
-                    mood_score: 3,
-                    status: 'healthy',
-                    meeting_time: '10:00',
-                    additional_participants: [],
-                    topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
-                    personal_message: '',
-                });
-            }
-            onOpenChange(false);
-
-            // Refresh the page to show updates
-            window.location.reload();
 
         } catch (error) {
             console.error('Error with event:', error);
@@ -865,10 +791,35 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
 
                                     <FormField
                                         control={form.control}
-                                        name="meeting_type"
+                                        name="event_category"
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Event Type *</FormLabel>
+                                                <Select onValueChange={field.onChange} value={field.value} disabled={isReadOnly}>
+                                                    <FormControl>
+                                                        <SelectTrigger>
+                                                            <SelectValue placeholder="Select event type" />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent>
+                                                        {eventTypes.map((type) => (
+                                                            <SelectItem key={type.value} value={type.value}>
+                                                                {type.label}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+
+                                    <FormField
+                                        control={form.control}
+                                        name="meeting_type"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Event Location *</FormLabel>
                                                 <FormControl>
                                                     <div className="flex items-center space-x-2">
                                                         <Toggle
@@ -1213,10 +1164,35 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
 
                             <FormField
                                 control={form.control}
-                                name="meeting_type"
+                                name="event_category"
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Event Type *</FormLabel>
+                                        <Select onValueChange={field.onChange} value={field.value} disabled={isReadOnly}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Select event type" />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {eventTypes.map((type) => (
+                                                    <SelectItem key={type.value} value={type.value}>
+                                                        {type.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            <FormField
+                                control={form.control}
+                                name="meeting_type"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Event Location *</FormLabel>
                                         <FormControl>
                                             <div className="flex items-center space-x-2">
                                                 <Toggle

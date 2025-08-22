@@ -49,6 +49,8 @@ export const EmployeeMultiSelect: React.FC<EmployeeMultiSelectProps> = ({
     emp.email && emp.id !== excludeEmployeeId
   );
 
+  
+
   const selectedEmployees = availableEmployees.filter(emp => 
     value.includes(emp.id)
   );
@@ -127,7 +129,7 @@ export const EmployeeMultiSelect: React.FC<EmployeeMultiSelectProps> = ({
         <PopoverContent className="w-full p-0" style={{ width: 'var(--radix-popover-trigger-width)' }}>
           <Command filter={filterEmployee}>
             <CommandInput placeholder="Search by name or email..." />
-            <CommandList>
+            <CommandList className="max-h-[240px] overflow-y-auto">
               <CommandEmpty>No employee found.</CommandEmpty>
               <CommandGroup>
                 {availableEmployees.map((employee) => (
@@ -135,7 +137,7 @@ export const EmployeeMultiSelect: React.FC<EmployeeMultiSelectProps> = ({
                     key={employee.id}
                     value={employee.id}
                     onSelect={() => handleSelect(employee.id)}
-                    className="cursor-pointer"
+                    className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
                   >
                     <Check
                       className={cn(

@@ -304,6 +304,7 @@ const RecentMeetings = () => {
               hour: '2-digit', 
               minute: '2-digit' 
             }),
+            event_category: selectedMeeting.meeting_category || 'meeting',
             topics: [{ topic: '', notes: '', priority: 'medium' as const, urgency: 'medium' as const, status: 'pending' as const, status_of_completion: '' }],
             follow_up: getFollowups(selectedMeeting.followups).map(f => f.description).join('\n'),
             mood_score: selectedMeeting.mood_score,

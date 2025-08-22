@@ -324,6 +324,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           status_reason: data.status_reason || null,
           agenda: data.agenda || null,
           meeting_type: data.meeting_type,
+          meeting_category: 'meeting',
           personal_message: data.personal_message || null,
 
           followups: followups,

@@ -217,6 +217,11 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     return effectiveUserId === meeting.manager_id;
   };
 
+  const canDeleteMeeting = (meeting: any) => {
+    const effectiveUserId = getEffectiveUserId();
+    return effectiveUserId === meeting.manager_id;
+  };
+
   const handleEditMeeting = (meeting: any) => {
     setSelectedMeetingForEdit(meeting);
     setEditMeetingModalOpen(true);
@@ -237,10 +242,14 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
   };
 
   const handleDeleteMeeting = async (meetingId: string) => {
-    if (userRole !== 'general_manager') {
+    const effectiveUserId = getEffectiveUserId();
+    const meetingToDelete = paginatedMeetings.find(m => m.id === meetingId);
+    
+    // Check if user can delete this meeting (they must be the creator)
+    if (!canDeleteMeeting(meetingToDelete)) {
       toast({
         title: 'Access Denied',
-        description: 'Only General Managers can delete meetings.',
+        description: 'You can only delete meetings that you created.',
         variant: 'destructive',
       });
       return;
@@ -249,114 +258,40 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     try {
       setDeletingMeeting(meetingId);
 
-      // First, get the meeting data to check for linked scheduled meeting and Google Calendar event
-      const { data: meeting, error: fetchError } = await supabase
+      // Archive the meeting instead of deleting it
+      const { error: archiveError } = await supabase
         .from('meetings')
-        .select('scheduled_meeting_id, google_calendar_event_id')
-        .eq('id', meetingId)
-        .single();
-
-      if (fetchError) {
-        throw fetchError;
-      }
-
-      // Delete the Google Calendar event if it exists
-      if (meeting?.google_calendar_event_id && user?.id) {
-        try {
-          await deleteGoogleCalendarEvent.mutateAsync({
-            userId: user.id,
-            eventId: meeting.google_calendar_event_id
-          });
-        } catch (calendarError) {
-          console.warn('Failed to delete Google Calendar event:', calendarError);
-          // Don't throw error here - we still want to delete the meeting in our system
-        }
-      }
-
-      // If there's a linked scheduled meeting, handle its Google Calendar event and delete it
-      if (meeting.scheduled_meeting_id) {
-        // Get scheduled meeting details to check for its Google Calendar event
-        const { data: scheduledMeeting, error: scheduledFetchError } = await supabase
-          .from('scheduled_meetings')
-          .select('google_calendar_event_id')
-          .eq('id', meeting.scheduled_meeting_id)
-          .single();
-
-        if (!scheduledFetchError && scheduledMeeting?.google_calendar_event_id && user?.id) {
-          try {
-            await deleteGoogleCalendarEvent.mutateAsync({
-              userId: user.id,
-              eventId: scheduledMeeting.google_calendar_event_id
-            });
-          } catch (calendarError) {
-            console.warn('Failed to delete scheduled meeting Google Calendar event:', calendarError);
-            // Don't throw error here - we still want to delete the meeting in our system
-          }
-        }
-
-        // First, break the circular foreign key constraint by setting completed_meeting_id to NULL
-        const { error: updateScheduledError } = await supabase
-          .from('scheduled_meetings')
-          .update({ completed_meeting_id: null })
-          .eq('id', meeting.scheduled_meeting_id);
-
-        if (updateScheduledError) {
-          throw updateScheduledError;
-        }
-
-        // Then set the meeting's scheduled_meeting_id to NULL to break the other side of the circular reference
-        const { error: updateMeetingError } = await supabase
-          .from('meetings')
-          .update({ scheduled_meeting_id: null })
-          .eq('id', meetingId);
-
-        if (updateMeetingError) {
-          throw updateMeetingError;
-        }
-
-        // Now we can safely delete the scheduled meeting
-        const { error: scheduledDeleteError } = await supabase
-          .from('scheduled_meetings')
-          .delete()
-          .eq('id', meeting.scheduled_meeting_id);
-
-        if (scheduledDeleteError) {
-          throw scheduledDeleteError;
-        }
-      }
-
-      // Delete the completed meeting
-      const { error: meetingDeleteError } = await supabase
-        .from('meetings')
-        .delete()
+        .update({ 
+          archived: true,
+          archived_at: new Date().toISOString(),
+          archived_by: effectiveUserId
+        })
         .eq('id', meetingId);
 
-      if (meetingDeleteError) {
-        throw meetingDeleteError;
+      if (archiveError) {
+        throw archiveError;
       }
 
-      // Update the cache by removing the deleted meeting
+      // Update the cache by removing the archived meeting from the view
       queryClient.setQueryData(['meetings'], (oldData: any) => {
         if (!oldData) return oldData;
         return oldData.filter((mtg: any) => mtg.id !== meetingId);
       });
 
-      // Also invalidate related queries
-      queryClient.invalidateQueries({ queryKey: ['scheduled-meetings'] });
+      // Also invalidate related queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ['all-meetings'] });
       queryClient.invalidateQueries({ queryKey: ['meetings-by-employee'] });
 
       toast({
-        title: 'Meeting Deleted',
-        description: meeting.scheduled_meeting_id
-          ? 'The meeting, its linked scheduled meeting, and calendar events have been deleted successfully.'
-          : 'The meeting and its calendar event have been deleted successfully.',
+        title: 'Meeting Archived',
+        description: 'The meeting has been archived successfully. It will no longer appear in the meetings list.',
       });
 
     } catch (error) {
-      console.error('Error deleting meeting:', error);
+      console.error('Error archiving meeting:', error);
       toast({
         title: 'Error',
-        description: 'Failed to delete meeting. Please try again.',
+        description: 'Failed to archive meeting. Please try again.',
         variant: 'destructive',
       });
     } finally {
@@ -383,6 +318,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
         hour: '2-digit',
         minute: '2-digit'
       }),
+      event_category: meeting.meeting_category || 'meeting',
       topics: [{ topic: '', notes: '', priority: 'medium' as const, urgency: 'medium' as const, status: 'pending' as const, status_of_completion: '' }],
       follow_up: followUp,
       mood_score: meeting.mood_score || 3,
@@ -511,7 +447,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                         {userCanEdit ? 'Edit' : 'View'}
                       </Button>
 
-                      {userRole === 'general_manager' && (
+                      {canDeleteMeeting(meeting) && (
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <Button
@@ -523,7 +459,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                               {deletingMeeting === meeting.id ? (
                                 <>
                                   <div className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                                  Deleting...
+                                  Archiving...
                                 </>
                               ) : (
                                 <>
@@ -535,22 +471,15 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Delete Meeting</AlertDialogTitle>
+                              <AlertDialogTitle>Archive Meeting</AlertDialogTitle>
                               <AlertDialogDescription>
-                                Are you sure you want to delete this meeting with{' '}
+                                Are you sure you want to archive this meeting with{' '}
                                 <strong>{meeting.employee_name}</strong>?
-                                {meeting.scheduled_meeting_id && (
-                                  <span className="block mt-2 text-amber-600">
-                                    ⚠️ This will also delete the linked scheduled meeting.
-                                  </span>
-                                )}
-                                {((meeting as any).google_calendar_event_id || meeting.scheduled_meeting_id) && (
-                                  <span className="block mt-2 text-blue-600">
-                                    📅 Associated Google Calendar events will also be deleted.
-                                  </span>
-                                )}
-                                <span className="block mt-2 text-red-600">
-                                  This action cannot be undone.
+                                <span className="block mt-2 text-blue-600">
+                                  📁 The meeting will be archived and hidden from the meetings list, but the data will be preserved in the database.
+                                </span>
+                                <span className="block mt-2 text-amber-600">
+                                  ⚠️ You can only delete meetings that you created.
                                 </span>
                               </AlertDialogDescription>
                             </AlertDialogHeader>
@@ -560,7 +489,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                                 onClick={() => handleDeleteMeeting(meeting.id)}
                                 className="bg-red-600 hover:bg-red-700"
                               >
-                                Delete Meeting
+                                Archive Meeting
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>

@@ -11,6 +11,7 @@ export interface ScheduledMeeting {
   scheduled_date: string;
   agenda: string | null;
   meeting_type: string;
+  meeting_category: string | null;
   status: string;
   reminder_sent: boolean;
   reminder_date: string | null;
@@ -53,6 +54,7 @@ export const useScheduledMeetings = (options: { forceMyMeetingsView?: boolean } 
           scheduled_date,
           agenda,
           meeting_type,
+          meeting_category,
           status,
           reminder_sent,
           reminder_date,
@@ -167,6 +169,7 @@ export const useCompleteScheduledMeeting = () => {
         status_reason?: string;
         agenda?: string | null;
         meeting_type?: string;
+        meeting_category?: string;
         personal_message?: string | null;
         action_points?: any[];
         followups?: any[];
@@ -198,8 +201,22 @@ export const useCompleteScheduledMeeting = () => {
       return completedMeeting;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['scheduled-meetings'] });
+      // Invalidate all scheduled meetings queries (with any parameters)
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          return query.queryKey[0] === 'scheduled-meetings';
+        }
+      });
       queryClient.invalidateQueries({ queryKey: ['meetings'] });
+      queryClient.invalidateQueries({ queryKey: ['all-meetings'] });
+      queryClient.invalidateQueries({ queryKey: ['meetings-by-employee'] });
+      
+      // Force refetch all queries as a fallback
+      queryClient.refetchQueries({
+        predicate: (query) => {
+          return query.queryKey[0] === 'scheduled-meetings';
+        }
+      });
     },
   });
 };

@@ -24,13 +24,18 @@ import {
 import { Calendar, Clock, X, CheckCircle, Search, ExternalLink, Edit } from 'lucide-react';
 import { useScheduledMeetings, useCancelScheduledMeeting, type ScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
-import Register11Modal from './Register11Modal';
+import RegisterEvent from '../events/RegisterEvent';
 import AddEventModal from '../events/AddEventModal';
 import { useToast } from '@/hooks/use-toast';
 
 interface ScheduledMeetingsTableProps {
   forceMyMeetingsView?: boolean;
 }
+
+// Type guard functions for better type safety
+const isMeetingTypeValid = (type: string): type is 'online' | 'in_person' => {
+  return type === 'online' || type === 'in_person';
+};
 
 const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetingsTableProps) => {
   const { userRole } = useAuth();
@@ -123,8 +128,12 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
   };
 
   const handleCompleteMeeting = (meetingId: string) => {
-    setSelectedMeetingForCompletion(meetingId);
-    setCompleteMeetingModalOpen(true);
+    const meeting = scheduledMeetings.find(m => m.id === meetingId);
+    if (meeting) {
+      setSelectedMeetingForEdit(meeting); // Reuse the same state
+      setSelectedMeetingForCompletion(meetingId);
+      setCompleteMeetingModalOpen(true);
+    }
   };
 
   const handleEditMeeting = (meeting: ScheduledMeeting) => {
@@ -134,6 +143,12 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
 
   const handleMeetingUpdated = () => {
     setEditMeetingModalOpen(false);
+    setSelectedMeetingForEdit(null);
+  };
+
+  const handleMeetingCompleted = () => {
+    setCompleteMeetingModalOpen(false);
+    setSelectedMeetingForCompletion(null);
     setSelectedMeetingForEdit(null);
   };
 
@@ -348,20 +363,25 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
         )}
       </div>
 
-      {selectedMeeting && (
-        <Register11Modal
+      {selectedMeetingForEdit && (
+        <RegisterEvent
           open={completeMeetingModalOpen}
           onOpenChange={setCompleteMeetingModalOpen}
-          preSelectedEmployeeId={selectedMeeting.employee_id}
+          preSelectedEmployeeId={selectedMeetingForEdit.employee_id}
           scheduledMeetingId={selectedMeetingForCompletion}
+          onCompleted={handleMeetingCompleted}
           preFilledData={{
-            agenda: selectedMeeting.agenda || '',
-            meeting_date: new Date(selectedMeeting.scheduled_date),
-            meeting_time: new Date(selectedMeeting.scheduled_date).toLocaleTimeString('en-US', {
+            agenda: selectedMeetingForEdit.agenda || '',
+            meeting_date: new Date(selectedMeetingForEdit.scheduled_date),
+            meeting_time: new Date(selectedMeetingForEdit.scheduled_date).toLocaleTimeString('en-US', {
               hour12: false,
               hour: '2-digit',
               minute: '2-digit'
-            })
+            }),
+            event_category: selectedMeetingForEdit.meeting_category || 'meeting',
+            meeting_type: isMeetingTypeValid(selectedMeetingForEdit.meeting_type) 
+              ? selectedMeetingForEdit.meeting_type 
+              : 'online'
           }}
         />
       )}
