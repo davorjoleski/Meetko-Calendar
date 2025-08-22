@@ -126,37 +126,44 @@ export const EmployeeMultiSelect: React.FC<EmployeeMultiSelectProps> = ({
             <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-full p-0" style={{ width: 'var(--radix-popover-trigger-width)' }}>
-          <Command filter={filterEmployee}>
-            <CommandInput placeholder="Search by name or email..." />
-            <CommandList className="max-h-[240px] overflow-y-auto">
-              <CommandEmpty>No employee found.</CommandEmpty>
-              <CommandGroup>
-                {availableEmployees.map((employee) => (
-                  <CommandItem
-                    key={employee.id}
-                    value={employee.id}
-                    onSelect={() => handleSelect(employee.id)}
-                    className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
-                  >
-                    <Check
-                      className={cn(
-                        "mr-2 h-4 w-4",
-                        value.includes(employee.id) ? "opacity-100" : "opacity-0"
-                      )}
-                    />
-                    <div className="flex flex-col">
-                      <span className="font-medium">
-                        {employee.first_name} {employee.last_name}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        {employee.email}
-                      </span>
-                    </div>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
+        <PopoverContent 
+          className="w-full p-0 max-h-96" 
+          style={{ width: 'var(--radix-popover-trigger-width)' }}
+          align="start"
+          sideOffset={4}
+        >
+          <Command filter={filterEmployee} shouldFilter={true}>
+            <CommandInput placeholder="Search by name or email..." className="border-b" />
+            <div className="max-h-72 overflow-y-scroll overflow-x-hidden">
+              <CommandList>
+                <CommandEmpty>No employee found.</CommandEmpty>
+                <CommandGroup>
+                  {availableEmployees.map((employee) => (
+                    <CommandItem
+                      key={employee.id}
+                      value={employee.id}
+                      onSelect={() => handleSelect(employee.id)}
+                      className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          value.includes(employee.id) ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      <div className="flex flex-col">
+                        <span className="font-medium">
+                          {employee.first_name} {employee.last_name}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {employee.email}
+                        </span>
+                      </div>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </div>
           </Command>
         </PopoverContent>
       </Popover>

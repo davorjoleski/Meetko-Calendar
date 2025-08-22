@@ -120,6 +120,12 @@ export const EditActionPointModal = ({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Loading Action Point</DialogTitle>
+            <DialogDescription>
+              Please wait while we load the action point details...
+            </DialogDescription>
+          </DialogHeader>
           <div className="flex items-center justify-center p-6">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
           </div>
@@ -193,12 +199,12 @@ export const EditActionPointModal = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="owner">Assign To</Label>
-              <Select value={formData.ownerId} onValueChange={(value) => setFormData({ ...formData, ownerId: value })}>
+              <Select value={formData.ownerId || "unassigned"} onValueChange={(value) => setFormData({ ...formData, ownerId: value === "unassigned" ? "" : value })}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select owner..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Unassigned</SelectItem>
+                  <SelectItem value="unassigned">Unassigned</SelectItem>
                   {availableUsers.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
                       {user.full_name || user.email}

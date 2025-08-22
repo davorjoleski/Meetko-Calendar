@@ -1155,3 +1155,90 @@ export const Constants = {
     },
   },
 } as const
+
+// Action Points type aliases
+export type ActionPoint = Database['public']['Tables']['action_points']['Row']
+export type ActionPointInsert = Database['public']['Tables']['action_points']['Insert']
+export type ActionPointUpdate = Database['public']['Tables']['action_points']['Update']
+export type ActionPointStatus = Database['public']['Enums']['action_point_status']
+export type PriorityLevel = Database['public']['Enums']['priority_level']
+
+// Action Point Comments type aliases
+export type ActionPointComment = Database['public']['Tables']['action_point_comments']['Row']
+export type ActionPointCommentInsert = Database['public']['Tables']['action_point_comments']['Insert']
+export type ActionPointCommentUpdate = Database['public']['Tables']['action_point_comments']['Update']
+
+// Action Point Comment with user relation
+export interface ActionPointCommentWithUser extends ActionPointComment {
+  user?: {
+    id: string
+    email: string
+    full_name?: string
+    avatar_url?: string
+  }
+}
+
+// Action Point with relations - used for queries with joins
+export interface ActionPointWithRelations extends ActionPoint {
+  meeting?: {
+    id?: string
+    summary?: string
+    date?: string
+    agenda?: string
+    meeting_type?: string
+    meeting_category?: string
+    organizer?: {
+      id?: string
+      email?: string
+      full_name?: string
+    }
+    participant?: {
+      id?: string
+      first_name?: string
+      last_name?: string
+      email?: string
+      department?: string
+    }
+  }
+  owner?: {
+    id: string
+    email: string
+    full_name?: string
+  }
+  assigned_by?: {
+    id: string
+    email: string
+    full_name?: string
+  }
+  created_by?: {
+    id: string
+    email: string
+    full_name?: string
+  }
+  last_updated_by?: {
+    id: string
+    email: string
+    full_name?: string
+  }
+  action_point_comments?: Array<{
+    id: string
+    comment: string
+    created_at: string
+    user: {
+      id: string
+      email: string
+      full_name?: string
+    }
+  }>
+  action_point_status_history?: Array<{
+    id: string
+    from_status: ActionPointStatus | null
+    to_status: ActionPointStatus
+    changed_at: string
+    changed_by: {
+      id: string
+      email: string
+      full_name?: string
+    }
+  }>
+}

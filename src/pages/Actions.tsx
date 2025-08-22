@@ -1,10 +1,9 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
-import { Badge } from '../components/ui/badge'
 import { ActionPointsList } from '../components/action-points/ActionPointsList'
-import { useActionPointStats, useOverdueActionPoints } from '../hooks/useActionPoints'
+import CriticalActionPointsWidget from '../components/action-points/CriticalActionPointsWidget'
+import { useActionPointStats } from '../hooks/useActionPoints'
 import { useAuth } from '../hooks/useAuth'
-import { AlertTriangle, CheckCircle, Clock, Target, TrendingUp, Users } from 'lucide-react'
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar'
 import SharedActionButtons from '../components/layout/SharedActionButtons'
 import UserSwitcher from '../components/UserSwitcher'
@@ -23,7 +22,6 @@ const Actions = () => {
   }
   
   // Fetch data for stats
-  const { data: overdueActionPoints = [] } = useOverdueActionPoints()
   const { data: stats } = useActionPointStats({ 
     timeRange: 'month',
     ...(isMyActionsView ? { userId: user?.id } : {})
@@ -43,57 +41,6 @@ const Actions = () => {
   if (!user) {
     return <Navigate to="/login" replace />
   }
-
-  const getStatCards = () => [
-    {
-      title: 'Total Action Points',
-      value: stats?.total || 0,
-      description: 'This month',
-      icon: Target,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-    },
-    {
-      title: 'Pending',
-      value: stats?.pending || 0,
-      description: 'Awaiting action',
-      icon: Clock,
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-50',
-    },
-    {
-      title: 'In Progress',
-      value: stats?.inProgress || 0,
-      description: 'Being worked on',
-      icon: TrendingUp,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-    },
-    {
-      title: 'Completed',
-      value: stats?.completed || 0,
-      description: `${stats?.completionRate || 0}% completion rate`,
-      icon: CheckCircle,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50',
-    },
-    {
-      title: 'Overdue',
-      value: overdueActionPoints.length,
-      description: 'Need immediate attention',
-      icon: AlertTriangle,
-      color: 'text-red-600',
-      bgColor: 'bg-red-50',
-    },
-    {
-      title: 'Avg. Completion Time',
-      value: `${stats?.avgCompletionTime || 0} days`,
-      description: 'Time to complete',
-      icon: Users,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50',
-    },
-  ]
 
   const priorityBreakdown = stats?.byPriority || { critical: 0, high: 0, medium: 0, low: 0 }
 
@@ -127,27 +74,12 @@ const Actions = () => {
                 </div>
               </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        {getStatCards().map((stat, index) => {
-          const Icon = stat.icon
-          return (
-            <Card key={index} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">{stat.title}</p>
-                    <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-                    <p className="text-xs text-gray-500 mt-1">{stat.description}</p>
-                  </div>
-                  <div className={`p-2 rounded-lg ${stat.bgColor}`}>
-                    <Icon className={`h-5 w-5 ${stat.color}`} />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )
-        })}
+      {/* Critical Action Points Widget */}
+      <div className="max-w-2xl">
+        <CriticalActionPointsWidget
+          userId={isMyActionsView ? user?.id : undefined}
+          showViewAllButton={false}
+        />
       </div>
 
       {/* Priority Breakdown */}

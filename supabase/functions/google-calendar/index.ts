@@ -262,7 +262,10 @@ serve(async (req) => {
           dateTime: eventData.endDateTime,
           timeZone: 'UTC'
         },
-        attendees: eventData.attendeeEmails?.map(email => ({ email })) || [],
+        attendees: eventData.attendeeEmails?.map(email => ({ 
+          email,
+          responseStatus: 'needsAction'
+        })) || [],
         location: eventData.location || '',
         reminders: {
           useDefault: false,
@@ -270,10 +273,13 @@ serve(async (req) => {
             { method: 'email', minutes: 24 * 60 }, // 1 day before
             { method: 'popup', minutes: 30 } // 30 minutes before
           ]
-        }
+        },
+        guestsCanInviteOthers: false,
+        guestsCanModify: false,
+        guestsCanSeeOtherGuests: true
       }
 
-      const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+      const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?sendNotifications=true&sendUpdates=all', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${accessToken}`,
@@ -329,7 +335,7 @@ serve(async (req) => {
         calendarEvent = eventData
       }
 
-      const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`, {
+      const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}?sendNotifications=true&sendUpdates=all`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${accessToken}`,

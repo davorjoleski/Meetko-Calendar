@@ -72,9 +72,15 @@ export const useActionPoints = (options: UseActionPointsOptions = {}) => {
         .from('action_points')
         .select(`
           *,
-          meeting:meetings!action_points_meeting_id_fkey(*,
-            organizer:users!meetings_manager_id_fkey(*),
-            participant:employees!meetings_employee_id_fkey(*)
+          meeting:meetings!action_points_meeting_id_fkey(
+            id,
+            summary,
+            date,
+            agenda,
+            meeting_type,
+            meeting_category,
+            organizer:users!meetings_manager_id_fkey(id, email, full_name),
+            participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
           owner:users!action_points_owner_id_fkey(*),
           assigned_by:users!action_points_assigned_by_id_fkey(*),
@@ -144,19 +150,25 @@ export const useActionPoint = (actionPointId: string) => {
         .from('action_points')
         .select(`
           *,
-          meeting:meetings!action_points_meeting_id_fkey(*,
-            organizer:users!meetings_manager_id_fkey(*),
-            participant:employees!meetings_employee_id_fkey(*)
+          meeting:meetings!action_points_meeting_id_fkey(
+            id,
+            summary,
+            date,
+            agenda,
+            meeting_type,
+            meeting_category,
+            organizer:users!meetings_manager_id_fkey(id, email, full_name),
+            participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
           owner:users!action_points_owner_id_fkey(*),
           assigned_by:users!action_points_assigned_by_id_fkey(*),
           created_by:users!action_points_created_by_id_fkey(*),
           last_updated_by:users!action_points_last_updated_by_id_fkey(*),
-          comments:action_point_comments(
+          action_point_comments:action_point_comments(
             *,
             user:users(*)
           ),
-          status_history:action_point_status_history(
+          action_point_status_history:action_point_status_history(
             *,
             changed_by:users(*)
           )
@@ -374,9 +386,15 @@ export const useOverdueActionPoints = () => {
         .from('action_points')
         .select(`
           *,
-          meeting:meetings!action_points_meeting_id_fkey(*,
-            organizer:users!meetings_manager_id_fkey(*),
-            participant:employees!meetings_employee_id_fkey(*)
+          meeting:meetings!action_points_meeting_id_fkey(
+            id,
+            summary,
+            date,
+            agenda,
+            meeting_type,
+            meeting_category,
+            organizer:users!meetings_manager_id_fkey(id, email, full_name),
+            participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
           owner:users!action_points_owner_id_fkey(*),
           assigned_by:users!action_points_assigned_by_id_fkey(*)
@@ -516,6 +534,53 @@ export const useAssignActionPoint = () => {
         reason: reason || `Assigned to new owner`,
       })
     },
+  })
+}
+
+export const useCriticalActionPoints = (options: { userId?: string } = {}) => {
+  const { getEffectiveUserId } = useAuth()
+
+  return useQuery({
+    queryKey: ['criticalActionPoints', options.userId],
+    queryFn: async (): Promise<ActionPointWithRelations[]> => {
+      const userId = options.userId
+      
+      let query = supabase
+        .from('action_points')
+        .select(`
+          *,
+          meeting:meetings!action_points_meeting_id_fkey(
+            id,
+            summary,
+            date,
+            agenda,
+            meeting_type,
+            meeting_category,
+            organizer:users!meetings_manager_id_fkey(id, email, full_name),
+            participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
+          ),
+          owner:users!action_points_owner_id_fkey(*),
+          assigned_by:users!action_points_assigned_by_id_fkey(*)
+        `)
+        .eq('priority', 'critical')
+        .in('status', ['pending', 'in_progress'])
+        .order('created_at', { ascending: false })
+
+      // If userId is provided, filter by owner or assigned_by
+      if (userId) {
+        query = query.or(`owner_id.eq.${userId},assigned_by_id.eq.${userId}`)
+      }
+
+      const { data, error } = await query
+
+      if (error) {
+        console.error('Error fetching critical action points:', error)
+        throw error
+      }
+
+      return data || []
+    },
+    enabled: !!getEffectiveUserId(),
   })
 }
 
