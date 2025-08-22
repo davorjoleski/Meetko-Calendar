@@ -22,7 +22,7 @@ const getEnvVar = (key: string): string | undefined => {
 }
 
 interface GoogleCalendarPayload {
-  action: 'exchange_oauth_code' | 'test_connection' | 'create_event' | 'update_event' | 'delete_event' | 'refresh_token' | 'list_calendars' | 'list_events';
+  action: 'exchange_oauth_code' | 'test_connection' | 'create_event' | 'update_event' | 'delete_event' | 'get_event' | 'refresh_token' | 'list_calendars' | 'list_events';
   code?: string;
   redirectUri?: string;
   userId?: string;
@@ -349,6 +349,34 @@ serve(async (req) => {
           success: true,
           eventId: result.id,
           htmlLink: result.htmlLink,
+          event: result
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    // Get calendar event
+    if (action === 'get_event' && userId && eventId) {
+      const accessToken = await getAccessToken(userId)
+
+      const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`
+        }
+      })
+
+      const result = await response.json()
+
+      if (result.error) {
+        throw new Error(`Failed to get calendar event: ${result.error.message}`)
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
           event: result
         }),
         {

@@ -226,6 +226,44 @@ export const useUpdateGoogleCalendarEvent = () => {
   })
 }
 
+export const useGetGoogleCalendarEvent = () => {
+  return useMutation({
+    mutationFn: async ({ userId, eventId }: { userId: string; eventId: string }): Promise<GoogleCalendarResponse> => {
+      const supabaseUrl = getEnvVar('VITE_SUPABASE_URL')
+      const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Missing Supabase configuration')
+      }
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/google-calendar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
+          action: 'get_event',
+          userId,
+          eventId
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to get calendar event')
+      }
+
+      return data
+    },
+  })
+}
+
 export const useDeleteGoogleCalendarEvent = () => {
   return useMutation({
     mutationFn: async ({ userId, eventId }: DeleteEventParams): Promise<GoogleCalendarResponse> => {

@@ -21,10 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, X, CheckCircle, Search, ExternalLink } from 'lucide-react';
-import { useScheduledMeetings, useCancelScheduledMeeting } from '../../hooks/useScheduledMeetings';
+import { Calendar, Clock, X, CheckCircle, Search, ExternalLink, Edit } from 'lucide-react';
+import { useScheduledMeetings, useCancelScheduledMeeting, type ScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
+import AddEventModal from '../events/AddEventModal';
 import { useToast } from '@/hooks/use-toast';
 
 interface ScheduledMeetingsTableProps {
@@ -38,6 +39,8 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
   const { toast } = useToast();
   const [completeMeetingModalOpen, setCompleteMeetingModalOpen] = useState(false);
   const [selectedMeetingForCompletion, setSelectedMeetingForCompletion] = useState<string | null>(null);
+  const [editMeetingModalOpen, setEditMeetingModalOpen] = useState(false);
+  const [selectedMeetingForEdit, setSelectedMeetingForEdit] = useState<ScheduledMeeting | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [meetingToCancel, setMeetingToCancel] = useState<string | null>(null);
@@ -122,6 +125,16 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
   const handleCompleteMeeting = (meetingId: string) => {
     setSelectedMeetingForCompletion(meetingId);
     setCompleteMeetingModalOpen(true);
+  };
+
+  const handleEditMeeting = (meeting: ScheduledMeeting) => {
+    setSelectedMeetingForEdit(meeting);
+    setEditMeetingModalOpen(true);
+  };
+
+  const handleMeetingUpdated = () => {
+    setEditMeetingModalOpen(false);
+    setSelectedMeetingForEdit(null);
   };
 
   const handleCancelMeetingClick = (meetingId: string) => {
@@ -291,6 +304,16 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
                         <ExternalLink className="h-4 w-4" />
                       </Button>
                       <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEditMeeting(meeting)}
+                        className="flex items-center gap-1"
+                        title="Edit Meeting"
+                      >
+                        <Edit className="h-3 w-3" />
+                        Edit
+                      </Button>
+                      <Button
                         variant="default"
                         size="sm"
                         onClick={() => handleCompleteMeeting(meeting.id)}
@@ -342,6 +365,13 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
           }}
         />
       )}
+
+      <AddEventModal
+        open={editMeetingModalOpen}
+        onOpenChange={setEditMeetingModalOpen}
+        editingScheduledMeeting={selectedMeetingForEdit}
+        onMeetingUpdated={handleMeetingUpdated}
+      />
 
       <AlertDialog open={cancelConfirmOpen} onOpenChange={setCancelConfirmOpen}>
         <AlertDialogContent>

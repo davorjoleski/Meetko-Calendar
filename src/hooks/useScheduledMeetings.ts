@@ -247,6 +247,41 @@ export const useCancelScheduledMeeting = () => {
   });
 };
 
+export const useUpdateScheduledMeeting = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      meetingId,
+      meetingData
+    }: {
+      meetingId: string;
+      meetingData: {
+        agenda?: string;
+        meeting_type?: string;
+        scheduled_date?: string;
+        notes?: string;
+      };
+    }) => {
+      const { data, error } = await supabase
+        .from('scheduled_meetings')
+        .update({
+          ...meetingData,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', meetingId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['scheduled-meetings'] });
+    },
+  });
+};
+
 export const useConnectScheduledMeeting = () => {
   const queryClient = useQueryClient();
 

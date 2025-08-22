@@ -44,6 +44,7 @@ import StatusSelector from '../meetings/StatusSelector';
 import TopicManager from '../meetings/TopicManager';
 import DateTimeSelector from '../meetings/DateTimeSelector';
 import { EmployeeAutocomplete } from '../employees/EmployeeAutocomplete';
+import { EmployeeMultiSelect } from '../employees/EmployeeMultiSelect';
 
 const topicSchema = z.object({
     topic: z.string().min(1, 'Topic is required'),
@@ -56,6 +57,7 @@ const topicSchema = z.object({
 
 const formSchema = z.object({
     employee_id: z.string().min(1, 'Please select an employee'),
+    additional_participants: z.array(z.string()).optional(),
     meeting_type: z.enum(['online', 'in_person']),
     meeting_date: z.date({
         required_error: 'Please select a meeting date',
@@ -153,6 +155,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
             meeting_time: preFilledData?.meeting_time || '10:00',
             agenda: preFilledData?.agenda || '',
             meeting_date: preFilledData?.meeting_date,
+            additional_participants: [],
             topics: preFilledData?.topics || [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
             follow_up: preFilledData?.follow_up || '',
             status_reason: preFilledData?.status_reason || '',
@@ -224,6 +227,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                 meeting_time: preFilledData.meeting_time || '10:00',
                 agenda: preFilledData.agenda || '',
                 meeting_date: preFilledData.meeting_date,
+                additional_participants: [],
                 topics: preFilledData.topics || [{ topic: '', notes: '', priority: 'medium', urgency: 'medium' }],
                 follow_up: preFilledData.follow_up || '',
                 status_reason: preFilledData.status_reason || '',
@@ -272,12 +276,34 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
 
                     const employeeName = `${selectedEmployee.first_name} ${selectedEmployee.last_name}`;
 
+                    // Collect all attendee emails
+                    const attendeeEmails = [];
+                    if (selectedEmployee.email) {
+                        attendeeEmails.push(selectedEmployee.email);
+                    }
+
+                    // Add additional participants
+                    if (data.additional_participants && data.additional_participants.length > 0) {
+                        const additionalEmployees = employees.filter(emp => 
+                            data.additional_participants!.includes(emp.id) && emp.email
+                        );
+                        additionalEmployees.forEach(emp => {
+                            if (emp.email && !attendeeEmails.includes(emp.email)) {
+                                attendeeEmails.push(emp.email);
+                            }
+                        });
+                    }
+
+                    const participantNames = data.additional_participants && data.additional_participants.length > 0
+                        ? ` and ${data.additional_participants.length} other${data.additional_participants.length > 1 ? 's' : ''}`
+                        : '';
+
                     const eventData = {
-                        summary: `Event with ${employeeName}`,
-                        description: data.agenda || `Event scheduled with ${employeeName}`,
+                        summary: `Event with ${employeeName}${participantNames}`,
+                        description: data.agenda || `Event scheduled with ${employeeName}${participantNames}`,
                         startDateTime: meetingDateTime.toISOString(),
                         endDateTime: endDateTime.toISOString(),
-                        attendeeEmails: selectedEmployee.email ? [selectedEmployee.email] : [],
+                        attendeeEmails,
                         location: data.meeting_type === 'online' ? 'Google Meet' : 'In Person'
                     };
 
@@ -369,6 +395,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                 mood_score: 3,
                 status: 'healthy',
                 meeting_time: '10:00',
+                additional_participants: [],
                 topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
                 personal_message: '',
             });
@@ -618,6 +645,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                     mood_score: 3,
                     status: 'healthy',
                     meeting_time: '10:00',
+                    additional_participants: [],
                     topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
                     personal_message: '',
                 });
@@ -683,6 +711,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                 mood_score: 3,
                 status: 'healthy',
                 meeting_time: '10:00',
+                additional_participants: [],
                 topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
                 personal_message: '',
             });
@@ -798,14 +827,35 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                                         name="employee_id"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Employee *</FormLabel>
+                                                <FormLabel>Main Participant *</FormLabel>
                                                 <FormControl>
                                                     <EmployeeAutocomplete
                                                         employees={employees}
                                                         value={field.value}
                                                         onValueChange={field.onChange}
-                                                        placeholder="Select an employee"
+                                                        placeholder="Select main participant"
                                                         disabled={employeesLoading || isReadOnly}
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+
+                                    <FormField
+                                        control={form.control}
+                                        name="additional_participants"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Additional Participants</FormLabel>
+                                                <FormControl>
+                                                    <EmployeeMultiSelect
+                                                        employees={employees}
+                                                        value={field.value || []}
+                                                        onValueChange={field.onChange}
+                                                        placeholder="Select additional participants (optional)"
+                                                        disabled={employeesLoading || isReadOnly}
+                                                        excludeEmployeeId={form.watch('employee_id')}
                                                     />
                                                 </FormControl>
                                                 <FormMessage />
@@ -1127,14 +1177,35 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                                 name="employee_id"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Employee *</FormLabel>
+                                        <FormLabel>Main Participant *</FormLabel>
                                         <EmployeeAutocomplete
                                             employees={employees}
                                             value={field.value}
                                             onValueChange={field.onChange}
-                                            placeholder="Select an employee"
+                                            placeholder="Select main participant"
                                             disabled={employeesLoading || isReadOnly}
                                         />
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
+                            <FormField
+                                control={form.control}
+                                name="additional_participants"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Additional Participants</FormLabel>
+                                        <FormControl>
+                                            <EmployeeMultiSelect
+                                                employees={employees}
+                                                value={field.value || []}
+                                                onValueChange={field.onChange}
+                                                placeholder="Select additional participants (optional)"
+                                                disabled={employeesLoading || isReadOnly}
+                                                excludeEmployeeId={form.watch('employee_id')}
+                                            />
+                                        </FormControl>
                                         <FormMessage />
                                     </FormItem>
                                 )}
