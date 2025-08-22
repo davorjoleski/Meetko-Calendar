@@ -85,6 +85,7 @@ const eventTypes = [
     { value: 'training', label: 'Training' },
     { value: 'promotion', label: 'Promotion' },
     { value: 'warning', label: 'Warning' },
+    { value: 'recognition', label: 'Recognition' },
     { value: 'other', label: 'Other' },
 ];
 

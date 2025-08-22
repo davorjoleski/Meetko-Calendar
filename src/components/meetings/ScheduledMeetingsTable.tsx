@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, X, CheckCircle, Search, ExternalLink, Edit } from 'lucide-react';
+import { Calendar, Clock, X, CheckCircle, Search, ExternalLink, Edit, Users, Monitor, AlertTriangle, Award, TrendingUp } from 'lucide-react';
 import { useScheduledMeetings, useCancelScheduledMeeting, type ScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import RegisterEvent from '../events/RegisterEvent';
@@ -75,6 +75,60 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
 
   const formatRole = (role: string) => {
     return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  };
+
+  const getMeetingCategoryIcon = (meetingCategory: string) => {
+    switch (meetingCategory?.toLowerCase()) {
+      case 'meeting':
+        return <Users className="w-3 h-3 text-blue-500" />;
+      case 'feedback':
+        return <TrendingUp className="w-3 h-3 text-orange-500" />;
+      case 'performance_evaluation':
+        return <CheckCircle className="w-3 h-3 text-green-500" />;
+      case 'salary_change':
+        return <TrendingUp className="w-3 h-3 text-emerald-500" />;
+      case 'bonus':
+        return <TrendingUp className="w-3 h-3 text-yellow-500" />;
+      case 'training':
+        return <Monitor className="w-3 h-3 text-purple-500" />;
+      case 'promotion':
+        return <TrendingUp className="w-3 h-3 text-indigo-500" />;
+      case 'warning':
+        return <AlertTriangle className="w-3 h-3 text-red-500" />;
+      case 'recognition':
+        return <Award className="w-3 h-3 text-amber-500" />;
+      case 'other':
+        return <Calendar className="w-3 h-3 text-gray-500" />;
+      default:
+        return <Calendar className="w-3 h-3 text-gray-400" />;
+    }
+  };
+
+  const getMeetingCategoryLabel = (meetingCategory: string) => {
+    switch (meetingCategory?.toLowerCase()) {
+      case 'meeting':
+        return 'Meeting 1:1';
+      case 'feedback':
+        return 'Feedback';
+      case 'performance_evaluation':
+        return 'Performance Evaluation';
+      case 'salary_change':
+        return 'Salary Change';
+      case 'bonus':
+        return 'Bonus';
+      case 'training':
+        return 'Training';
+      case 'promotion':
+        return 'Promotion';
+      case 'warning':
+        return 'Warning';
+      case 'recognition':
+        return 'Recognition';
+      case 'other':
+        return 'Other';
+      default:
+        return 'Meeting';
+    }
   };
 
   const formatDateTime = (dateString: string) => {
@@ -229,6 +283,7 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
               <TableHead>Employee</TableHead>
               <TableHead>With</TableHead>
               <TableHead>Date & Time</TableHead>
+              <TableHead>Event Type</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -296,6 +351,14 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
                         <Clock className="w-3 h-3 text-gray-400" />
                         <span className="text-gray-600">{time}</span>
                       </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-2">
+                      {getMeetingCategoryIcon(meeting.meeting_category)}
+                      <span className="text-sm text-gray-700">
+                        {getMeetingCategoryLabel(meeting.meeting_category)}
+                      </span>
                     </div>
                   </TableCell>
                   <TableCell>

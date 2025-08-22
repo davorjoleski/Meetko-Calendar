@@ -172,7 +172,8 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
           meetingId: editingScheduledMeeting.id,
           meetingData: {
             agenda: data.description || data.title,
-            meeting_type: data.event_type,
+            meeting_type: 'online', // Default meeting format
+            meeting_category: data.event_type, // Event type goes to meeting_category
             scheduled_date: scheduledDateTime.toISOString(),
           }
         });
@@ -294,7 +295,8 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
             employee_id: data.employee_id,
             scheduled_date: scheduledDateTime.toISOString(),
             agenda: data.description || data.title,
-            meeting_type: data.event_type,
+            meeting_type: 'online', // Default meeting format
+            meeting_category: data.event_type, // Event type goes to meeting_category
           });
         }
 

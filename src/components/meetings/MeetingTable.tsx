@@ -31,7 +31,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '../ui/pagination';
-import { Calendar, Clock, TrendingUp, TrendingDown, Minus, Edit, Monitor, Users, Trash2 } from 'lucide-react';
+import { Calendar, Clock, TrendingUp, TrendingDown, Minus, Edit, Users, Trash2, CheckCircle, Monitor, AlertTriangle, Award } from 'lucide-react';
 import { useMeetings } from '../../hooks/useMeetings';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
@@ -227,18 +227,58 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     setEditMeetingModalOpen(true);
   };
 
-  const getMeetingTypeIcon = (meetingType: string | null) => {
-    if (meetingType === 'in_person') {
-      return <Users className="w-3 h-3 text-blue-500" />;
+  const getMeetingCategoryIcon = (meetingCategory: string | null) => {
+    switch (meetingCategory?.toLowerCase()) {
+      case 'meeting':
+        return <Users className="w-3 h-3 text-blue-500" />;
+      case 'feedback':
+        return <TrendingUp className="w-3 h-3 text-orange-500" />;
+      case 'performance_evaluation':
+        return <CheckCircle className="w-3 h-3 text-green-500" />;
+      case 'salary_change':
+        return <TrendingUp className="w-3 h-3 text-emerald-500" />;
+      case 'bonus':
+        return <TrendingUp className="w-3 h-3 text-yellow-500" />;
+      case 'training':
+        return <Monitor className="w-3 h-3 text-purple-500" />;
+      case 'promotion':
+        return <TrendingUp className="w-3 h-3 text-indigo-500" />;
+      case 'warning':
+        return <AlertTriangle className="w-3 h-3 text-red-500" />;
+      case 'recognition':
+        return <Award className="w-3 h-3 text-amber-500" />;
+      case 'other':
+        return <Calendar className="w-3 h-3 text-gray-500" />;
+      default:
+        return <Calendar className="w-3 h-3 text-gray-400" />;
     }
-    return <Monitor className="w-3 h-3 text-green-500" />;
   };
 
-  const getMeetingTypeLabel = (meetingType: string | null) => {
-    if (meetingType === 'in_person') {
-      return 'In Person';
+  const getMeetingCategoryLabel = (meetingCategory: string | null) => {
+    switch (meetingCategory?.toLowerCase()) {
+      case 'meeting':
+        return 'Meeting 1:1';
+      case 'feedback':
+        return 'Feedback';
+      case 'performance_evaluation':
+        return 'Performance Evaluation';
+      case 'salary_change':
+        return 'Salary Change';
+      case 'bonus':
+        return 'Bonus';
+      case 'training':
+        return 'Training';
+      case 'promotion':
+        return 'Promotion';
+      case 'warning':
+        return 'Warning';
+      case 'recognition':
+        return 'Recognition';
+      case 'other':
+        return 'Other';
+      default:
+        return 'Meeting';
     }
-    return 'Online';
   };
 
   const handleDeleteMeeting = async (meetingId: string) => {
@@ -360,6 +400,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
               <TableHead>Employee</TableHead>
               <TableHead>Met with</TableHead>
               <TableHead>Date & Time</TableHead>
+              <TableHead>Event Type</TableHead>
               <TableHead>Mood</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Operations</TableHead>
@@ -418,10 +459,14 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                         <Clock className="w-3 h-3 text-gray-400" />
                         <span className="text-gray-600">{time}</span>
                       </div>
-                      <div className="flex items-center space-x-2 text-xs">
-                        {getMeetingTypeIcon(meeting.meeting_type)}
-                        <span className="text-gray-500">{getMeetingTypeLabel(meeting.meeting_type)}</span>
-                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-2">
+                      {getMeetingCategoryIcon(meeting.meeting_category)}
+                      <span className="text-sm text-gray-700">
+                        {getMeetingCategoryLabel(meeting.meeting_category)}
+                      </span>
                     </div>
                   </TableCell>
                   <TableCell>
