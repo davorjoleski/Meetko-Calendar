@@ -126,7 +126,8 @@ export const getLegacyActionPointsForMeeting = async (meetingId: string) => {
 
 // Convert action points back to topics format for editing
 export const convertActionPointsToTopics = (actionPoints: any[]): TopicData[] => {
-  return actionPoints.map(ap => ({
+  console.log('🔄 Converting action points to topics:', actionPoints);
+  const converted = actionPoints.map(ap => ({
     id: ap.id, // Keep the action point ID for updates
     topic: ap.title || '',
     notes: ap.description || '',
@@ -134,7 +135,9 @@ export const convertActionPointsToTopics = (actionPoints: any[]): TopicData[] =>
     urgency: (ap.urgency as 'low' | 'medium' | 'high' | 'critical') || 'medium',
     status: ap.status === 'completed' ? 'completed' as const : ap.status === 'cancelled' ? 'cancelled' as const : 'pending' as const,
     status_of_completion: ap.status === 'completed' ? (ap.comments || 'Completed') : (ap.comments || '')
-  }))
+  }));
+  console.log('✅ Converted topics result:', converted);
+  return converted;
 }
 
 // Update existing action points from topics data

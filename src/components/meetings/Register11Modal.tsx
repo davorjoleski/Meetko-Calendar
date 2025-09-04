@@ -161,6 +161,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   useEffect(() => {
     const fetchMeetingData = async () => {
       if (existingMeetingId && open) {
+        console.log('🔍 Fetching meeting data for ID:', existingMeetingId);
         try {
           // Fetch meeting data
           const { data: meeting, error } = await supabase
@@ -170,9 +171,11 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
             .single();
 
           if (error) {
-            console.error('Error fetching meeting:', error);
+            console.error('❌ Error fetching meeting:', error);
             return;
           }
+
+          console.log('✅ Meeting data fetched:', meeting);
 
           // Fetch action points for this meeting
           const { data: actionPoints, error: actionPointsError } = await supabase
@@ -182,7 +185,10 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
             .order('created_at', { ascending: true });
 
           if (actionPointsError) {
-            console.error('Error fetching action points:', actionPointsError);
+            console.error('❌ Error fetching action points:', actionPointsError);
+          } else {
+            console.log('✅ Action points fetched:', actionPoints?.length || 0, 'items');
+            console.log('📋 Action points data:', actionPoints);
           }
 
           if (meeting) {
@@ -192,21 +198,24 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
             // Convert action points to topics and update field array
             if (actionPoints && actionPoints.length > 0) {
+              console.log('🔄 Converting action points to topics...');
               const topicsFromActionPoints = convertActionPointsToTopics(actionPoints);
+              console.log('✅ Converted topics:', topicsFromActionPoints);
               replace(topicsFromActionPoints);
             } else {
+              console.log('ℹ️ No action points found, adding empty topic');
               // If no action points, ensure at least one empty topic
               replace([{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }]);
             }
           }
         } catch (error) {
-          console.error('Error fetching meeting data:', error);
+          console.error('💥 Error fetching meeting data:', error);
         }
       }
     };
 
     fetchMeetingData();
-  }, [existingMeetingId, open]);
+  }, [existingMeetingId, open, replace, form]);
 
   // Set pre-selected employee when modal opens
   useEffect(() => {
