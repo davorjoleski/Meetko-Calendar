@@ -84,8 +84,12 @@ export type Database = {
           impacted_participants: Json | null
           last_updated_by_id: string | null
           meeting_id: string
+          original_assigned_by_id: string | null
           owner_id: string | null
           priority: Database["public"]["Enums"]["priority_level"] | null
+          reassigned_at: string | null
+          reassigned_by_id: string | null
+          reassignment_reason: string | null
           status: Database["public"]["Enums"]["action_point_status"] | null
           tags: Json | null
           title: string
@@ -109,8 +113,12 @@ export type Database = {
           impacted_participants?: Json | null
           last_updated_by_id?: string | null
           meeting_id: string
+          original_assigned_by_id?: string | null
           owner_id?: string | null
           priority?: Database["public"]["Enums"]["priority_level"] | null
+          reassigned_at?: string | null
+          reassigned_by_id?: string | null
+          reassignment_reason?: string | null
           status?: Database["public"]["Enums"]["action_point_status"] | null
           tags?: Json | null
           title: string
@@ -134,8 +142,12 @@ export type Database = {
           impacted_participants?: Json | null
           last_updated_by_id?: string | null
           meeting_id?: string
+          original_assigned_by_id?: string | null
           owner_id?: string | null
           priority?: Database["public"]["Enums"]["priority_level"] | null
+          reassigned_at?: string | null
+          reassigned_by_id?: string | null
+          reassignment_reason?: string | null
           status?: Database["public"]["Enums"]["action_point_status"] | null
           tags?: Json | null
           title?: string
@@ -172,8 +184,22 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "action_points_original_assigned_by_id_fkey"
+            columns: ["original_assigned_by_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "action_points_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "action_points_reassigned_by_id_fkey"
+            columns: ["reassigned_by_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -675,7 +701,6 @@ export type Database = {
           learning_objectives: string | null
           location: Database["public"]["Enums"]["meeting_location"] | null
           manager_id: string
-          meeting_location: string | null
           meeting_objectives: string | null
           meeting_type_id: string
           notes: string | null
@@ -704,7 +729,6 @@ export type Database = {
           learning_objectives?: string | null
           location?: Database["public"]["Enums"]["meeting_location"] | null
           manager_id: string
-          meeting_location?: string | null
           meeting_objectives?: string | null
           meeting_type_id: string
           notes?: string | null
@@ -733,7 +757,6 @@ export type Database = {
           learning_objectives?: string | null
           location?: Database["public"]["Enums"]["meeting_location"] | null
           manager_id?: string
-          meeting_location?: string | null
           meeting_objectives?: string | null
           meeting_type_id?: string
           notes?: string | null
@@ -862,6 +885,10 @@ export type Database = {
           event_row: Database["public"]["Tables"]["calendar_events"]["Row"]
         }
         Returns: Database["public"]["Enums"]["importance_type"]
+      }
+      get_user_id_from_employee_id: {
+        Args: { employee_uuid: string }
+        Returns: string
       }
       http: {
         Args: { request: Database["public"]["CompositeTypes"]["http_request"] }
@@ -1112,11 +1139,46 @@ export const Constants = {
   },
 } as const
 
-// Custom type aliases for better developer experience
-export type MeetingType = Tables<'meeting_types'>
+// Re-export existing types that are used in the app
+export type User = Tables<'users'>
+export type UserInsert = TablesInsert<'users'>
+export type UserUpdate = TablesUpdate<'users'>
+export type UserRole = Enums<'user_role'>
+
+export type Employee = Tables<'employees'>
+export type EmployeeInsert = TablesInsert<'employees'>
+export type EmployeeUpdate = TablesUpdate<'employees'>
+
+export type Meeting = Tables<'meetings'>
+export type MeetingInsert = TablesInsert<'meetings'>
+export type MeetingUpdate = TablesUpdate<'meetings'>
 export type MeetingLocation = Enums<'meeting_location'>
 
-export type MeetingWithType = Tables<'meetings'> & {
+export type ScheduledMeeting = Tables<'scheduled_meetings'>
+export type ScheduledMeetingInsert = TablesInsert<'scheduled_meetings'>
+export type ScheduledMeetingUpdate = TablesUpdate<'scheduled_meetings'>
+
+export type MeetingType = Tables<'meeting_types'>
+export type MeetingTypeInsert = TablesInsert<'meeting_types'>
+export type MeetingTypeUpdate = TablesUpdate<'meeting_types'>
+
+export type CalendarEvent = Tables<'calendar_events'>
+export type CalendarEventInsert = TablesInsert<'calendar_events'>
+export type CalendarEventUpdate = TablesUpdate<'calendar_events'>
+export type ImportanceType = Enums<'importance_type'>
+
+export type RecurringEventGroup = Tables<'recurring_event_groups'>
+export type RecurringEventGroupInsert = TablesInsert<'recurring_event_groups'>
+export type RecurringEventGroupUpdate = TablesUpdate<'recurring_event_groups'>
+
+export type EmployeeTimelineEvent = Tables<'employee_timeline_events'>
+export type EmployeeTimelineEventInsert = TablesInsert<'employee_timeline_events'>
+export type EmployeeTimelineEventUpdate = TablesUpdate<'employee_timeline_events'>
+
+// Meeting with related data
+export type MeetingWithRelations = Meeting & {
+  employee?: Employee
+  manager?: User
   meeting_types?: MeetingType
 }
 
@@ -1160,6 +1222,8 @@ export type ActionPointWithRelations = ActionPoint & {
   assigned_by?: Tables<'users'>
   created_by?: Tables<'users'>
   last_updated_by?: Tables<'users'>
+  original_assigned_by?: Tables<'users'>
+  reassigned_by?: Tables<'users'>
   action_point_status_history?: Array<{
     id: string
     action_point_id: string
@@ -1175,26 +1239,3 @@ export type ActionPointWithRelations = ActionPoint & {
 
 // Employee types
 export type Employee = Tables<'employees'>
-export type EmployeeInsert = TablesInsert<'employees'>
-export type EmployeeUpdate = TablesUpdate<'employees'>
-
-// User types
-export type User = Tables<'users'>
-export type UserInsert = TablesInsert<'users'>
-export type UserUpdate = TablesUpdate<'users'>
-export type UserRole = Enums<'user_role'>
-
-// Meeting types
-export type Meeting = Tables<'meetings'>
-export type MeetingInsert = TablesInsert<'meetings'>
-export type MeetingUpdate = TablesUpdate<'meetings'>
-
-export type ScheduledMeeting = Tables<'scheduled_meetings'>
-export type ScheduledMeetingInsert = TablesInsert<'scheduled_meetings'>
-export type ScheduledMeetingUpdate = TablesUpdate<'scheduled_meetings'>
-
-// Calendar Event types
-export type CalendarEvent = Tables<'calendar_events'>
-export type CalendarEventInsert = TablesInsert<'calendar_events'>
-export type CalendarEventUpdate = TablesUpdate<'calendar_events'>
-export type ImportanceType = Enums<'importance_type'>

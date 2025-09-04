@@ -15,10 +15,12 @@ import {
   MoreHorizontal,
   Play,
   Square,
-  RotateCcw
+  RotateCcw,
+  UserX
 } from 'lucide-react'
 import { format } from 'date-fns'
-import { useActionPoints, useUpdateActionPoint } from '../../hooks/useActionPoints'
+import { useActionPoints, useUpdateActionPoint, useReassignActionPoint } from '../../hooks/useActionPoints'
+import { ReassignActionPointModal } from './ReassignActionPointModal'
 import type { ActionPointWithRelations, ActionPointStatus, PriorityLevel } from '../../integrations/supabase/types'
 
 interface ActionPointsTableProps {
@@ -58,6 +60,8 @@ export const ActionPointsTable = ({
   const [expandedGroups, setExpandedGroups] = useState<Set<ActionPointStatus>>(
     new Set(['pending', 'in_progress'])
   )
+  const [reassignModalOpen, setReassignModalOpen] = useState(false)
+  const [selectedActionPoint, setSelectedActionPoint] = useState<ActionPointWithRelations | null>(null)
 
   const { data: actionPointsResponse, isLoading } = useActionPoints({
     ownerId,
@@ -69,6 +73,7 @@ export const ActionPointsTable = ({
   })
 
   const updateActionPointMutation = useUpdateActionPoint()
+  const reassignActionPointMutation = useReassignActionPoint()
 
   const actionPoints = actionPointsResponse?.data || []
 
@@ -161,6 +166,31 @@ export const ActionPointsTable = ({
     }
   }
 
+  const handleReassignClick = (actionPoint: ActionPointWithRelations) => {
+    setSelectedActionPoint(actionPoint)
+    setReassignModalOpen(true)
+  }
+
+  const handleReassignClose = () => {
+    setReassignModalOpen(false)
+    setSelectedActionPoint(null)
+  }
+
+  const handleReassignConfirm = async (managerId: string, reason: string) => {
+    if (!selectedActionPoint) return
+
+    try {
+      await reassignActionPointMutation.mutateAsync({
+        actionPointId: selectedActionPoint.id,
+        newManagerId: managerId,
+        reason
+      })
+    } catch (error) {
+      // Error handling is already done by the useReassignActionPoint hook
+      console.error('Error reassigning action point:', error)
+    }
+  }
+
   const getActionButton = (actionPoint: ActionPointWithRelations) => {
     const status = actionPoint.status || 'pending'
     
@@ -238,11 +268,11 @@ export const ActionPointsTable = ({
         return (
           <Card key={group.status} className="overflow-hidden">
             <CardHeader 
-              className={`cursor-pointer transition-colors hover:bg-gray-50 ${group.bgColor}`}
+              className={`cursor-pointer transition-colors hover:bg-gray-50 ${group.bgColor} p-3`}
               onClick={() => toggleGroup(group.status)}
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
+                <div className="flex items-center space-x-2">
                   {isExpanded ? (
                     <ChevronDown className="h-4 w-4 text-gray-500" />
                   ) : (
@@ -253,7 +283,7 @@ export const ActionPointsTable = ({
                     <span className={`font-semibold ${group.textColor}`}>
                       {group.label}
                     </span>
-                    <Badge variant="secondary" className="ml-2">
+                    <Badge variant="secondary" className="ml-1">
                       {group.count}
                     </Badge>
                   </div>
@@ -383,8 +413,18 @@ export const ActionPointsTable = ({
                                 </div>
                               </td>
                               <td className="p-3">
-                                <div className="flex justify-end">
+                                <div className="flex justify-end space-x-2">
                                   {getActionButton(actionPoint)}
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 px-3 text-xs"
+                                    onClick={() => handleReassignClick(actionPoint)}
+                                    disabled={updateActionPointMutation.isPending || reassignActionPointMutation.isPending}
+                                  >
+                                    <UserX className="h-3 w-3 mr-1" />
+                                    Reassign
+                                  </Button>
                                 </div>
                               </td>
                             </tr>
@@ -399,6 +439,14 @@ export const ActionPointsTable = ({
           </Card>
         )
       })}
+
+      {/* Reassign Modal */}
+      <ReassignActionPointModal
+        actionPoint={selectedActionPoint}
+        isOpen={reassignModalOpen}
+        onClose={handleReassignClose}
+        onReassign={handleReassignConfirm}
+      />
     </div>
   )
 }

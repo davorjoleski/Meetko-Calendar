@@ -89,7 +89,9 @@ export const useActionPoints = (options: UseActionPointsOptions = {}) => {
           owner:users!action_points_owner_id_fkey(*),
           assigned_by:users!action_points_assigned_by_id_fkey(*),
           created_by:users!action_points_created_by_id_fkey(*),
-          last_updated_by:users!action_points_last_updated_by_id_fkey(*)
+          last_updated_by:users!action_points_last_updated_by_id_fkey(*),
+          original_assigned_by:users!action_points_original_assigned_by_id_fkey(*),
+          reassigned_by:users!action_points_reassigned_by_id_fkey(*)
         `, { count: 'exact' })
 
       // Apply filters
@@ -172,6 +174,8 @@ export const useActionPoint = (actionPointId: string) => {
           assigned_by:users!action_points_assigned_by_id_fkey(*),
           created_by:users!action_points_created_by_id_fkey(*),
           last_updated_by:users!action_points_last_updated_by_id_fkey(*),
+          original_assigned_by:users!action_points_original_assigned_by_id_fkey(*),
+          reassigned_by:users!action_points_reassigned_by_id_fkey(*),
 
           action_point_status_history:action_point_status_history(
             *,
@@ -418,7 +422,9 @@ export const useOverdueActionPoints = () => {
             participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
           owner:users!action_points_owner_id_fkey(*),
-          assigned_by:users!action_points_assigned_by_id_fkey(*)
+          assigned_by:users!action_points_assigned_by_id_fkey(*),
+          original_assigned_by:users!action_points_original_assigned_by_id_fkey(*),
+          reassigned_by:users!action_points_reassigned_by_id_fkey(*)
         `)
         .lt('due_date', now)
         .in('status', ['pending', 'in_progress'])
@@ -585,7 +591,9 @@ export const useCriticalActionPoints = (options: { userId?: string } = {}) => {
             participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
           owner:users!action_points_owner_id_fkey(*),
-          assigned_by:users!action_points_assigned_by_id_fkey(*)
+          assigned_by:users!action_points_assigned_by_id_fkey(*),
+          original_assigned_by:users!action_points_original_assigned_by_id_fkey(*),
+          reassigned_by:users!action_points_reassigned_by_id_fkey(*)
         `)
         .eq('priority', 'critical')
         .in('status', ['pending', 'in_progress'])
@@ -659,5 +667,130 @@ export const useBulkUpdateActionPoints = () => {
         variant: 'destructive',
       })
     },
+  })
+}
+
+export const useReassignActionPoint = () => {
+  const { getEffectiveUserId } = useAuth()
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ 
+      actionPointId, 
+      newManagerId, 
+      reason 
+    }: { 
+      actionPointId: string
+      newManagerId: string
+      reason: string 
+    }): Promise<ActionPoint> => {
+      const effectiveUserId = getEffectiveUserId()
+
+      // Get the current action point to preserve original assigned_by if not already set
+      const { data: currentActionPoint, error: fetchError } = await supabase
+        .from('action_points')
+        .select('original_assigned_by_id, assigned_by_id')
+        .eq('id', actionPointId)
+        .single()
+
+      if (fetchError) {
+        console.error('Error fetching action point:', fetchError)
+        throw fetchError
+      }
+
+      const updateData: ActionPointUpdate = {
+        assigned_by_id: newManagerId,
+        original_assigned_by_id: currentActionPoint.original_assigned_by_id || currentActionPoint.assigned_by_id,
+        reassigned_at: new Date().toISOString(),
+        reassigned_by_id: effectiveUserId,
+        reassignment_reason: reason,
+        last_updated_by_id: effectiveUserId,
+      }
+
+      const { data: actionPoint, error } = await supabase
+        .from('action_points')
+        .update(updateData)
+        .eq('id', actionPointId)
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Error reassigning action point:', error)
+        throw error
+      }
+
+      return actionPoint
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['actionPoints'] })
+      queryClient.invalidateQueries({ queryKey: ['actionPoint', data.id] })
+      queryClient.invalidateQueries({ queryKey: ['pendingActionItems'] })
+      queryClient.invalidateQueries({ queryKey: ['reassignedActionPoints'] })
+      queryClient.invalidateQueries({ queryKey: ['criticalActionPoints'] })
+      queryClient.invalidateQueries({ queryKey: ['overdueActionPoints'] })
+      queryClient.invalidateQueries({ queryKey: ['actionPointStats'] })
+      
+      toast({
+        title: 'Action Point Reassigned',
+        description: `Action point "${data.title}" has been reassigned successfully.`,
+      })
+    },
+    onError: (error) => {
+      console.error('Error reassigning action point:', error)
+      toast({
+        title: 'Error',
+        description: 'Failed to reassign action point. Please try again.',
+        variant: 'destructive',
+      })
+    },
+  })
+}
+
+export const useReassignedActionPoints = (options: { userId?: string } = {}) => {
+  const { getEffectiveUserId } = useAuth()
+
+  return useQuery({
+    queryKey: ['reassignedActionPoints', options.userId],
+    queryFn: async (): Promise<ActionPointWithRelations[]> => {
+      const userId = options.userId || getEffectiveUserId()
+      
+      const { data, error } = await supabase
+        .from('action_points')
+        .select(`
+          *,
+          meeting:meetings!action_points_meeting_id_fkey(
+            id,
+            summary,
+            date,
+            agenda,
+            meeting_type_id,
+            meeting_types:meeting_types!meetings_meeting_type_id_fkey(
+              id,
+              name,
+              description
+            ),
+            organizer:users!meetings_manager_id_fkey(id, email, full_name),
+            participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
+          ),
+          owner:users!action_points_owner_id_fkey(*),
+          assigned_by:users!action_points_assigned_by_id_fkey(*),
+          created_by:users!action_points_created_by_id_fkey(*),
+          last_updated_by:users!action_points_last_updated_by_id_fkey(*),
+          original_assigned_by:users!action_points_original_assigned_by_id_fkey(*),
+          reassigned_by:users!action_points_reassigned_by_id_fkey(*)
+        `)
+        .eq('reassigned_by_id', userId)
+        .not('reassigned_at', 'is', null)
+        .order('reassigned_at', { ascending: false })
+
+      if (error) {
+        console.error('Error fetching reassigned action points:', error)
+        throw error
+      }
+
+      return (data || []) as ActionPointWithRelations[]
+    },
+    enabled: !!getEffectiveUserId(),
   })
 }

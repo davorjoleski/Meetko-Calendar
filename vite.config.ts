@@ -37,6 +37,19 @@ export default defineConfig(({ mode }) => {
         "@": path.resolve(__dirname, "./src"),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // Copy .htaccess and other hidden files
+          assetFileNames: (assetInfo) => {
+            if (assetInfo.name === '.htaccess') {
+              return '.htaccess'
+            }
+            return 'assets/[name]-[hash][extname]'
+          }
+        }
+      }
+    },
     define: {
       // Ensure process.env is available during build
       'process.env': process.env,

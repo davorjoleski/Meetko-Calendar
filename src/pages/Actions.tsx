@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import { ActionPointsTable } from '../components/action-points/ActionPointsTable'
+import { ReassignedActionPointsTable } from '../components/action-points/ReassignedActionPointsTable'
 import CriticalActionPointsWidget from '../components/action-points/CriticalActionPointsWidget'
 import { useActionPointStats } from '../hooks/useActionPoints'
 import { useAuth } from '../hooks/useAuth'
@@ -119,6 +120,14 @@ const Actions = () => {
         {...(isMyActionsView ? { ownerId: user?.id, assignedById: user?.id } : {})}
         title={isMyActionsView ? "My Action Points" : "All Action Points"}
       />
+
+      {/* Re-assigned Action Points Table - Only show in My Actions view */}
+      {isMyActionsView && (
+        <ReassignedActionPointsTable
+          userId={user?.id}
+          title="Re-assigned Action Points"
+        />
+      )}
             </div>
           </div>
         </SidebarInset>
