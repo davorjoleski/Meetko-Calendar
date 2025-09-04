@@ -90,6 +90,9 @@ const RecentMeetings = () => {
   };
 
   const handleMeetingClick = (meetingId: string) => {
+    console.log('🎯 Meeting clicked, ID:', meetingId);
+    const meeting = meetings?.find(m => m.id === meetingId);
+    console.log('📋 Opening modal with meeting:', meeting?.id, 'selectedMeetingId:', meetingId);
     setSelectedMeetingId(meetingId);
     setIsModalOpen(true);
   };
