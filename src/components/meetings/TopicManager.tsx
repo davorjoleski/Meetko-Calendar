@@ -36,6 +36,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
   disabled = false,
   userRole
 }) => {
+  console.log('📋 TopicManager rendered with fields:', fields?.length || 0, 'fields:', fields);
   const handleAddTopic = () => {
     append({ 
       topic: '', 

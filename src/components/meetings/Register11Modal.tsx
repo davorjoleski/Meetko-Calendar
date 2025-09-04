@@ -116,6 +116,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   isReadOnly = false,
   isEditMode = false,
 }) => {
+  console.log('🏗️ Register11Modal rendered with:', {
+    open,
+    existingMeetingId,
+    isReadOnly,
+    preFilledData: !!preFilledData
+  });
   const { data: employees = [], isLoading: employeesLoading } = useEmployees();
   const { data: meetingTypes = [], isLoading: meetingTypesLoading } = useMeetingTypes();
   const { user, getEffectiveUserId } = useAuth();
