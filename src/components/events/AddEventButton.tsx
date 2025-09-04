@@ -8,6 +8,8 @@ interface AddEventButtonProps {
   size?: 'default' | 'sm' | 'lg';
   className?: string;
   preSelectedEmployeeId?: string;
+  buttonText?: string;
+  showIcon?: boolean;
 }
 
 const AddEventButton = React.forwardRef<HTMLDivElement, AddEventButtonProps>(({
@@ -15,6 +17,8 @@ const AddEventButton = React.forwardRef<HTMLDivElement, AddEventButtonProps>(({
   size = 'default',
   className,
   preSelectedEmployeeId,
+  buttonText = 'Add Event',
+  showIcon = true,
 }, ref) => {
   const [eventModalOpen, setEventModalOpen] = useState(false);
 
@@ -26,8 +30,8 @@ const AddEventButton = React.forwardRef<HTMLDivElement, AddEventButtonProps>(({
         className={className}
         onClick={() => setEventModalOpen(true)}
       >
-        <Plus className="w-4 h-4 mr-2" />
-        Add Event
+        {showIcon && <Plus className="w-4 h-4 mr-2" />}
+        {buttonText}
       </Button>
       
       <AddEventModal

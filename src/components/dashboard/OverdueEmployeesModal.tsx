@@ -25,7 +25,7 @@ import { useEmployees } from '../../hooks/useEmployees';
 import { useMeetings } from '../../hooks/useMeetings';
 import { useScheduledMeetings } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
-import RegisterEventButton from '../meetings/RegisterEventButton';
+import Register11Button from '../meetings/Register11Button';
 import AddEventButton from '../events/AddEventButton';
 
 interface OverdueEmployeesModalProps {
@@ -145,7 +145,7 @@ const OverdueEmployeesModal: React.FC<OverdueEmployeesModalProps> = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
+        <DialogContent className="w-[70vw] max-w-none max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle>Overdue 1:1 Meetings</DialogTitle>
             <p className="text-sm text-gray-600">
@@ -245,6 +245,8 @@ const OverdueEmployeesModal: React.FC<OverdueEmployeesModalProps> = ({
                                     variant="outline"
                                     size="sm"
                                     preSelectedEmployeeId={employee.id}
+                                    buttonText="Schedule 1:1"
+                                    showIcon={false}
                                   />
                                 </TooltipTrigger>
                                 <TooltipContent side="top">
@@ -253,10 +255,11 @@ const OverdueEmployeesModal: React.FC<OverdueEmployeesModalProps> = ({
                               </Tooltip>
                             );
                           })()}
-                          <RegisterEventButton
+                          <Register11Button
                             variant="default"
                             size="sm"
                             preSelectedEmployeeId={employee.id}
+                            showIcon={false}
                           />
                         </div>
                       </TableCell>

@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
-import Register11Modal from './Register11Modal';
+import RegisterEvent from '../events/RegisterEvent';
 
 interface Register11ButtonProps {
   variant?: 'default' | 'outline' | 'secondary' | 'ghost';
   size?: 'default' | 'sm' | 'lg';
   className?: string;
   preSelectedEmployeeId?: string;
+  showIcon?: boolean;
 }
 
 const Register11Button: React.FC<Register11ButtonProps> = ({
@@ -15,8 +16,14 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
   size = 'default',
   className,
   preSelectedEmployeeId,
+  showIcon = true,
 }) => {
   const [meetingModalOpen, setMeetingModalOpen] = useState(false);
+
+  // Pre-filled data for 1:1 Meeting
+  const preFilledData = {
+    meeting_type_id: '48bd7320-134b-4887-81f1-653609c2b9cf', // 1:1 Meeting type ID
+  };
 
   return (
     <div className="flex items-center space-x-2">
@@ -26,14 +33,15 @@ const Register11Button: React.FC<Register11ButtonProps> = ({
         className={className}
         onClick={() => setMeetingModalOpen(true)}
       >
-        <Plus className="w-4 h-4 mr-2" />
-        1:1
+        {showIcon && <Plus className="w-4 h-4 mr-2" />}
+        Register 1:1
       </Button>
-      
-      <Register11Modal
+
+      <RegisterEvent
         open={meetingModalOpen}
         onOpenChange={setMeetingModalOpen}
         preSelectedEmployeeId={preSelectedEmployeeId}
+        preFilledData={preFilledData}
       />
     </div>
   );
