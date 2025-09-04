@@ -307,3 +307,68 @@ export const useMeetingsByEmployee = (employeeId: string | undefined) => {
     enabled: !!user && !!employeeId,
   });
 };
+
+// Hook to get a single meeting by ID
+export const useMeeting = (meetingId: string | undefined) => {
+  return useQuery({
+    queryKey: ['meeting', meetingId],
+    queryFn: async () => {
+      if (!meetingId) return null;
+
+      const { data, error } = await supabase
+        .from('meetings')
+        .select(`
+          id,
+          date,
+          summary,
+          mood_score,
+          status,
+          status_reason,
+          agenda,
+          meeting_type_id,
+          location,
+          personal_message,
+          archived,
+          archived_at,
+          archived_by,
+          followups,
+          manager_id,
+          employee_id,
+          scheduled_meeting_id,
+          google_calendar_event_id,
+          meeting_types!meetings_meeting_type_id_fkey(
+            id,
+            name,
+            description
+          ),
+          manager:users!meetings_manager_id_fkey(
+            id,
+            email,
+            full_name,
+            role,
+            department,
+            position
+          ),
+          employee:employees!meetings_employee_id_fkey(
+            id,
+            first_name,
+            last_name,
+            email,
+            department,
+            position,
+            status
+          )
+        `)
+        .eq('id', meetingId)
+        .single();
+
+      if (error) {
+        console.error('Error fetching meeting:', error);
+        throw error;
+      }
+
+      return data;
+    },
+    enabled: !!meetingId,
+  });
+};

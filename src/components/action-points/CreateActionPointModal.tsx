@@ -13,6 +13,7 @@ import { format } from 'date-fns'
 import { useCreateActionPoint } from '../../hooks/useActionPoints'
 import { useUsers } from '../../hooks/useUsers'
 import { useAuth } from '../../hooks/useAuth'
+import { useMeeting } from '../../hooks/useMeetings'
 import type { PriorityLevel } from '../../integrations/supabase/types'
 
 interface CreateActionPointModalProps {
@@ -44,6 +45,7 @@ export const CreateActionPointModal = ({
   const createActionPoint = useCreateActionPoint()
   const { data: users = [] } = useUsers()
   const { getEffectiveUserId } = useAuth()
+  const { data: meeting } = useMeeting(meetingId)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -51,11 +53,14 @@ export const CreateActionPointModal = ({
     if (!formData.title.trim()) return
 
     try {
+      // Auto-assign to meeting creator if no owner is selected
+      const assignToId = formData.ownerId || meeting?.manager_id || getEffectiveUserId()
+      
       await createActionPoint.mutateAsync({
         meetingId,
         title: formData.title.trim(),
         description: formData.description.trim() || undefined,
-        ownerId: formData.ownerId || undefined,
+        ownerId: assignToId,
         priority: formData.priority,
         dueDate: dueDate?.toISOString(),
         estimatedHours: formData.estimatedHours ? parseInt(formData.estimatedHours) : undefined,
@@ -147,10 +152,12 @@ export const CreateActionPointModal = ({
               <Label htmlFor="owner">Assign To</Label>
               <Select value={formData.ownerId} onValueChange={(value) => setFormData({ ...formData, ownerId: value })}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select owner..." />
+                  <SelectValue placeholder={meeting?.manager?.full_name ? `Assign to ${meeting.manager.full_name} (Meeting Creator)` : "Select owner..."} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Unassigned</SelectItem>
+                  <SelectItem value="">
+                    {meeting?.manager?.full_name ? `${meeting.manager.full_name} (Meeting Creator)` : "Meeting Creator"}
+                  </SelectItem>
                   {availableUsers.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
                       {user.full_name || user.email}

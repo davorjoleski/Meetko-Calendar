@@ -16,11 +16,13 @@ import {
   Play,
   Square,
   RotateCcw,
-  UserX
+  UserX,
+  Edit
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { useActionPoints, useUpdateActionPoint, useReassignActionPoint } from '../../hooks/useActionPoints'
 import { ReassignActionPointModal } from './ReassignActionPointModal'
+import { EditActionPointModal } from './EditActionPointModal'
 import type { ActionPointWithRelations, ActionPointStatus, PriorityLevel } from '../../integrations/supabase/types'
 
 interface ActionPointsTableProps {
@@ -61,6 +63,7 @@ export const ActionPointsTable = ({
     new Set(['pending', 'in_progress'])
   )
   const [reassignModalOpen, setReassignModalOpen] = useState(false)
+  const [editModalOpen, setEditModalOpen] = useState(false)
   const [selectedActionPoint, setSelectedActionPoint] = useState<ActionPointWithRelations | null>(null)
 
   const { data: actionPointsResponse, isLoading } = useActionPoints({
@@ -174,6 +177,18 @@ export const ActionPointsTable = ({
   const handleReassignClose = () => {
     setReassignModalOpen(false)
     setSelectedActionPoint(null)
+  }
+
+  const handleEditClick = (actionPoint: ActionPointWithRelations) => {
+    setSelectedActionPoint(actionPoint)
+    setEditModalOpen(true)
+  }
+
+  const handleEditClose = (open: boolean) => {
+    setEditModalOpen(open)
+    if (!open) {
+      setSelectedActionPoint(null)
+    }
   }
 
   const handleReassignConfirm = async (managerId: string, reason: string) => {
@@ -419,6 +434,16 @@ export const ActionPointsTable = ({
                                     size="sm"
                                     variant="outline"
                                     className="h-8 px-3 text-xs"
+                                    onClick={() => handleEditClick(actionPoint)}
+                                    disabled={updateActionPointMutation.isPending}
+                                  >
+                                    <Edit className="h-3 w-3 mr-1" />
+                                    Edit
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 px-3 text-xs"
                                     onClick={() => handleReassignClick(actionPoint)}
                                     disabled={updateActionPointMutation.isPending || reassignActionPointMutation.isPending}
                                   >
@@ -447,6 +472,15 @@ export const ActionPointsTable = ({
         onClose={handleReassignClose}
         onReassign={handleReassignConfirm}
       />
+
+      {/* Edit Modal */}
+      {selectedActionPoint && (
+        <EditActionPointModal
+          actionPointId={selectedActionPoint.id}
+          open={editModalOpen}
+          onOpenChange={handleEditClose}
+        />
+      )}
     </div>
   )
 }

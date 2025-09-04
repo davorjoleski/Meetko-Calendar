@@ -198,13 +198,12 @@ export const EditActionPointModal = ({
           {/* Assignment and Priority */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="owner">Assign To</Label>
-              <Select value={formData.ownerId || "unassigned"} onValueChange={(value) => setFormData({ ...formData, ownerId: value === "unassigned" ? "" : value })}>
+              <Label htmlFor="owner">Assign To *</Label>
+              <Select value={formData.ownerId} onValueChange={(value) => setFormData({ ...formData, ownerId: value })} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Select owner..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="unassigned">Unassigned</SelectItem>
                   {availableUsers.map((user) => (
                     <SelectItem key={user.id} value={user.id}>
                       {user.full_name || user.email}
@@ -286,7 +285,7 @@ export const EditActionPointModal = ({
             </Button>
             <Button 
               type="submit" 
-              disabled={!formData.title.trim() || updateActionPoint.isPending}
+              disabled={!formData.title.trim() || !formData.ownerId || updateActionPoint.isPending}
             >
               {updateActionPoint.isPending ? 'Updating...' : 'Update Action Point'}
             </Button>
