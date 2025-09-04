@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, X, CheckCircle, Search, ExternalLink, Edit, Users, Monitor, AlertTriangle, Award, TrendingUp, MapPin, Video } from 'lucide-react';
+import { Calendar, Clock, X, CheckCircle, Search, Edit, Users, Monitor, AlertTriangle, Award, TrendingUp, MapPin, Video } from 'lucide-react';
 import { useScheduledMeetings, useCancelScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import type { ScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
@@ -69,17 +69,7 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
   };
 
-  const getManagerInitials = (fullName: string) => {
-    const names = fullName.split(' ');
-    if (names.length >= 2) {
-      return `${names[0].charAt(0)}${names[names.length - 1].charAt(0)}`.toUpperCase();
-    }
-    return fullName.substring(0, 2).toUpperCase();
-  };
 
-  const formatRole = (role: string) => {
-    return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-  };
 
   const getMeetingTypeIcon = (meetingTypeName: string) => {
     switch (meetingTypeName?.toLowerCase()) {
@@ -280,7 +270,6 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
           <TableHeader>
             <TableRow>
               <TableHead>Employee</TableHead>
-              <TableHead>With</TableHead>
               <TableHead>Date & Time</TableHead>
               <TableHead>Meeting Type</TableHead>
               <TableHead>Location</TableHead>
@@ -327,23 +316,6 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback className="text-xs bg-blue-100 text-blue-700">
-                          {getManagerInitials(meeting.manager.full_name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-medium text-gray-900">
-                          {meeting.manager.full_name}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {formatRole(meeting.manager.role)}
-                        </div>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
                     <div className="space-y-1">
                       <div className="flex items-center space-x-2 text-sm">
                         <Calendar className="w-3 h-3 text-gray-400" />
@@ -378,19 +350,6 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          const startDate = new Date(meeting.scheduled_date);
-                          const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1 hour duration
-                          const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`1:1 Meeting with ${meeting.employee.first_name} ${meeting.employee.last_name}`)}&dates=${startDate.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}/${endDate.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}&details=${encodeURIComponent(meeting.agenda || 'One-on-one meeting')}&location=${encodeURIComponent('Meeting Room')}`;
-                          window.open(googleCalendarUrl, '_blank');
-                        }}
-                        title="View in Google Calendar"
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"
