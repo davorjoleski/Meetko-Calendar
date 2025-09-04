@@ -10,9 +10,7 @@ export interface ScheduledMeeting {
   employee_id: string;
   scheduled_date: string;
   agenda: string | null;
-  meeting_location: string | null; // Location as string (legacy)
-  meeting_type: string; // Legacy field, kept for backward compatibility
-  meeting_type_id: string; // New field for meeting type FK
+  meeting_type_id: string;
   title: string | null;
   description: string | null;
   location: Database['public']['Enums']['meeting_location'] | null; // New location field
@@ -70,7 +68,6 @@ export const useScheduledMeetings = (options: { forceMyMeetingsView?: boolean } 
           employee_id,
           scheduled_date,
           agenda,
-          meeting_location,
           meeting_type_id,
           title,
           description,
@@ -148,7 +145,7 @@ export const useScheduledMeetings = (options: { forceMyMeetingsView?: boolean } 
       // Transform data to maintain backward compatibility
       return filteredData.map(meeting => ({
         ...meeting,
-        meeting_type: meeting.meeting_location || meeting.location || 'online' // Legacy field for backward compatibility
+        meeting_type: meeting.location || 'online' // Use location field
       }));
     },
     enabled: !!user && !!userRole,
@@ -165,7 +162,8 @@ export const useCreateScheduledMeeting = () => {
       employee_id: string;
       scheduled_date: string;
       agenda?: string;
-      meeting_location?: string;
+      location?: Database['public']['Enums']['meeting_location'];
+      meeting_type_id?: string;
       google_calendar_event_id?: string | null;
     }) => {
       const { data, error } = await supabase
@@ -201,8 +199,8 @@ export const useCompleteScheduledMeeting = () => {
         status: string;
         status_reason?: string;
         agenda?: string | null;
-        meeting_location?: string;
-
+        location?: Database['public']['Enums']['meeting_location'];
+        meeting_type_id?: string;
         personal_message?: string | null;
         action_points?: any[];
         followups?: any[];
@@ -308,10 +306,9 @@ export const useUpdateScheduledMeeting = () => {
       meetingId: string;
       meetingData: {
         agenda?: string;
-        meeting_location?: string;
         scheduled_date?: string;
         notes?: string;
-        location?: string;
+        location?: Database['public']['Enums']['meeting_location'];
         meeting_type_id?: string;
         title?: string;
         description?: string;

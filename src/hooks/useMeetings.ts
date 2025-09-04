@@ -24,7 +24,6 @@ export const useMeetings = () => {
           status,
           status_reason,
           agenda,
-          meeting_location,
           meeting_type_id,
           location,
           personal_message,
@@ -107,8 +106,7 @@ export const useMeetings = () => {
           status: meeting.status,
           status_reason: meeting.status_reason,
           agenda: meeting.agenda,
-          meeting_location: meeting.meeting_location, // Location as string (legacy)
-          meeting_type: meeting.meeting_location, // Legacy field for backward compatibility
+          meeting_type: meeting.location || 'online', // Use location field
           meeting_type_id: meeting.meeting_type_id,
           meeting_type_name: meetingType?.name || 'Unknown',
           meeting_type_description: meetingType?.description || '',
@@ -158,7 +156,6 @@ export const useAllMeetings = () => {
           status,
           status_reason,
           agenda,
-          meeting_location,
           meeting_type_id,
           location,
           personal_message,
@@ -219,8 +216,7 @@ export const useAllMeetings = () => {
           status: meeting.status,
           status_reason: meeting.status_reason,
           agenda: meeting.agenda,
-          meeting_location: meeting.meeting_location, // Location as string (legacy)
-          meeting_type: meeting.meeting_location, // Legacy field for backward compatibility
+          meeting_type: meeting.location || 'online', // Use location field
           meeting_type_id: meeting.meeting_type_id,
           meeting_type_name: meetingType?.name || 'Unknown',
           meeting_type_description: meetingType?.description || '',
@@ -269,7 +265,6 @@ export const useMeetingsByEmployee = (employeeId: string | undefined) => {
           status,
           status_reason,
           agenda,
-          meeting_location,
           meeting_type_id,
           location,
           archived,
