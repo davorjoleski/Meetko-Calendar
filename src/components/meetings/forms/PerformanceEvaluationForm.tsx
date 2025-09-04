@@ -19,6 +19,7 @@ interface PerformanceEvaluationFormProps {
     employees: Employee[];
     employeesLoading: boolean;
     isReadOnly?: boolean;
+    dateMode?: 'past' | 'future' | 'any';
 }
 
 const PerformanceEvaluationForm: React.FC<PerformanceEvaluationFormProps> = ({
@@ -26,6 +27,7 @@ const PerformanceEvaluationForm: React.FC<PerformanceEvaluationFormProps> = ({
     employees,
     employeesLoading,
     isReadOnly = false,
+    dateMode = 'future',
 }) => {
     return (
         <div className="space-y-6">
@@ -86,7 +88,7 @@ const PerformanceEvaluationForm: React.FC<PerformanceEvaluationFormProps> = ({
                 )}
             />
 
-            <DateTimeSelector control={control} disabled={isReadOnly} />
+            <DateTimeSelector control={control} disabled={isReadOnly} dateMode={dateMode} />
 
             {/* Evaluation Period */}
             <FormField

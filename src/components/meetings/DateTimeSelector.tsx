@@ -13,11 +13,13 @@ import { cn } from '@/lib/utils';
 interface DateTimeSelectorProps {
   control: Control<any>;
   disabled?: boolean;
+  dateMode?: 'past' | 'future' | 'any'; // 'past' for Register events, 'future' for Schedule events, 'any' for editing
 }
 
 const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
   control,
-  disabled = false
+  disabled = false,
+  dateMode = 'future' // Default to future dates for backward compatibility
 }) => {
   return (
     <div className="grid grid-cols-2 gap-4">
@@ -52,9 +54,26 @@ const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
                   mode="single"
                   selected={field.value}
                   onSelect={field.onChange}
-                  disabled={(date) =>
-                    disabled || date < new Date(new Date().setHours(0, 0, 0, 0))
-                  }
+                  disabled={(date) => {
+                    if (disabled) return true;
+                    
+                    const today = new Date(new Date().setHours(0, 0, 0, 0));
+                    
+                    switch (dateMode) {
+                      case 'past':
+                        // For Register events: only allow past dates (before today)
+                        return date >= today;
+                      case 'future':
+                        // For Schedule events: only allow future dates (today and after)
+                        return date < today;
+                      case 'any':
+                        // For editing: allow any date
+                        return false;
+                      default:
+                        // Default to future dates
+                        return date < today;
+                    }
+                  }}
                   initialFocus
                 />
               </PopoverContent>

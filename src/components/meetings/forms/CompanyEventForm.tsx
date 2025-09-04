@@ -26,6 +26,7 @@ interface CompanyEventFormProps {
         first_name?: string;
         last_name?: string;
     };
+    dateMode?: 'past' | 'future' | 'any';
 }
 
 const CompanyEventForm: React.FC<CompanyEventFormProps> = ({
@@ -34,6 +35,7 @@ const CompanyEventForm: React.FC<CompanyEventFormProps> = ({
     employeesLoading,
     isReadOnly = false,
     currentUser,
+    dateMode = 'future',
 }) => {
     const [isCompanyWide, setIsCompanyWide] = useState(false);
     const { setValue, getValues } = useFormContext();
@@ -173,7 +175,7 @@ const CompanyEventForm: React.FC<CompanyEventFormProps> = ({
                 )}
             />
 
-            <DateTimeSelector control={control} disabled={isReadOnly} />
+            <DateTimeSelector control={control} disabled={isReadOnly} dateMode={dateMode} />
 
             {/* Event Type */}
             <FormField

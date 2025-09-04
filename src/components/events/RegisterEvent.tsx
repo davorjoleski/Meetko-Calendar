@@ -504,6 +504,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             userRole={user?.role}
                             watchMoodScore={form.watch('mood_score')}
                             watchStatus={form.watch('status')}
+                            dateMode="past"
                         />
                     );
                 case 'Performance Evaluation':
@@ -513,6 +514,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             employees={employees}
                             employeesLoading={employeesLoading}
                             isReadOnly={isReadOnly}
+                            dateMode="past"
                         />
                     );
                 case 'Training':
@@ -522,6 +524,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             employees={employees}
                             employeesLoading={employeesLoading}
                             isReadOnly={isReadOnly}
+                            dateMode="past"
                         />
                     );
                 case 'Company Event':
@@ -532,6 +535,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             employeesLoading={employeesLoading}
                             isReadOnly={isReadOnly}
                             currentUser={user}
+                            dateMode="past"
                         />
                     );
                 case 'Recurring Daily':
@@ -545,6 +549,7 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             employees={employees}
                             employeesLoading={employeesLoading}
                             isReadOnly={isReadOnly}
+                            dateMode="past"
                         />
                     );
             }

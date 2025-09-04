@@ -19,6 +19,7 @@ interface GenericMeetingFormProps {
     employees: Employee[];
     employeesLoading: boolean;
     isReadOnly?: boolean;
+    dateMode?: 'past' | 'future' | 'any';
 }
 
 const GenericMeetingForm: React.FC<GenericMeetingFormProps> = ({
@@ -26,6 +27,7 @@ const GenericMeetingForm: React.FC<GenericMeetingFormProps> = ({
     employees,
     employeesLoading,
     isReadOnly = false,
+    dateMode = 'future',
 }) => {
     return (
         <div className="space-y-6">
@@ -86,7 +88,7 @@ const GenericMeetingForm: React.FC<GenericMeetingFormProps> = ({
                 )}
             />
 
-            <DateTimeSelector control={control} disabled={isReadOnly} />
+            <DateTimeSelector control={control} disabled={isReadOnly} dateMode={dateMode} />
 
             {/* Meeting Objectives */}
             <FormField

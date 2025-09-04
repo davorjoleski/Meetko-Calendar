@@ -28,6 +28,7 @@ interface OneOnOneMeetingFormProps {
     userRole?: string;
     watchMoodScore: number;
     watchStatus: string;
+    dateMode?: 'past' | 'future' | 'any';
 }
 
 const OneOnOneMeetingForm: React.FC<OneOnOneMeetingFormProps> = ({
@@ -41,6 +42,7 @@ const OneOnOneMeetingForm: React.FC<OneOnOneMeetingFormProps> = ({
     userRole,
     watchMoodScore,
     watchStatus,
+    dateMode = 'future',
 }) => {
     return (
         <div className="space-y-6">
@@ -101,7 +103,7 @@ const OneOnOneMeetingForm: React.FC<OneOnOneMeetingFormProps> = ({
                 )}
             />
 
-            <DateTimeSelector control={control} disabled={isReadOnly} />
+            <DateTimeSelector control={control} disabled={isReadOnly} dateMode={dateMode} />
 
             {/* Summary of the 1:1 */}
             <FormField

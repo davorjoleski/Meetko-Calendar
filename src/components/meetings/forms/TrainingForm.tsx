@@ -19,6 +19,7 @@ interface TrainingFormProps {
     employees: Employee[];
     employeesLoading: boolean;
     isReadOnly?: boolean;
+    dateMode?: 'past' | 'future' | 'any';
 }
 
 const TrainingForm: React.FC<TrainingFormProps> = ({
@@ -26,6 +27,7 @@ const TrainingForm: React.FC<TrainingFormProps> = ({
     employees,
     employeesLoading,
     isReadOnly = false,
+    dateMode = 'future',
 }) => {
     return (
         <div className="space-y-6">
@@ -86,7 +88,7 @@ const TrainingForm: React.FC<TrainingFormProps> = ({
                 )}
             />
 
-            <DateTimeSelector control={control} disabled={isReadOnly} />
+            <DateTimeSelector control={control} disabled={isReadOnly} dateMode={dateMode} />
 
             {/* Training Topic */}
             <FormField
