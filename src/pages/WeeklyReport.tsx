@@ -28,38 +28,39 @@ import {
   ChevronLeft,
   ChevronRight,
   User,
-  MessageSquare,
-  Eye
+  MessageSquare
 } from 'lucide-react';
 
 // Helper functions for week calculations (Wednesday to Tuesday)
 const getWeekNumber = (date: Date): number => {
-  // Adjust date to Wednesday-based week (Wednesday = 0, Tuesday = 6)
-  const adjustedDate = new Date(date);
-  adjustedDate.setDate(date.getDate() - ((date.getDay() + 4) % 7));
-  
-  const firstWednesdayOfYear = new Date(date.getFullYear(), 0, 1);
-  const dayOfWeek = firstWednesdayOfYear.getDay();
-  const daysToFirstWednesday = dayOfWeek <= 3 ? (3 - dayOfWeek) : (10 - dayOfWeek);
-  firstWednesdayOfYear.setDate(firstWednesdayOfYear.getDate() + daysToFirstWednesday);
-  
-  const daysDiff = Math.floor((adjustedDate.getTime() - firstWednesdayOfYear.getTime()) / (24 * 60 * 60 * 1000));
-  return Math.floor(daysDiff / 7) + 1;
+  // Use ISO week numbering for consistency with standard calendar weeks
+  const target = new Date(date.getTime());
+  const dayNr = (date.getDay() + 6) % 7;
+  target.setDate(target.getDate() - dayNr + 3);
+  const firstThursday = target.getTime();
+  target.setMonth(0, 1);
+  if (target.getDay() !== 4) {
+    target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7);
+  }
+  return 1 + Math.ceil((firstThursday - target.getTime()) / 604800000);
 };
 
 const getWeekDateRange = (year: number, weekNumber: number): { start: Date; end: Date } => {
-  // Find first Wednesday of the year
-  const firstWednesdayOfYear = new Date(year, 0, 1);
-  const dayOfWeek = firstWednesdayOfYear.getDay();
-  const daysToFirstWednesday = dayOfWeek <= 3 ? (3 - dayOfWeek) : (10 - dayOfWeek);
-  firstWednesdayOfYear.setDate(firstWednesdayOfYear.getDate() + daysToFirstWednesday);
+  // Find the ISO week's Monday first
+  const jan4 = new Date(year, 0, 4);
+  const firstMondayOfYear = new Date(jan4);
+  firstMondayOfYear.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
   
-  // Calculate start date (Wednesday of the previous week at 00:00:00)
-  const startDate = new Date(firstWednesdayOfYear);
-  startDate.setDate(firstWednesdayOfYear.getDate() + (weekNumber - 1) * 7 - 7);
+  // Calculate the Monday of the target ISO week
+  const weekMonday = new Date(firstMondayOfYear);
+  weekMonday.setDate(firstMondayOfYear.getDate() + (weekNumber - 1) * 7);
+  
+  // For Wednesday-to-Tuesday reporting, find the Wednesday of this ISO week
+  const startDate = new Date(weekMonday);
+  startDate.setDate(weekMonday.getDate() + 2); // Monday + 2 = Wednesday
   startDate.setHours(0, 0, 0, 0);
   
-  // End date is Tuesday of the current week at 23:59:59 (Wednesday to Tuesday timeline)
+  // End date is Tuesday of the following week at 23:59:59
   const endDate = new Date(startDate);
   endDate.setDate(startDate.getDate() + 6);
   endDate.setHours(23, 59, 59, 999);
@@ -86,7 +87,6 @@ interface EmployeeStatusCardProps {
 }
 
   const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) => {
-  const [showActionPoints, setShowActionPoints] = useState(true);
   
   const colorClasses = {
     red: {
@@ -141,21 +141,10 @@ interface EmployeeStatusCardProps {
         <div className="text-right">
           <div className={`text-2xl font-bold ${colors.text}`}>{employee.moodScore}</div>
           <div className="text-sm text-gray-600">Mood Score</div>
-          {hasActionItems && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="mt-2"
-              onClick={() => setShowActionPoints(!showActionPoints)}
-            >
-              <Eye className="w-4 h-4 mr-2" />
-              {showActionPoints ? 'Hide' : 'View'} Items ({allActionItems.length})
-            </Button>
-          )}
         </div>
       </div>
 
-      {showActionPoints && hasActionItems && (
+      {hasActionItems && (
         <div className="mt-4 pt-4 border-t border-gray-200">
           <div className="space-y-4">
             {allActionItems.map((item, index) => (

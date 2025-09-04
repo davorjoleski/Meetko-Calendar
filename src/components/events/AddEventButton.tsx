@@ -10,16 +10,16 @@ interface AddEventButtonProps {
   preSelectedEmployeeId?: string;
 }
 
-const AddEventButton: React.FC<AddEventButtonProps> = ({
+const AddEventButton = React.forwardRef<HTMLDivElement, AddEventButtonProps>(({
   variant = 'default',
   size = 'default',
   className,
   preSelectedEmployeeId,
-}) => {
+}, ref) => {
   const [eventModalOpen, setEventModalOpen] = useState(false);
 
   return (
-    <div className="flex items-center space-x-2">
+    <div ref={ref} className="flex items-center space-x-2">
       <Button
         variant={variant}
         size={size}
@@ -37,6 +37,8 @@ const AddEventButton: React.FC<AddEventButtonProps> = ({
       />
     </div>
   );
-};
+});
+
+AddEventButton.displayName = 'AddEventButton';
 
 export default AddEventButton; 
