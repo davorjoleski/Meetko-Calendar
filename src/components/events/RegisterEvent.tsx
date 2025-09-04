@@ -354,6 +354,40 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
 
             if (error) throw error;
 
+            // Create action points for the meeting
+            console.log('💾 About to save action points for RegisterEvent meeting:', {
+                meetingId: meeting.id,
+                topicsCount: data.topics?.length || 0,
+                topics: data.topics,
+                actionItems: data.action_items,
+                followUp: data.follow_up,
+                status: data.status
+            });
+
+            if (meeting) {
+                try {
+                    await createActionPointsFromMeetingData({
+                        meetingId: meeting.id,
+                        topics: (data.topics || []).map(topic => ({
+                            topic: topic.topic || '',
+                            notes: topic.notes,
+                            priority: topic.priority,
+                            urgency: topic.urgency,
+                            status: topic.status,
+                            status_of_completion: topic.status_of_completion,
+                        })),
+                        actionItems: data.action_items,
+                        followUp: data.follow_up,
+                        status: data.status || 'healthy',
+                        assignedById: effectiveUserId,
+                        createdById: effectiveUserId,
+                    });
+                    console.log('✅ Action points saved successfully for RegisterEvent meeting:', meeting.id);
+                } catch (actionPointError) {
+                    console.error('❌ Error saving action points for RegisterEvent:', actionPointError);
+                }
+            }
+
             // If completing a scheduled meeting, update it to link to the completed meeting
             if (scheduledMeetingId && meeting) {
                 const { error: updateError } = await supabase

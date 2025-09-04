@@ -372,23 +372,36 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         });
 
         // Create action points using new system
+        console.log('💾 About to save action points for completed scheduled meeting:', {
+          meetingId: completedMeeting.id,
+          topicsCount: data.topics?.length || 0,
+          topics: data.topics,
+          actionItems: data.action_items,
+          followUp: data.follow_up
+        });
+        
         if (completedMeeting) {
-          await createActionPointsFromMeetingData({
-            meetingId: completedMeeting.id,
-            topics: (data.topics || []).map(topic => ({
-              topic: topic.topic || '',
-              notes: topic.notes,
-              priority: topic.priority,
-              urgency: topic.urgency,
-              status: topic.status,
-              status_of_completion: topic.status_of_completion,
-            })),
-            actionItems: data.action_items,
-            followUp: data.follow_up,
-            status: data.status,
-            assignedById: effectiveUserId,
-            createdById: effectiveUserId,
-          });
+          try {
+            await createActionPointsFromMeetingData({
+              meetingId: completedMeeting.id,
+              topics: (data.topics || []).map(topic => ({
+                topic: topic.topic || '',
+                notes: topic.notes,
+                priority: topic.priority,
+                urgency: topic.urgency,
+                status: topic.status,
+                status_of_completion: topic.status_of_completion,
+              })),
+              actionItems: data.action_items,
+              followUp: data.follow_up,
+              status: data.status,
+              assignedById: effectiveUserId,
+              createdById: effectiveUserId,
+            });
+            console.log('✅ Action points saved successfully for completed meeting:', completedMeeting.id);
+          } catch (actionPointError) {
+            console.error('❌ Error saving action points:', actionPointError);
+          }
         }
       } else {
         // Create a new meeting record
@@ -420,23 +433,36 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         }
 
         // Create action points using new system
+        console.log('💾 About to save action points for new meeting:', {
+          meetingId: createdMeeting.id,
+          topicsCount: data.topics?.length || 0,
+          topics: data.topics,
+          actionItems: data.action_items,
+          followUp: data.follow_up
+        });
+        
         if (createdMeeting) {
-          await createActionPointsFromMeetingData({
-            meetingId: createdMeeting.id,
-            topics: (data.topics || []).map(topic => ({
-              topic: topic.topic || '',
-              notes: topic.notes,
-              priority: topic.priority,
-              urgency: topic.urgency,
-              status: topic.status,
-              status_of_completion: topic.status_of_completion,
-            })),
-            actionItems: data.action_items,
-            followUp: data.follow_up,
-            status: data.status,
-            assignedById: effectiveUserId,
-            createdById: effectiveUserId,
-          });
+          try {
+            await createActionPointsFromMeetingData({
+              meetingId: createdMeeting.id,
+              topics: (data.topics || []).map(topic => ({
+                topic: topic.topic || '',
+                notes: topic.notes,
+                priority: topic.priority,
+                urgency: topic.urgency,
+                status: topic.status,
+                status_of_completion: topic.status_of_completion,
+              })),
+              actionItems: data.action_items,
+              followUp: data.follow_up,
+              status: data.status,
+              assignedById: effectiveUserId,
+              createdById: effectiveUserId,
+            });
+            console.log('✅ Action points saved successfully for meeting:', createdMeeting.id);
+          } catch (actionPointError) {
+            console.error('❌ Error saving action points:', actionPointError);
+          }
         }
       }
 
