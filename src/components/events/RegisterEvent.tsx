@@ -58,7 +58,6 @@ const topicSchema = z.object({
     priority: z.enum(['low', 'medium', 'high']).optional(),
     urgency: z.enum(['low', 'medium', 'high']).optional(),
     status: z.enum(['pending', 'completed', 'cancelled']).optional(),
-    status_of_completion: z.string().optional(),
 });
 
 // Step 1: Meeting Type Selection Schema
@@ -151,7 +150,6 @@ interface RegisterEventProps {
             priority?: 'low' | 'medium' | 'high';
             urgency?: 'low' | 'medium' | 'high';
             status?: 'pending' | 'completed' | 'cancelled';
-            status_of_completion?: string;
         }>;
         follow_up?: string;
         mood_score?: number;
@@ -366,6 +364,15 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
 
             if (meeting) {
                 try {
+                    console.log('🎯 Starting action points creation for RegisterEvent meeting:', {
+                        meetingId: meeting.id,
+                        employeeId: data.employee_id,
+                        topicsCount: data.topics?.length || 0,
+                        hasActionItems: !!data.action_items,
+                        hasFollowUp: !!data.follow_up,
+                        status: data.status
+                    });
+
                     await createActionPointsFromMeetingData({
                         meetingId: meeting.id,
                         topics: (data.topics || []).map(topic => ({
@@ -374,17 +381,18 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             priority: topic.priority,
                             urgency: topic.urgency,
                             status: topic.status,
-                            status_of_completion: topic.status_of_completion,
                         })),
                         actionItems: data.action_items,
                         followUp: data.follow_up,
                         status: data.status || 'healthy',
                         assignedById: effectiveUserId,
                         createdById: effectiveUserId,
+                        ownerId: data.employee_id, // Pass employee ID - will be resolved server-side
                     });
                     console.log('✅ Action points saved successfully for RegisterEvent meeting:', meeting.id);
                 } catch (actionPointError) {
                     console.error('❌ Error saving action points for RegisterEvent:', actionPointError);
+                    // Don't throw the error to prevent meeting creation from failing
                 }
             }
 

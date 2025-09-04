@@ -293,30 +293,12 @@ const RecentMeetings = () => {
       </Card>
 
       {/* Read-only Meeting Modal */}
-      {selectedMeeting && (
+      {selectedMeetingId && (
         <Register11Modal
           open={isModalOpen}
           onOpenChange={setIsModalOpen}
           existingMeetingId={selectedMeetingId}
           isReadOnly={true}
-          preFilledData={{
-            agenda: selectedMeeting.agenda,
-            meeting_date: new Date(selectedMeeting.date),
-            meeting_time: new Date(selectedMeeting.date).toLocaleTimeString('en-US', { 
-              hour12: false, 
-              hour: '2-digit', 
-              minute: '2-digit' 
-            }),
-            meeting_type_id: selectedMeeting.meeting_type_id,
-            topics: [],
-            follow_up: getFollowups(selectedMeeting.followups).map(f => f.description).join('\n'),
-            mood_score: selectedMeeting.mood_score,
-            status: selectedMeeting.status as 'healthy' | 'action_needed' | 'critical',
-            status_reason: selectedMeeting.status_reason,
-            action_items: '', // Action items are now in dedicated table
-            location: selectedMeeting.location as 'online' | 'in_person',
-            personal_message: selectedMeeting.personal_message,
-          }}
         />
       )}
     </TooltipProvider>

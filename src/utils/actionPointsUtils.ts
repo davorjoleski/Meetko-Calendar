@@ -1,6 +1,44 @@
 import { supabase } from '../integrations/supabase/client'
 import type { ActionPointInsert, PriorityLevel } from '../integrations/supabase/types'
 
+// Helper function to get user_id from employee_id
+export const getUserIdFromEmployeeId = async (employeeId: string): Promise<string | null> => {
+  console.log('🔄 Mapping employee to user, employeeId:', employeeId);
+  try {
+    // Get the employee's email
+    const { data: employeeUser, error: employeeError } = await supabase
+      .from('employees')
+      .select('email')
+      .eq('id', employeeId)
+      .single();
+
+    if (employeeError || !employeeUser) {
+      console.error('❌ Error fetching employee:', employeeError);
+      return null;
+    }
+
+    console.log('📧 Found employee email:', employeeUser.email);
+
+    // Get the corresponding user_id
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .select('id')
+      .eq('email', employeeUser.email)
+      .single();
+
+    if (userError || !userData) {
+      console.warn('⚠️ No user found for employee email:', employeeUser.email);
+      return null;
+    }
+
+    console.log('👤 Mapped to user ID:', userData.id);
+    return userData.id;
+  } catch (error) {
+    console.error('❌ Error mapping employee to user:', error);
+    return null;
+  }
+}
+
 interface TopicData {
   id?: string
   topic: string
@@ -8,7 +46,6 @@ interface TopicData {
   priority?: 'low' | 'medium' | 'high' | 'critical'
   urgency?: 'low' | 'medium' | 'high' | 'critical'
   status?: 'pending' | 'completed' | 'cancelled'
-  status_of_completion?: string
 }
 
 interface CreateActionPointsFromMeetingData {
@@ -19,6 +56,7 @@ interface CreateActionPointsFromMeetingData {
   status: 'healthy' | 'action_needed' | 'critical'
   assignedById: string
   createdById: string
+  ownerId: string // Employee ID - the person responsible for completing the action points
 }
 
 export const createActionPointsFromMeetingData = async ({
@@ -29,7 +67,28 @@ export const createActionPointsFromMeetingData = async ({
   status,
   assignedById,
   createdById,
+  ownerId,
 }: CreateActionPointsFromMeetingData): Promise<void> => {
+  console.log('🚀 createActionPointsFromMeetingData called with ownerId:', ownerId);
+  
+  // If ownerId is an employee ID (not a user ID), convert it using the database function
+  let resolvedOwnerId = ownerId;
+  
+  if (ownerId) {
+    // Check if this looks like an employee ID by trying to resolve it
+    console.log('🔄 Resolving owner ID using database function...');
+    const { data: resolvedOwner, error: resolveError } = await supabase
+      .rpc('get_user_id_from_employee_id' as any, { employee_uuid: ownerId });
+    
+    if (resolveError) {
+      console.error('❌ Error resolving owner ID:', resolveError);
+      resolvedOwnerId = null; // Fallback to null if resolution fails
+    } else {
+      resolvedOwnerId = resolvedOwner as string | null;
+      console.log('✅ Resolved owner ID:', resolvedOwnerId);
+    }
+  }
+
   const actionPointsToCreate: ActionPointInsert[] = []
 
   // Convert topics to action points
@@ -39,6 +98,7 @@ export const createActionPointsFromMeetingData = async ({
         meeting_id: meetingId,
         title: topic.topic.trim(),
         description: topic.notes || undefined,
+        owner_id: resolvedOwnerId,
         assigned_by_id: assignedById,
         created_by_id: createdById,
         priority: (topic.priority as PriorityLevel) || 'medium',
@@ -46,7 +106,7 @@ export const createActionPointsFromMeetingData = async ({
         status: topic.status === 'completed' ? 'completed' : 'pending',
         completion_percentage: topic.status === 'completed' ? 100 : 0,
         completed_at: topic.status === 'completed' ? new Date().toISOString() : undefined,
-        comments: topic.status_of_completion || undefined,
+        comments: undefined,
         tags: ['meeting-topic'],
       })
     }
@@ -58,6 +118,7 @@ export const createActionPointsFromMeetingData = async ({
       meeting_id: meetingId,
       title: 'Action Required',
       description: actionItems.trim(),
+      owner_id: resolvedOwnerId,
       assigned_by_id: assignedById,
       created_by_id: createdById,
       priority: 'high',
@@ -74,6 +135,7 @@ export const createActionPointsFromMeetingData = async ({
       meeting_id: meetingId,
       title: 'Follow-up Required',
       description: followUp.trim(),
+      owner_id: resolvedOwnerId,
       assigned_by_id: assignedById,
       created_by_id: createdById,
       priority: 'medium',
@@ -86,14 +148,21 @@ export const createActionPointsFromMeetingData = async ({
 
   // Insert all action points
   if (actionPointsToCreate.length > 0) {
-    const { error } = await supabase
+    console.log('🚀 About to insert action points:', JSON.stringify(actionPointsToCreate, null, 2));
+    const { data, error } = await supabase
       .from('action_points')
       .insert(actionPointsToCreate)
+      .select()
 
     if (error) {
-      console.error('Error creating action points:', error)
+      console.error('❌ Error creating action points:', error)
+      console.error('❌ Failed action points data:', JSON.stringify(actionPointsToCreate, null, 2));
       throw error
+    } else {
+      console.log('✅ Successfully created action points:', data);
     }
+  } else {
+    console.log('ℹ️ No action points to create (actionPointsToCreate.length = 0)');
   }
 }
 
@@ -112,13 +181,12 @@ export const getLegacyActionPointsForMeeting = async (meetingId: string) => {
   // Convert to legacy format for backward compatibility
   return actionPoints.map(ap => ({
     id: ap.id,
-    type: ap.tags?.includes('meeting-topic') ? 'topic' : 'action_item',
+    type: (Array.isArray(ap.tags) && ap.tags.includes('meeting-topic')) ? 'topic' : 'action_item',
     description: ap.description || ap.title,
     notes: ap.comments || '',
     priority: ap.priority || 'medium',
     urgency: ap.urgency || 'medium',
     status: ap.status || 'pending',
-    status_of_completion: ap.completion_percentage === 100 ? 'Completed' : '',
     created_at: ap.created_at,
     completed_at: ap.completed_at,
   }))
@@ -134,7 +202,6 @@ export const convertActionPointsToTopics = (actionPoints: any[]): TopicData[] =>
     priority: (ap.priority as 'low' | 'medium' | 'high' | 'critical') || 'medium',
     urgency: (ap.urgency as 'low' | 'medium' | 'high' | 'critical') || 'medium',
     status: ap.status === 'completed' ? 'completed' as const : ap.status === 'cancelled' ? 'cancelled' as const : 'pending' as const,
-    status_of_completion: ap.status === 'completed' ? (ap.comments || 'Completed') : (ap.comments || '')
   }));
   console.log('✅ Converted topics result:', converted);
   return converted;
@@ -146,11 +213,13 @@ export const updateActionPointsFromTopics = async ({
   topics = [],
   assignedById,
   updatedById,
+  employeeId,
 }: {
   meetingId: string
   topics: TopicData[]
   assignedById: string
   updatedById: string
+  employeeId?: string // Optional employee ID for new action points
 }): Promise<void> => {
   // Get existing action points for this meeting
   const { data: existingActionPoints, error: fetchError } = await supabase
@@ -184,17 +253,18 @@ export const updateActionPointsFromTopics = async ({
             completion_percentage: topic.status === 'completed' ? 100 : 0,
             completed_at: topic.status === 'completed' ? new Date().toISOString() : null,
             cancelled_at: topic.status === 'cancelled' ? new Date().toISOString() : null,
-            comments: topic.status_of_completion || undefined,
+            comments: undefined,
             last_updated_by_id: updatedById,
           }
         })
         processedActionPointIds.add(topic.id)
       } else {
-        // Create new action point
+        // Create new action point (owner_id will be set by the calling function if needed)
         actionPointsToCreate.push({
           meeting_id: meetingId,
           title: topic.topic.trim(),
           description: topic.notes || undefined,
+          owner_id: undefined, // Will be set by calling function
           assigned_by_id: assignedById,
           created_by_id: updatedById,
           last_updated_by_id: updatedById,
@@ -204,7 +274,7 @@ export const updateActionPointsFromTopics = async ({
           completion_percentage: topic.status === 'completed' ? 100 : 0,
           completed_at: topic.status === 'completed' ? new Date().toISOString() : null,
           cancelled_at: topic.status === 'cancelled' ? new Date().toISOString() : null,
-          comments: topic.status_of_completion || undefined,
+          comments: undefined,
           tags: ['meeting-topic'],
         })
       }
@@ -226,9 +296,21 @@ export const updateActionPointsFromTopics = async ({
 
   // Create new action points
   if (actionPointsToCreate.length > 0) {
+    // Get owner user ID if employee ID is provided
+    let ownerUserId = null;
+    if (employeeId) {
+      ownerUserId = await getUserIdFromEmployeeId(employeeId);
+    }
+
+    // Set owner_id for all new action points
+    const actionPointsWithOwner = actionPointsToCreate.map(ap => ({
+      ...ap,
+      owner_id: ownerUserId,
+    }));
+
     const { error } = await supabase
       .from('action_points')
-      .insert(actionPointsToCreate)
+      .insert(actionPointsWithOwner)
 
     if (error) {
       console.error('Error creating action points:', error)

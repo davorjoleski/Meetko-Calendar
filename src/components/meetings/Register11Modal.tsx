@@ -53,7 +53,6 @@ const topicSchema = z.object({
   priority: z.enum(['low', 'medium', 'high', 'critical']).optional(),
   urgency: z.enum(['low', 'medium', 'high', 'critical']).optional(),
   status: z.enum(['pending', 'completed', 'cancelled']).optional(),
-  status_of_completion: z.string().optional(),
 });
 
 const formSchema = z.object({
@@ -91,7 +90,6 @@ interface Register11ModalProps {
       notes?: string;
       priority?: 'low' | 'medium' | 'high' | 'critical';
       status?: 'pending' | 'completed' | 'cancelled';
-      status_of_completion?: string;
     }>;
     follow_up?: string;
     mood_score?: number;
@@ -213,7 +211,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
             } else {
               console.log('ℹ️ No action points found, adding empty topic');
               // If no action points, ensure at least one empty topic
-              replace([{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }]);
+              replace([{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending' }]);
               console.log('✅ Empty topic added. Current fields length:', fields.length);
             }
           }
@@ -225,6 +223,11 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
     fetchMeetingData();
   }, [existingMeetingId, open, replace, form]);
+
+  // Debug: Track fields array changes
+  useEffect(() => {
+    console.log('🎯 Register11Modal fields array updated:', fields?.length || 0, 'fields:', fields);
+  }, [fields]);
 
   // Set pre-selected employee when modal opens
   useEffect(() => {
@@ -341,10 +344,10 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
             priority: topic.priority,
             urgency: topic.urgency,
             status: topic.status,
-            status_of_completion: topic.status_of_completion,
           })),
           assignedById: effectiveUserId,
           updatedById: effectiveUserId,
+          employeeId: data.employee_id, // Pass employee ID for new action points
         });
 
         toast({
@@ -385,6 +388,15 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         
         if (completedMeeting) {
           try {
+            console.log('🎯 Starting action points creation for completed meeting:', {
+              meetingId: completedMeeting.id,
+              employeeId: data.employee_id,
+              topicsCount: data.topics?.length || 0,
+              hasActionItems: !!data.action_items,
+              hasFollowUp: !!data.follow_up,
+              status: data.status
+            });
+
             await createActionPointsFromMeetingData({
               meetingId: completedMeeting.id,
               topics: (data.topics || []).map(topic => ({
@@ -393,17 +405,18 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 priority: topic.priority,
                 urgency: topic.urgency,
                 status: topic.status,
-                status_of_completion: topic.status_of_completion,
               })),
               actionItems: data.action_items,
               followUp: data.follow_up,
               status: data.status,
               assignedById: effectiveUserId,
               createdById: effectiveUserId,
+              ownerId: data.employee_id, // Pass employee ID - will be resolved server-side
             });
             console.log('✅ Action points saved successfully for completed meeting:', completedMeeting.id);
           } catch (actionPointError) {
             console.error('❌ Error saving action points:', actionPointError);
+            // Don't throw the error to prevent meeting creation from failing
           }
         }
       } else {
@@ -446,6 +459,15 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
         
         if (createdMeeting) {
           try {
+            console.log('🎯 Starting action points creation for new meeting:', {
+              meetingId: createdMeeting.id,
+              employeeId: data.employee_id,
+              topicsCount: data.topics?.length || 0,
+              hasActionItems: !!data.action_items,
+              hasFollowUp: !!data.follow_up,
+              status: data.status
+            });
+
             await createActionPointsFromMeetingData({
               meetingId: createdMeeting.id,
               topics: (data.topics || []).map(topic => ({
@@ -454,17 +476,18 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 priority: topic.priority,
                 urgency: topic.urgency,
                 status: topic.status,
-                status_of_completion: topic.status_of_completion,
               })),
               actionItems: data.action_items,
               followUp: data.follow_up,
               status: data.status,
               assignedById: effectiveUserId,
               createdById: effectiveUserId,
+              ownerId: data.employee_id, // Pass employee ID - will be resolved server-side
             });
             console.log('✅ Action points saved successfully for meeting:', createdMeeting.id);
           } catch (actionPointError) {
             console.error('❌ Error saving action points:', actionPointError);
+            // Don't throw the error to prevent meeting creation from failing
           }
         }
       }
@@ -695,7 +718,6 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     )}
                   />
 
-                  {console.log('🎯 Register11Modal rendering TopicManager with fields:', fields?.length || 0, 'fields:', fields)}
                   <TopicManager
                     control={form.control}
                     fields={fields}
@@ -936,7 +958,6 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 )}
               />
 
-              {console.log('🎯 Register11Modal (second instance) rendering TopicManager with fields:', fields?.length || 0, 'fields:', fields)}
               <TopicManager
                 control={form.control}
                 fields={fields}
