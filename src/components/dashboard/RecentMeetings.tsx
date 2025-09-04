@@ -125,18 +125,18 @@ const RecentMeetings = () => {
   return (
     <TooltipProvider>
       <Card className="h-full flex flex-col">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="w-5 h-5" />
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Calendar className="w-4 h-4" />
             Recent Meetings
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 overflow-auto">
-          <div className="space-y-4">
+        <CardContent className="flex-1 overflow-auto pt-0">
+          <div className="space-y-2">
             {recentMeetings.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                <Calendar className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-                <p>No recent meetings</p>
+              <div className="text-center py-4 text-gray-500">
+                <Calendar className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                <p className="text-sm">No recent meetings</p>
               </div>
             ) : (
               recentMeetings.map((meeting) => {
@@ -153,19 +153,19 @@ const RecentMeetings = () => {
                         onClick={() => handleMeetingClick(meeting.id)}
                       >
                         {/* Main Meeting Row */}
-                        <div className="flex items-center justify-between p-4">
-                          <div className="flex items-center space-x-3 flex-1">
-                            <div className="text-2xl hidden md:block">{getMoodEmoji(meeting.mood_score)}</div>
+                        <div className="flex items-center justify-between p-3">
+                          <div className="flex items-center space-x-2 flex-1">
+                            <div className="text-lg hidden md:block">{getMoodEmoji(meeting.mood_score)}</div>
                             <div className="flex-1">
                               <div className="flex items-center space-x-2">
-                                <span className="font-medium text-gray-900">
+                                <span className="font-medium text-gray-900 text-sm">
                                   {userRole === 'employee' ? `With: ${meeting.manager_name}` : meeting.employee_name}
                                 </span>
-                                <Badge variant="secondary" className={getStatusColor(meeting.status)}>
+                                <Badge variant="secondary" className={`${getStatusColor(meeting.status)} text-xs px-2 py-0.5`}>
                                   {getStatusLabel(meeting.status)}
                                 </Badge>
                               </div>
-                              <div className="flex items-center space-x-4 text-sm text-gray-500 mt-1">
+                              <div className="flex items-center space-x-3 text-xs text-gray-500 mt-0.5">
                                 <div className="flex items-center space-x-1">
                                   <Clock className="w-3 h-3" />
                                   <span>{formatDate(meeting.date)}</span>
@@ -190,13 +190,13 @@ const RecentMeetings = () => {
                             </div>
                           </div>
                           
-                          <div className="flex items-center space-x-3">
+                          <div className="flex items-center space-x-2">
                             <div className="text-right hidden md:block">
-                              <div className="text-sm font-medium text-gray-900">
+                              <div className="text-xs font-medium text-gray-900">
                                 Mood: {meeting.mood_score || 'N/A'}/5
                               </div>
                               {meeting.summary && (
-                                <div className="text-xs text-gray-500 mt-1 max-w-48 truncate">
+                                <div className="text-xs text-gray-500 mt-0.5 max-w-32 truncate">
                                   {meeting.summary}
                                 </div>
                               )}
@@ -212,12 +212,12 @@ const RecentMeetings = () => {
                                     e.stopPropagation();
                                     toggleExpanded(meeting.id);
                                   }}
-                                  className="h-8 w-8 p-0"
+                                  className="h-6 w-6 p-0"
                                 >
                                   {isExpanded ? (
-                                    <ChevronDown className="h-4 w-4" />
+                                    <ChevronDown className="h-3 w-3" />
                                   ) : (
-                                    <ChevronRight className="h-4 w-4" />
+                                    <ChevronRight className="h-3 w-3" />
                                   )}
                                 </Button>
                               )}
@@ -227,8 +227,8 @@ const RecentMeetings = () => {
 
                         {/* Expanded Details */}
                         {isExpanded && hasDetails && (
-                          <div className="px-4 pb-4 border-t bg-gray-50/50">
-                            <div className="pt-3 space-y-3">
+                          <div className="px-3 pb-3 border-t bg-gray-50/50">
+                            <div className="pt-2 space-y-2">
                               {/* Topics */}
                               {topics.length > 0 && (
                                 <div>

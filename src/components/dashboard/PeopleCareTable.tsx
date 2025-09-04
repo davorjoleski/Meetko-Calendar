@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowUpDown, ArrowUp, ArrowDown, Calendar } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
@@ -49,7 +50,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const itemsPerPage = 30;
 
   const isLoading = employeesLoading || meetingsLoading || allMeetingsLoading || scheduledMeetingsLoading || usersLoading;
   const error = employeesError;
@@ -293,13 +294,13 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
 
   return (
     <div className="bg-white rounded-lg border border-gray-200">
-      <div className="p-6 border-b border-gray-200">
+      <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">
+          <h3 className="text-base font-semibold text-gray-900">
             People that I care for ({peopleUnderCare.length})
           </h3>
           {totalPages > 1 && (
-            <div className="text-sm text-gray-500">
+            <div className="text-xs text-gray-500">
               Showing {startIndex + 1} to {Math.min(endIndex, sortedPeopleUnderCare.length)} of {sortedPeopleUnderCare.length} people
             </div>
           )}
@@ -309,37 +310,37 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>
+            <TableHead className="py-2">
               <Button
                 variant="ghost"
-                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground text-sm"
                 onClick={() => handleSort('name')}
               >
                 Employee
                 {getSortIcon('name')}
               </Button>
             </TableHead>
-            <TableHead>
+            <TableHead className="py-2">
               <Button
                 variant="ghost"
-                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground text-sm"
                 onClick={() => handleSort('lastMeetingWithMe')}
               >
                 Last 1:1 with me
                 {getSortIcon('lastMeetingWithMe')}
               </Button>
             </TableHead>
-            <TableHead>
+            <TableHead className="py-2">
               <Button
                 variant="ghost"
-                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground"
+                className="h-auto p-0 font-medium text-muted-foreground hover:text-foreground text-sm"
                 onClick={() => handleSort('lastMeetingWithOthers')}
               >
                 Last 1:1 with others
                 {getSortIcon('lastMeetingWithOthers')}
               </Button>
             </TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead className="text-right py-2 text-sm">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -352,45 +353,48 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
 
               return (
                 <TableRow key={employee.id} className={isOverdue ? "bg-red-50" : ""}>
-                  <TableCell>
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="h-8 w-8">
+                  <TableCell className="py-2">
+                    <div className="flex items-center space-x-2">
+                      <Avatar className="h-6 w-6">
                         <AvatarImage src={undefined} />
-                        <AvatarFallback className="bg-blue-500 text-white text-sm">
+                        <AvatarFallback className="bg-blue-500 text-white text-xs">
                           {getInitials(employee.first_name, employee.last_name)}
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="font-medium text-gray-900">
+                        <Link 
+                          to={`/employees/${employee.id}`}
+                          className="font-medium text-gray-900 hover:text-blue-600 hover:underline text-sm"
+                        >
                           {employee.first_name} {employee.last_name || ''}
-                        </div>
+                        </Link>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <div className="text-gray-900">{calculateTimeSinceLast1on1(lastMeetingWithMe)}</div>
+                  <TableCell className="py-2">
+                    <div className="text-gray-900 text-sm">{calculateTimeSinceLast1on1(lastMeetingWithMe)}</div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="py-2">
                     <div className="text-gray-900">
                       {lastMeetingWithOthers ? (
                         <>
-                          <div>{calculateTimeSinceLast1on1(lastMeetingWithOthers.date)}</div>
-                          <div className="text-sm text-gray-500">with {lastMeetingWithOthers.managerName}</div>
+                          <div className="text-sm">{calculateTimeSinceLast1on1(lastMeetingWithOthers.date)}</div>
+                          <div className="text-xs text-gray-500">with {lastMeetingWithOthers.managerName}</div>
                         </>
                       ) : (
-                        <div className="text-gray-400">No meetings with others</div>
+                        <div className="text-gray-400 text-sm">No meetings with others</div>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end space-x-2">
+                  <TableCell className="text-right py-2">
+                    <div className="flex items-center justify-end space-x-1">
                       {scheduledMeeting ? (
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
                               variant="default"
                               size="sm"
-                              className="bg-green-600 hover:bg-green-700 text-white cursor-default"
+                              className="bg-green-600 hover:bg-green-700 text-white cursor-default h-7 px-2 text-xs"
                               onClick={(e) => e.preventDefault()}
                             >
                               <Calendar className="mr-1 h-3 w-3" />
@@ -423,6 +427,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                             <AddEventButton
                               variant="outline"
                               size="sm"
+                              className="h-7 px-2 text-xs"
                               preSelectedEmployeeId={employee.id}
                             />
                           </TooltipTrigger>
@@ -434,6 +439,7 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
                       <RegisterEventButton
                         variant="default"
                         size="sm"
+                        className="h-7 px-2 text-xs"
                         preSelectedEmployeeId={employee.id}
                       />
                     </div>
@@ -461,17 +467,17 @@ const PeopleCareTable: React.FC<PeopleCareTableProps> = ({ userRole }) => {
       </Table>
 
       {/* Legend */}
-      <div className="px-6 py-3 border-t border-gray-200 bg-gray-50">
-        <div className="flex items-center text-sm text-gray-600">
+      <div className="px-4 py-2 border-t border-gray-200 bg-gray-50">
+        <div className="flex items-center text-xs text-gray-600">
           <div className="flex items-center">
-            <div className="w-3 h-3 bg-red-50 border border-red-100 rounded mr-2"></div>
+            <div className="w-2 h-2 bg-red-50 border border-red-100 rounded mr-2"></div>
             <span>Overdue: More than 40 days since last 1:1 meeting</span>
           </div>
         </div>
       </div>
 
       {totalPages > 1 && (
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-3 border-t border-gray-200">
           <Pagination>
             <PaginationContent>
               <PaginationItem>

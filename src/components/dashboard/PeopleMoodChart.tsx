@@ -34,11 +34,11 @@ const PeopleMoodChart = () => {
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg border border-gray-200 p-6 h-full flex flex-col">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">Average Employee Mood</h3>
+      <div className="bg-white rounded-lg border border-gray-200 p-4 h-full flex flex-col">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-base font-semibold text-gray-900">Average Employee Mood</h3>
           <Select value={selectedTimeRange} onValueChange={handleTimeRangeChange}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-40 h-8 text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -61,11 +61,11 @@ const PeopleMoodChart = () => {
   }
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6 h-full flex flex-col">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-gray-900">Average Employee Mood</h3>
+    <div className="bg-white rounded-lg border border-gray-200 p-4 h-full flex flex-col">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-base font-semibold text-gray-900">Average Employee Mood</h3>
         <Select value={selectedTimeRange} onValueChange={handleTimeRangeChange}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-40 h-8 text-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -82,15 +82,15 @@ const PeopleMoodChart = () => {
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto mb-2"></div>
-              <p className="text-gray-600 text-sm">Loading mood data...</p>
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-500 mx-auto mb-1"></div>
+              <p className="text-gray-600 text-xs">Loading mood data...</p>
             </div>
           </div>
         ) : moodData.length === 0 ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <p className="text-gray-500 mb-2">No mood data available</p>
-              <p className="text-sm text-gray-400">
+              <p className="text-gray-500 mb-1 text-sm">No mood data available</p>
+              <p className="text-xs text-gray-400">
                 No meetings with mood scores found for the selected period
               </p>
             </div>
@@ -136,7 +136,7 @@ const PeopleMoodChart = () => {
       </div>
       
       {moodData.length > 0 && (
-        <div className="mt-4 flex items-center justify-between text-sm text-gray-500">
+        <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
           <span>
             Total meetings: {moodData.reduce((sum, point) => sum + point.count, 0)}
           </span>
