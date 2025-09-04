@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
-import { ActionPointsList } from '../components/action-points/ActionPointsList'
+import { ActionPointsTable } from '../components/action-points/ActionPointsTable'
 import CriticalActionPointsWidget from '../components/action-points/CriticalActionPointsWidget'
 import { useActionPointStats } from '../hooks/useActionPoints'
 import { useAuth } from '../hooks/useAuth'
@@ -114,14 +114,10 @@ const Actions = () => {
         </Card>
       </div>
 
-      {/* Action Points List */}
-      <ActionPointsList
+      {/* Action Points Table */}
+      <ActionPointsTable
         {...(isMyActionsView ? { ownerId: user?.id, assignedById: user?.id } : {})}
         title={isMyActionsView ? "My Action Points" : "All Action Points"}
-        showCreateButton={false}
-        showMeetingInfo={true}
-        compact={false}
-        enablePagination={true}
       />
             </div>
           </div>

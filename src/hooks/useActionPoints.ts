@@ -273,7 +273,19 @@ export const useUpdateActionPoint = () => {
       const effectiveUserId = getEffectiveUserId()
 
       const updateData: ActionPointUpdate = {
-        ...updates,
+        title: updates.title,
+        description: updates.description,
+        owner_id: updates.ownerId,
+        priority: updates.priority,
+        due_date: updates.dueDate,
+        estimated_hours: updates.estimatedHours,
+        status: updates.status,
+        completion_percentage: updates.completionPercentage,
+        tags: updates.tags,
+        impacted_participants: updates.impactedParticipants,
+        depends_on_action_ids: updates.dependsOnActionIds,
+        blocks_action_ids: updates.blocksActionIds,
+        comments: updates.comments,
         last_updated_by_id: effectiveUserId,
       }
 

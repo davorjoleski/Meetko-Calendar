@@ -1,0 +1,404 @@
+import { useState } from 'react'
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
+import { Button } from '../ui/button'
+import { Badge } from '../ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
+import { 
+  ChevronDown, 
+  ChevronRight, 
+  Calendar, 
+  User, 
+  Building, 
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  MoreHorizontal,
+  Play,
+  Square,
+  RotateCcw
+} from 'lucide-react'
+import { format } from 'date-fns'
+import { useActionPoints, useUpdateActionPoint } from '../../hooks/useActionPoints'
+import type { ActionPointWithRelations, ActionPointStatus, PriorityLevel } from '../../integrations/supabase/types'
+
+interface ActionPointsTableProps {
+  ownerId?: string
+  assignedById?: string
+  title?: string
+}
+
+interface StatusGroup {
+  status: ActionPointStatus
+  label: string
+  count: number
+  icon: React.ReactNode
+  bgColor: string
+  textColor: string
+}
+
+const priorityColors: Record<PriorityLevel, string> = {
+  low: 'bg-green-100 text-green-800 border-green-200',
+  medium: 'bg-blue-100 text-blue-800 border-blue-200', 
+  high: 'bg-orange-100 text-orange-800 border-orange-200',
+  critical: 'bg-red-100 text-red-800 border-red-200'
+}
+
+const priorityLabels: Record<PriorityLevel, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High', 
+  critical: 'Critical'
+}
+
+export const ActionPointsTable = ({ 
+  ownerId, 
+  assignedById, 
+  title = 'Action Points' 
+}: ActionPointsTableProps) => {
+  const [expandedGroups, setExpandedGroups] = useState<Set<ActionPointStatus>>(
+    new Set(['pending', 'in_progress'])
+  )
+
+  const { data: actionPointsResponse, isLoading } = useActionPoints({
+    ownerId,
+    assignedById,
+    includeCompleted: true,
+    sortBy: 'created_at',
+    sortOrder: 'desc',
+    limit: 1000
+  })
+
+  const updateActionPointMutation = useUpdateActionPoint()
+
+  const actionPoints = actionPointsResponse?.data || []
+
+  // Group action points by status
+  const groupedActionPoints = actionPoints.reduce((groups, actionPoint) => {
+    const status = actionPoint.status || 'pending'
+    if (!groups[status]) {
+      groups[status] = []
+    }
+    groups[status].push(actionPoint)
+    return groups
+  }, {} as Record<ActionPointStatus, ActionPointWithRelations[]>)
+
+  // Map status to display groups (only show groups that have action points)
+  const statusGroups: StatusGroup[] = [
+    {
+      status: 'in_progress', 
+      label: 'In progress',
+      count: groupedActionPoints.in_progress?.length || 0,
+      icon: <div className="w-3 h-3 rounded-full bg-orange-500" />,
+      bgColor: 'bg-orange-50',
+      textColor: 'text-orange-700'
+    },
+    {
+      status: 'pending',
+      label: 'Backlog',
+      count: groupedActionPoints.pending?.length || 0,
+      icon: <div className="w-3 h-3 rounded-full bg-gray-400" />,
+      bgColor: 'bg-gray-50',
+      textColor: 'text-gray-700'
+    },
+    {
+      status: 'completed',
+      label: 'Completed', 
+      count: groupedActionPoints.completed?.length || 0,
+      icon: <div className="w-3 h-3 rounded-full bg-green-500" />,
+      bgColor: 'bg-green-50',
+      textColor: 'text-green-700'
+    }
+  ].filter(group => group.count > 0 || ['pending', 'in_progress'].includes(group.status))
+
+  const toggleGroup = (status: ActionPointStatus) => {
+    const newExpanded = new Set(expandedGroups)
+    if (newExpanded.has(status)) {
+      newExpanded.delete(status)
+    } else {
+      newExpanded.add(status)
+    }
+    setExpandedGroups(newExpanded)
+  }
+
+  const getEmployeeName = (actionPoint: ActionPointWithRelations) => {
+    if (actionPoint.meeting?.participant) {
+      const { first_name, last_name } = actionPoint.meeting.participant
+      return `${first_name} ${last_name || ''}`.trim()
+    }
+    return 'N/A'
+  }
+
+  const getMeetingType = (actionPoint: ActionPointWithRelations) => {
+    return actionPoint.meeting?.meeting_types?.name || 'N/A'
+  }
+
+  const formatDueDate = (dueDate: string | null) => {
+    if (!dueDate) return 'No date'
+    return format(new Date(dueDate), 'MMM d, yyyy')
+  }
+
+  const getAssigneeName = (actionPoint: ActionPointWithRelations) => {
+    return actionPoint.assigned_by?.full_name || actionPoint.assigned_by?.email || 'N/A'
+  }
+
+  const getAssigneeInitials = (name: string) => {
+    if (name === 'N/A') return 'NA'
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+  }
+
+  const handleStatusChange = async (actionPointId: string, newStatus: ActionPointStatus) => {
+    try {
+      await updateActionPointMutation.mutateAsync({
+        actionPointId: actionPointId,
+        updates: {
+          status: newStatus,
+          completionPercentage: newStatus === 'completed' ? 100 : newStatus === 'in_progress' ? 50 : 0
+        }
+      })
+    } catch (error) {
+      // Error handling is already done by the useUpdateActionPoint hook
+      console.error('Error updating action point:', error)
+    }
+  }
+
+  const getActionButton = (actionPoint: ActionPointWithRelations) => {
+    const status = actionPoint.status || 'pending'
+    
+    switch (status) {
+      case 'pending':
+        return (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 px-3 text-xs"
+            onClick={() => handleStatusChange(actionPoint.id, 'in_progress')}
+            disabled={updateActionPointMutation.isPending}
+          >
+            <Play className="h-3 w-3 mr-1" />
+            Start
+          </Button>
+        )
+      case 'in_progress':
+        return (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 px-3 text-xs"
+            onClick={() => handleStatusChange(actionPoint.id, 'completed')}
+            disabled={updateActionPointMutation.isPending}
+          >
+            <Square className="h-3 w-3 mr-1" />
+            Finish
+          </Button>
+        )
+      case 'completed':
+        return (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 px-3 text-xs"
+            onClick={() => handleStatusChange(actionPoint.id, 'in_progress')}
+            disabled={updateActionPointMutation.isPending}
+          >
+            <RotateCcw className="h-3 w-3 mr-1" />
+            Re-Open
+          </Button>
+        )
+      default:
+        return null
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="h-4 bg-gray-200 rounded w-1/4 mb-2"></div>
+                <div className="h-10 bg-gray-100 rounded"></div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      {statusGroups.map((group) => {
+        const groupActionPoints = groupedActionPoints[group.status] || []
+        const isExpanded = expandedGroups.has(group.status)
+        
+        return (
+          <Card key={group.status} className="overflow-hidden">
+            <CardHeader 
+              className={`cursor-pointer transition-colors hover:bg-gray-50 ${group.bgColor}`}
+              onClick={() => toggleGroup(group.status)}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  {isExpanded ? (
+                    <ChevronDown className="h-4 w-4 text-gray-500" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-gray-500" />
+                  )}
+                  <div className="flex items-center space-x-2">
+                    {group.icon}
+                    <span className={`font-semibold ${group.textColor}`}>
+                      {group.label}
+                    </span>
+                    <Badge variant="secondary" className="ml-2">
+                      {group.count}
+                    </Badge>
+                  </div>
+                </div>
+                <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardHeader>
+
+            {isExpanded && (
+              <CardContent className="p-0">
+                {groupActionPoints.length === 0 ? (
+                  <div className="p-6 text-center text-gray-500">
+                    No action points in {group.label.toLowerCase()}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="border-b bg-gray-50/50">
+                          <th className="text-left p-3 text-sm font-medium text-gray-600 w-8">
+                            {/* Status indicator column */}
+                          </th>
+                          <th className="text-left p-3 text-sm font-medium text-gray-600">
+                            Name
+                          </th>
+                          <th className="text-left p-3 text-sm font-medium text-gray-600">
+                            Priority
+                          </th>
+                          <th className="text-left p-3 text-sm font-medium text-gray-600">
+                            Employee
+                          </th>
+                          <th className="text-left p-3 text-sm font-medium text-gray-600">
+                            Meeting Type
+                          </th>
+                          <th className="text-left p-3 text-sm font-medium text-gray-600">
+                            Due date
+                          </th>
+                          <th className="text-left p-3 text-sm font-medium text-gray-600">
+                            Assignee
+                          </th>
+                          <th className="text-right p-3 text-sm font-medium text-gray-600">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {groupActionPoints.map((actionPoint, index) => {
+                          const employeeName = getEmployeeName(actionPoint)
+                          const meetingType = getMeetingType(actionPoint)
+                          const assigneeName = getAssigneeName(actionPoint)
+                          const priority = actionPoint.priority || 'medium'
+                          
+                          return (
+                            <tr 
+                              key={actionPoint.id} 
+                              className="border-b hover:bg-gray-50/50 transition-colors"
+                            >
+                              <td className="p-3">
+                                <div className="flex items-center space-x-2">
+                                  {group.status === 'completed' && (
+                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                  )}
+                                  {group.status === 'in_progress' && (
+                                    <Clock className="h-4 w-4 text-orange-500" />
+                                  )}
+                                  {group.status === 'pending' && (
+                                    <div className="h-4 w-4 rounded-full border-2 border-gray-300" />
+                                  )}
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <div>
+                                  <div className="font-medium text-gray-900">
+                                    {actionPoint.title}
+                                  </div>
+                                  {actionPoint.description && (
+                                    <div className="text-sm text-gray-500 mt-1 line-clamp-2">
+                                      {actionPoint.description}
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <Badge 
+                                  variant="outline" 
+                                  className={`${priorityColors[priority]} border`}
+                                >
+                                  {priorityLabels[priority]}
+                                </Badge>
+                              </td>
+                              <td className="p-3">
+                                <div className="flex items-center space-x-2">
+                                  <User className="h-4 w-4 text-gray-400" />
+                                  <span className="text-sm text-gray-700">
+                                    {employeeName}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <div className="flex items-center space-x-2">
+                                  <Building className="h-4 w-4 text-gray-400" />
+                                  <span className="text-sm text-gray-700">
+                                    {meetingType}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <div className="flex items-center space-x-2">
+                                  <Calendar className="h-4 w-4 text-gray-400" />
+                                  <span className="text-sm text-gray-700">
+                                    {formatDueDate(actionPoint.due_date)}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <div className="flex items-center space-x-2">
+                                  <Avatar className="h-6 w-6">
+                                    <AvatarFallback className="text-xs">
+                                      {getAssigneeInitials(assigneeName)}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <span className="text-sm text-gray-700">
+                                    {assigneeName}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="p-3">
+                                <div className="flex justify-end">
+                                  {getActionButton(actionPoint)}
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardContent>
+            )}
+          </Card>
+        )
+      })}
+    </div>
+  )
+}
