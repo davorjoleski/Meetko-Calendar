@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import {
   Table,
@@ -22,7 +22,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
   searchTerm,
   selectedDepartment,
 }) => {
-  const navigate = useNavigate();
+
   const { data: employees, isLoading, error } = useEmployees();
 
   // Mock data for last 1:1 meetings
@@ -127,9 +127,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
     }
   };
 
-  const handleEmployeeClick = (employeeId: string) => {
-    navigate(`/employees/${employeeId}`);
-  };
+
 
   return (
     <>
@@ -160,8 +158,7 @@ const EmployeeTable: React.FC<EmployeeTableProps> = ({
               return (
                 <TableRow
                   key={employee.id}
-                  className="cursor-pointer hover:bg-gray-50"
-                  onClick={() => handleEmployeeClick(employee.id)}
+                  className="hover:bg-gray-50"
                 >
                   <TableCell>
                     <div className="flex items-center space-x-3">

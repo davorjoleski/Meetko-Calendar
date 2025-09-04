@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { Monitor, Users, Calendar, Clock } from 'lucide-react';
 import { useEmployees } from '@/hooks/useEmployees';
 import { useAuth } from '@/hooks/useAuth';
+import { useMeetingTypes } from '@/hooks/useMeetingTypes';
 import { createActionPointsFromMeetingData, convertActionPointsToTopics, updateActionPointsFromTopics } from '../../utils/actionPointsUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -57,7 +58,8 @@ const topicSchema = z.object({
 
 const formSchema = z.object({
   employee_id: z.string().min(1, 'Please select an employee'),
-  meeting_type: z.enum(['online', 'in_person']),
+  meeting_type_id: z.string().min(1, 'Please select a meeting type'),
+  location: z.enum(['online', 'in_person']),
   meeting_date: z.date({
     required_error: 'Please select a meeting date',
   }),
@@ -96,7 +98,8 @@ interface Register11ModalProps {
     status?: 'healthy' | 'action_needed' | 'critical';
     status_reason?: string;
     action_items?: string;
-    meeting_type?: 'online' | 'in_person';
+    location?: 'online' | 'in_person';
+    meeting_type_id?: string;
     personal_message?: string;
   };
   isReadOnly?: boolean;
@@ -114,6 +117,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   isEditMode = false,
 }) => {
   const { data: employees = [], isLoading: employeesLoading } = useEmployees();
+  const { data: meetingTypes = [], isLoading: meetingTypesLoading } = useMeetingTypes();
   const { user, getEffectiveUserId } = useAuth();
   const { toast } = useToast();
   const completeScheduledMeeting = useCompleteScheduledMeeting();
@@ -133,13 +137,14 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      meeting_type: preFilledData?.meeting_type || 'online',
+      meeting_type_id: preFilledData?.meeting_type_id || '',
+      location: preFilledData?.location || 'online',
       mood_score: preFilledData?.mood_score || 3,
       status: preFilledData?.status || 'healthy',
       meeting_time: preFilledData?.meeting_time || '10:00',
       agenda: preFilledData?.agenda || '',
       meeting_date: preFilledData?.meeting_date,
-      topics: preFilledData?.topics || [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
+      topics: preFilledData?.topics || [],
       follow_up: preFilledData?.follow_up || '',
       status_reason: preFilledData?.status_reason || '',
       action_items: preFilledData?.action_items || '',
@@ -201,14 +206,14 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
     };
 
     fetchMeetingData();
-  }, [existingMeetingId, open, form]);
+  }, [existingMeetingId, open]);
 
   // Set pre-selected employee when modal opens
   useEffect(() => {
     if (preSelectedEmployeeId && open && !existingMeetingId) {
       form.setValue('employee_id', preSelectedEmployeeId);
     }
-  }, [preSelectedEmployeeId, open, form, existingMeetingId]);
+  }, [preSelectedEmployeeId, open, existingMeetingId]);
 
   // Reset tab state when modal opens
   useEffect(() => {
@@ -222,26 +227,41 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   useEffect(() => {
     if (isEditMode) return;
     if (preFilledData && open) {
+      // Set default meeting type to "1:1 Meeting" if none provided
+      const defaultMeetingTypeId = preFilledData.meeting_type_id || 
+        (meetingTypes.find(mt => mt.name === '1:1 Meeting')?.id) || 
+        (meetingTypes.length > 0 ? meetingTypes[0].id : '');
+      
       form.reset({
         employee_id: selectedMeeting?.employee_id || preSelectedEmployeeId || '',
-        meeting_type: preFilledData.meeting_type || 'online',
+        meeting_type_id: defaultMeetingTypeId,
+        location: preFilledData.location || 'online',
         mood_score: preFilledData.mood_score || 3,
         status: preFilledData.status || 'healthy',
         meeting_time: preFilledData.meeting_time || '10:00',
         agenda: preFilledData.agenda || '',
         meeting_date: preFilledData.meeting_date,
-        topics: preFilledData.topics || [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
+        topics: preFilledData.topics || [],
         follow_up: preFilledData.follow_up || '',
         status_reason: preFilledData.status_reason || '',
         action_items: preFilledData.action_items || '',
         personal_message: preFilledData.personal_message || '',
       });
     }
-  }, [preFilledData, open, form, preSelectedEmployeeId, selectedMeeting, isEditMode]);
+  }, [preFilledData, open, preSelectedEmployeeId, selectedMeeting, isEditMode, meetingTypes]);
+
+  // Set default meeting type when meeting types are loaded and no preFilledData
+  useEffect(() => {
+    if (meetingTypes.length > 0 && open && !preFilledData && !form.getValues('meeting_type_id')) {
+      const defaultMeetingTypeId = meetingTypes.find(mt => mt.name === '1:1 Meeting')?.id || 
+        meetingTypes[0].id;
+      form.setValue('meeting_type_id', defaultMeetingTypeId);
+    }
+  }, [meetingTypes, open, preFilledData]);
 
   const moodScore = form.watch('mood_score');
   const selectedStatus = form.watch('status');
-  const meetingType = form.watch('meeting_type');
+  const selectedLocation = form.watch('location');
 
   const onSubmit = async (data: FormData) => {
     if (isReadOnly) return;
@@ -277,7 +297,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           status: data.status,
           status_reason: data.status_reason || null,
           agenda: data.agenda || null,
-          meeting_type: data.meeting_type,
+          meeting_type_id: data.meeting_type_id,
+          location: data.location,
           personal_message: data.personal_message || null,
           followups: followups,
         };
@@ -323,8 +344,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           status: data.status,
           status_reason: data.status_reason || null,
           agenda: data.agenda || null,
-          meeting_type: data.meeting_type,
-          meeting_category: 'meeting',
+          location: data.location,
+          meeting_type_id: data.meeting_type_id || meetingTypes.find(mt => mt.name === '1:1 Meeting')?.id,
           personal_message: data.personal_message || null,
 
           followups: followups,
@@ -364,7 +385,8 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
           status: data.status,
           status_reason: data.status_reason || null,
           agenda: data.agenda || null,
-          meeting_type: data.meeting_type,
+          meeting_type_id: data.meeting_type_id,
+          location: data.location,
           personal_message: data.personal_message || null,
           summary: '', // Will be filled later when meeting is completed
 
@@ -415,11 +437,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
       // Reset form and close modal
       if (!isEditMode) {
         form.reset({
-          meeting_type: 'online',
+          meeting_type_id: '',
+          location: 'online',
           mood_score: 3,
           status: 'healthy',
           meeting_time: '10:00',
-          topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
+          topics: [],
           personal_message: '',
         });
       }
@@ -480,11 +503,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const handleCancel = () => {
     if (!isEditMode) {
       form.reset({
-        meeting_type: 'online',
+        meeting_type_id: '',
+        location: 'online',
         mood_score: 3,
         status: 'healthy',
         meeting_time: '10:00',
-        topics: [{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }],
+        topics: [],
         personal_message: '',
       });
     }
@@ -545,10 +569,38 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
                   <FormField
                     control={form.control}
-                    name="meeting_type"
+                    name="meeting_type_id"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Meeting Type *</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={isReadOnly || meetingTypesLoading}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder={
+                                meetingTypesLoading ? "Loading meeting types..." : 
+                                "Select meeting type"
+                              } />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {meetingTypes.map((type) => (
+                              <SelectItem key={type.id} value={type.id}>
+                                {type.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Location *</FormLabel>
                         <FormControl>
                           <div className="flex items-center space-x-2">
                             <Toggle
@@ -725,7 +777,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                             {meeting.status.replace('_', ' ')}
                           </Badge>
                           <Badge variant="outline">
-                            {meeting.meeting_type === 'online' ? 'Online' : 'In Person'}
+                            {meeting.location === 'online' ? 'Online' : 'In Person'}
                           </Badge>
                         </div>
 
@@ -785,10 +837,10 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
 
               <FormField
                 control={form.control}
-                name="meeting_type"
+                name="location"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Meeting Type *</FormLabel>
+                    <FormLabel>Location *</FormLabel>
                     <FormControl>
                       <div className="flex items-center space-x-2">
                         <Toggle

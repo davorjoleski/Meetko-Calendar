@@ -35,7 +35,7 @@ const StatusSelector: React.FC<StatusSelectorProps> = ({
         name="status"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Meeting Status *</FormLabel>
+            <FormLabel>Employee Status *</FormLabel>
             <Select onValueChange={field.onChange} value={field.value} disabled={disabled}>
               <FormControl>
                 <SelectTrigger>

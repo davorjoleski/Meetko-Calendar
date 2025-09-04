@@ -60,7 +60,7 @@ const TopicManager: React.FC<TopicManagerProps> = ({
             className="flex items-center gap-1"
           >
             <Plus className="h-3 w-3" />
-            Add Action
+            Add Action Point
           </Button>
         )}
       </div>
@@ -277,13 +277,14 @@ const TopicManager: React.FC<TopicManagerProps> = ({
               )}
             </div>
 
-            {!disabled && fields.length > 1 && (
+            {!disabled && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => remove(index)}
                 className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                title="Remove action point"
               >
                 <X className="h-4 w-4" />
               </Button>

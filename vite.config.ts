@@ -38,9 +38,9 @@ export default defineConfig(({ mode }) => {
       },
     },
     define: {
-      // Ensure process.env is available during build for AWS compatibility
+      // Ensure process.env is available during build
       'process.env': process.env,
-      // Explicitly inject AWS Amplify environment variables for production builds
+      // Explicitly inject environment variables for production builds
       'process.env.SUPABASE_URL': JSON.stringify(process.env.SUPABASE_URL),
       'process.env.SUPABASE_ANON_KEY': JSON.stringify(process.env.SUPABASE_ANON_KEY),
       'process.env.GOOGLE_CALENDAR_CLIENT_ID': JSON.stringify(process.env.GOOGLE_CALENDAR_CLIENT_ID),

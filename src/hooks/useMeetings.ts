@@ -24,8 +24,9 @@ export const useMeetings = () => {
           status,
           status_reason,
           agenda,
-          meeting_type,
-          meeting_category,
+          meeting_location,
+          meeting_type_id,
+          location,
           personal_message,
           archived,
           archived_at,
@@ -35,6 +36,11 @@ export const useMeetings = () => {
           employee_id,
           scheduled_meeting_id,
           google_calendar_event_id,
+          meeting_types!meetings_meeting_type_id_fkey(
+            id,
+            name,
+            description
+          ),
           manager:users!meetings_manager_id_fkey(
             id,
             email,
@@ -91,6 +97,7 @@ export const useMeetings = () => {
       const enrichedMeetings = meetings.map((meeting) => {
         const manager = meeting.manager;
         const employee = meeting.employee;
+        const meetingType = meeting.meeting_types;
 
         return {
           id: meeting.id,
@@ -100,8 +107,12 @@ export const useMeetings = () => {
           status: meeting.status,
           status_reason: meeting.status_reason,
           agenda: meeting.agenda,
-          meeting_type: meeting.meeting_type,
-          meeting_category: meeting.meeting_category,
+          meeting_location: meeting.meeting_location, // Location as string (legacy)
+          meeting_type: meeting.meeting_location, // Legacy field for backward compatibility
+          meeting_type_id: meeting.meeting_type_id,
+          meeting_type_name: meetingType?.name || 'Unknown',
+          meeting_type_description: meetingType?.description || '',
+          location: meeting.location,
           personal_message: meeting.personal_message,
           manager_id: meeting.manager_id,
           employee_id: meeting.employee_id,
@@ -147,8 +158,9 @@ export const useAllMeetings = () => {
           status,
           status_reason,
           agenda,
-          meeting_type,
-          meeting_category,
+          meeting_location,
+          meeting_type_id,
+          location,
           personal_message,
           archived,
           archived_at,
@@ -158,6 +170,11 @@ export const useAllMeetings = () => {
           employee_id,
           scheduled_meeting_id,
           google_calendar_event_id,
+          meeting_types!meetings_meeting_type_id_fkey(
+            id,
+            name,
+            description
+          ),
           manager:users!meetings_manager_id_fkey(
             id,
             email,
@@ -192,6 +209,7 @@ export const useAllMeetings = () => {
       const enrichedMeetings = meetings.map((meeting) => {
         const manager = meeting.manager;
         const employee = meeting.employee;
+        const meetingType = meeting.meeting_types;
 
         return {
           id: meeting.id,
@@ -201,8 +219,12 @@ export const useAllMeetings = () => {
           status: meeting.status,
           status_reason: meeting.status_reason,
           agenda: meeting.agenda,
-          meeting_type: meeting.meeting_type,
-          meeting_category: meeting.meeting_category,
+          meeting_location: meeting.meeting_location, // Location as string (legacy)
+          meeting_type: meeting.meeting_location, // Legacy field for backward compatibility
+          meeting_type_id: meeting.meeting_type_id,
+          meeting_type_name: meetingType?.name || 'Unknown',
+          meeting_type_description: meetingType?.description || '',
+          location: meeting.location,
           personal_message: meeting.personal_message,
           manager_id: meeting.manager_id,
           employee_id: meeting.employee_id,
@@ -247,7 +269,9 @@ export const useMeetingsByEmployee = (employeeId: string | undefined) => {
           status,
           status_reason,
           agenda,
-          meeting_type,
+          meeting_location,
+          meeting_type_id,
+          location,
           archived,
           archived_at,
           archived_by,
@@ -255,6 +279,11 @@ export const useMeetingsByEmployee = (employeeId: string | undefined) => {
           manager_id,
           employee_id,
           scheduled_meeting_id,
+          meeting_types!meetings_meeting_type_id_fkey(
+            id,
+            name,
+            description
+          ),
           manager:users!meetings_manager_id_fkey(
             id,
             email,

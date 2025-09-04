@@ -12,30 +12,31 @@ import type { ActionPointWithRelations } from '../../integrations/supabase/types
 interface CriticalActionPointsWidgetProps {
   userId?: string
   showViewAllButton?: boolean
+  compact?: boolean
 }
 
-const CriticalActionPointsWidget = ({ userId, showViewAllButton = true }: CriticalActionPointsWidgetProps) => {
+const CriticalActionPointsWidget = ({ userId, showViewAllButton = true, compact = false }: CriticalActionPointsWidgetProps) => {
   const { data: criticalActionPoints = [], isLoading, error } = useCriticalActionPoints({ userId })
   const [editingActionPoint, setEditingActionPoint] = useState<string | null>(null)
 
   if (isLoading) {
     return (
-      <Card className="hover:shadow-lg transition-shadow">
-        <CardHeader className="pb-3">
+      <Card className="hover:shadow-lg transition-shadow h-fit">
+        <CardHeader className={compact ? "pb-2" : "pb-3"}>
           <div className="flex items-center space-x-2">
-            <div className="p-2 rounded-lg bg-red-50">
-              <AlertTriangle className="h-5 w-5 text-red-600" />
+            <div className={`rounded-lg bg-red-50 ${compact ? "p-1.5" : "p-2"}`}>
+              <AlertTriangle className={`text-red-600 ${compact ? "h-4 w-4" : "h-5 w-5"}`} />
             </div>
             <div>
-              <CardTitle className="text-lg text-red-700">Critical Action Points</CardTitle>
-              <CardDescription>High priority items requiring immediate attention</CardDescription>
+              <CardTitle className={`text-red-700 ${compact ? "text-base" : "text-lg"}`}>Critical Action Points</CardTitle>
+              <CardDescription className={compact ? "text-sm" : ""}>High priority items requiring immediate attention</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <div className="animate-pulse space-y-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 bg-gray-100 rounded-lg" />
+              <div key={i} className={`bg-gray-100 rounded-lg ${compact ? "h-12" : "h-16"}`} />
             ))}
           </div>
         </CardContent>
@@ -45,15 +46,15 @@ const CriticalActionPointsWidget = ({ userId, showViewAllButton = true }: Critic
 
   if (error) {
     return (
-      <Card className="hover:shadow-lg transition-shadow">
-        <CardHeader className="pb-3">
+      <Card className="hover:shadow-lg transition-shadow h-fit">
+        <CardHeader className={compact ? "pb-2" : "pb-3"}>
           <div className="flex items-center space-x-2">
-            <div className="p-2 rounded-lg bg-red-50">
-              <AlertTriangle className="h-5 w-5 text-red-600" />
+            <div className={`rounded-lg bg-red-50 ${compact ? "p-1.5" : "p-2"}`}>
+              <AlertTriangle className={`text-red-600 ${compact ? "h-4 w-4" : "h-5 w-5"}`} />
             </div>
             <div>
-              <CardTitle className="text-lg text-red-700">Critical Action Points</CardTitle>
-              <CardDescription>Error loading critical action points</CardDescription>
+              <CardTitle className={`text-red-700 ${compact ? "text-base" : "text-lg"}`}>Critical Action Points</CardTitle>
+              <CardDescription className={compact ? "text-sm" : ""}>Error loading critical action points</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -112,8 +113,8 @@ const CriticalActionPointsWidget = ({ userId, showViewAllButton = true }: Critic
     .sort((a, b) => b.actionPoints.length - a.actionPoints.length)
 
   // Limit to first few groups and action points for display
-  const maxGroups = 3
-  const maxActionPointsPerGroup = 3
+  const maxGroups = compact ? 2 : 3
+  const maxActionPointsPerGroup = compact ? 2 : 3
   const displayedGroups = sortedGroups.slice(0, maxGroups)
   
   const totalDisplayed = displayedGroups.reduce((sum, group) => 
@@ -122,16 +123,16 @@ const CriticalActionPointsWidget = ({ userId, showViewAllButton = true }: Critic
   const remainingCount = Math.max(0, criticalActionPoints.length - totalDisplayed)
 
   return (
-    <Card className="hover:shadow-lg transition-shadow">
-      <CardHeader className="pb-3">
+    <Card className="hover:shadow-lg transition-shadow h-fit">
+      <CardHeader className={compact ? "pb-2" : "pb-3"}>
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className="p-2 rounded-lg bg-red-50">
-              <AlertTriangle className="h-5 w-5 text-red-600" />
+            <div className={`rounded-lg bg-red-50 ${compact ? "p-1.5" : "p-2"}`}>
+              <AlertTriangle className={`text-red-600 ${compact ? "h-4 w-4" : "h-5 w-5"}`} />
             </div>
             <div>
-              <CardTitle className="text-lg text-red-700">Critical Action Points</CardTitle>
-              <CardDescription>
+              <CardTitle className={`text-red-700 ${compact ? "text-base" : "text-lg"}`}>Critical Action Points</CardTitle>
+              <CardDescription className={compact ? "text-sm" : ""}>
                 {criticalActionPoints.length === 0 
                   ? 'No critical action points at the moment'
                   : `${criticalActionPoints.length} items requiring immediate attention`
@@ -140,68 +141,68 @@ const CriticalActionPointsWidget = ({ userId, showViewAllButton = true }: Critic
             </div>
           </div>
           <div className="text-right">
-            <div className="text-2xl font-bold text-red-600">{criticalActionPoints.length}</div>
+            <div className={`font-bold text-red-600 ${compact ? "text-xl" : "text-2xl"}`}>{criticalActionPoints.length}</div>
             <div className="text-xs text-gray-500">Critical</div>
           </div>
         </div>
       </CardHeader>
       
-      <CardContent className="space-y-3">
+      <CardContent className={compact ? "space-y-2 pt-0" : "space-y-3"}>
         {criticalActionPoints.length === 0 ? (
-          <div className="text-center py-6 text-gray-500">
-            <AlertTriangle className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-            <p className="text-sm">No critical action points found</p>
+          <div className={`text-center text-gray-500 ${compact ? "py-4" : "py-6"}`}>
+            <AlertTriangle className={`mx-auto mb-2 text-gray-400 ${compact ? "h-6 w-6" : "h-8 w-8"}`} />
+            <p className={compact ? "text-xs" : "text-sm"}>No critical action points found</p>
             <p className="text-xs text-gray-400 mt-1">Great job staying on top of priorities!</p>
           </div>
         ) : (
           <>
             {displayedGroups.map((group, groupIndex) => (
-              <div key={group.key} className="space-y-3">
+              <div key={group.key} className={compact ? "space-y-2" : "space-y-3"}>
                 {/* Group Header */}
-                <div className="flex items-center space-x-2 pb-2 border-b border-red-100">
+                <div className={`flex items-center space-x-2 border-b border-red-100 ${compact ? "pb-1" : "pb-2"}`}>
                   <div className="flex-1">
-                    <h3 className="text-sm font-semibold text-gray-900">
+                    <h3 className={`font-semibold text-gray-900 ${compact ? "text-xs" : "text-sm"}`}>
                       {group.title}
                     </h3>
                     {group.subtitle && (
                       <p className="text-xs text-gray-500">{group.subtitle}</p>
                     )}
                   </div>
-                  <div className="text-xs text-gray-500 bg-red-50 px-2 py-1 rounded-full">
+                  <div className={`text-xs text-gray-500 bg-red-50 rounded-full ${compact ? "px-1.5 py-0.5" : "px-2 py-1"}`}>
                     {group.actionPoints.length} item{group.actionPoints.length !== 1 ? 's' : ''}
                   </div>
                 </div>
 
                 {/* Action Points in this group */}
-                <div className="space-y-2 ml-4">
+                <div className={`ml-4 ${compact ? "space-y-1.5" : "space-y-2"}`}>
                   {group.actionPoints.slice(0, maxActionPointsPerGroup).map((actionPoint: ActionPointWithRelations) => (
                     <div 
                       key={actionPoint.id} 
-                      className="flex items-start space-x-3 p-3 rounded-lg border border-red-100 bg-red-50/30 hover:bg-red-50 transition-colors"
+                      className={`flex items-start space-x-3 rounded-lg border border-red-100 bg-red-50/30 hover:bg-red-50 transition-colors ${compact ? "p-2" : "p-3"}`}
                     >
-                      <div className="flex-shrink-0 mt-1">
-                        <div className="w-2 h-2 rounded-full bg-red-500" />
+                      <div className={`flex-shrink-0 ${compact ? "mt-0.5" : "mt-1"}`}>
+                        <div className={`rounded-full bg-red-500 ${compact ? "w-1.5 h-1.5" : "w-2 h-2"}`} />
                       </div>
                       
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
-                            <h4 className="text-sm font-medium text-gray-900 truncate">
+                            <h4 className={`font-medium text-gray-900 truncate ${compact ? "text-xs" : "text-sm"}`}>
                               {actionPoint.title}
                             </h4>
                             
-                            <div className="flex items-center space-x-3 mt-1 text-xs text-gray-600">
+                            <div className={`flex items-center space-x-3 text-xs text-gray-600 ${compact ? "mt-0.5" : "mt-1"}`}>
                               {actionPoint.owner && (
                                 <div className="flex items-center space-x-1">
-                                  <User className="h-3 w-3" />
-                                  <span>{actionPoint.owner.full_name || actionPoint.owner.email}</span>
+                                  <User className={compact ? "h-2.5 w-2.5" : "h-3 w-3"} />
+                                  <span className={compact ? "text-xs" : ""}>{actionPoint.owner.full_name || actionPoint.owner.email}</span>
                                 </div>
                               )}
                               
                               {actionPoint.due_date && (
                                 <div className="flex items-center space-x-1">
-                                  <Calendar className="h-3 w-3" />
-                                  <span>Due {format(new Date(actionPoint.due_date), 'MMM d')}</span>
+                                  <Calendar className={compact ? "h-2.5 w-2.5" : "h-3 w-3"} />
+                                  <span className={compact ? "text-xs" : ""}>Due {format(new Date(actionPoint.due_date), 'MMM d')}</span>
                                 </div>
                               )}
                             </div>
@@ -210,17 +211,17 @@ const CriticalActionPointsWidget = ({ userId, showViewAllButton = true }: Critic
                           <div className="flex items-center space-x-2">
                             <Badge 
                               variant="secondary" 
-                              className="text-xs bg-red-100 text-red-700 hover:bg-red-200"
+                              className={`bg-red-100 text-red-700 hover:bg-red-200 ${compact ? "text-xs px-1.5 py-0.5" : "text-xs"}`}
                             >
                               {actionPoint.status?.replace('_', ' ').toUpperCase()}
                             </Badge>
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-6 w-6 p-0 text-gray-500 hover:text-red-600"
+                              className={`p-0 text-gray-500 hover:text-red-600 ${compact ? "h-5 w-5" : "h-6 w-6"}`}
                               onClick={() => setEditingActionPoint(actionPoint.id)}
                             >
-                              <Edit className="h-3 w-3" />
+                              <Edit className={compact ? "h-2.5 w-2.5" : "h-3 w-3"} />
                             </Button>
                           </div>
                         </div>

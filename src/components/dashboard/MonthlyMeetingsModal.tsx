@@ -118,12 +118,12 @@ const MonthlyMeetingsModal: React.FC<MonthlyMeetingsModalProps> = ({
                         </div>
                         
                         <div className="flex items-center gap-1">
-                          {meeting.meeting_type === 'online' ? (
+                          {meeting.location === 'online' ? (
                             <Monitor className="w-3 h-3 text-green-600" />
                           ) : (
                             <Users className="w-3 h-3 text-blue-600" />
                           )}
-                          <span className="capitalize">{meeting.meeting_type || 'online'}</span>
+                          <span className="capitalize">{meeting.location || 'online'}</span>
                         </div>
 
                         {meeting.mood_score && (

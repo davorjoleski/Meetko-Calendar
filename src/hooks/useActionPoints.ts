@@ -77,8 +77,12 @@ export const useActionPoints = (options: UseActionPointsOptions = {}) => {
             summary,
             date,
             agenda,
-            meeting_type,
-            meeting_category,
+            meeting_type_id,
+            meeting_types:meeting_types!meetings_meeting_type_id_fkey(
+              id,
+              name,
+              description
+            ),
             organizer:users!meetings_manager_id_fkey(id, email, full_name),
             participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
@@ -136,7 +140,7 @@ export const useActionPoints = (options: UseActionPointsOptions = {}) => {
         throw error
       }
 
-      return { data: data || [], count: count || 0 }
+      return { data: (data || []) as ActionPointWithRelations[], count: count || 0 }
     },
     enabled: !!getEffectiveUserId(),
   })
@@ -155,8 +159,12 @@ export const useActionPoint = (actionPointId: string) => {
             summary,
             date,
             agenda,
-            meeting_type,
-            meeting_category,
+            meeting_type_id,
+            meeting_types:meeting_types!meetings_meeting_type_id_fkey(
+              id,
+              name,
+              description
+            ),
             organizer:users!meetings_manager_id_fkey(id, email, full_name),
             participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
@@ -164,10 +172,7 @@ export const useActionPoint = (actionPointId: string) => {
           assigned_by:users!action_points_assigned_by_id_fkey(*),
           created_by:users!action_points_created_by_id_fkey(*),
           last_updated_by:users!action_points_last_updated_by_id_fkey(*),
-          action_point_comments:action_point_comments(
-            *,
-            user:users(*)
-          ),
+
           action_point_status_history:action_point_status_history(
             *,
             changed_by:users(*)
@@ -181,7 +186,7 @@ export const useActionPoint = (actionPointId: string) => {
         throw error
       }
 
-      return data
+      return data as ActionPointWithRelations | null
     },
     enabled: !!actionPointId,
   })
@@ -391,8 +396,12 @@ export const useOverdueActionPoints = () => {
             summary,
             date,
             agenda,
-            meeting_type,
-            meeting_category,
+            meeting_type_id,
+            meeting_types:meeting_types!meetings_meeting_type_id_fkey(
+              id,
+              name,
+              description
+            ),
             organizer:users!meetings_manager_id_fkey(id, email, full_name),
             participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
@@ -408,7 +417,7 @@ export const useOverdueActionPoints = () => {
         throw error
       }
 
-      return data || []
+      return (data || []) as ActionPointWithRelations[]
     },
     enabled: !!getEffectiveUserId(),
   })
@@ -554,8 +563,12 @@ export const useCriticalActionPoints = (options: { userId?: string } = {}) => {
             summary,
             date,
             agenda,
-            meeting_type,
-            meeting_category,
+            meeting_type_id,
+            meeting_types:meeting_types!meetings_meeting_type_id_fkey(
+              id,
+              name,
+              description
+            ),
             organizer:users!meetings_manager_id_fkey(id, email, full_name),
             participant:employees!meetings_employee_id_fkey(id, first_name, last_name, email, department)
           ),
@@ -578,7 +591,7 @@ export const useCriticalActionPoints = (options: { userId?: string } = {}) => {
         throw error
       }
 
-      return data || []
+      return (data || []) as ActionPointWithRelations[]
     },
     enabled: !!getEffectiveUserId(),
   })

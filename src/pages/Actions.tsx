@@ -74,41 +74,45 @@ const Actions = () => {
                 </div>
               </div>
 
-      {/* Critical Action Points Widget */}
-      <div className="max-w-2xl">
-        <CriticalActionPointsWidget
-          userId={isMyActionsView ? user?.id : undefined}
-          showViewAllButton={false}
-        />
-      </div>
+      {/* Critical Action Points & Priority Breakdown - Single Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Critical Action Points Widget - Smaller */}
+        <div>
+          <CriticalActionPointsWidget
+            userId={isMyActionsView ? user?.id : undefined}
+            showViewAllButton={false}
+            compact={true}
+          />
+        </div>
 
-      {/* Priority Breakdown */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Priority Breakdown</CardTitle>
-          <CardDescription>Distribution of action points by priority level</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-red-600">{priorityBreakdown.critical}</div>
-              <div className="text-sm text-gray-600">Critical</div>
+        {/* Priority Breakdown - Smaller */}
+        <Card className="h-fit">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Priority Breakdown</CardTitle>
+            <CardDescription className="text-sm">Distribution by priority level</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="text-center">
+                <div className="text-xl font-bold text-red-600">{priorityBreakdown.critical}</div>
+                <div className="text-xs text-gray-600">Critical</div>
+              </div>
+              <div className="text-center">
+                <div className="text-xl font-bold text-orange-600">{priorityBreakdown.high}</div>
+                <div className="text-xs text-gray-600">High</div>
+              </div>
+              <div className="text-center">
+                <div className="text-xl font-bold text-yellow-600">{priorityBreakdown.medium}</div>
+                <div className="text-xs text-gray-600">Medium</div>
+              </div>
+              <div className="text-center">
+                <div className="text-xl font-bold text-green-600">{priorityBreakdown.low}</div>
+                <div className="text-xs text-gray-600">Low</div>
+              </div>
             </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-orange-600">{priorityBreakdown.high}</div>
-              <div className="text-sm text-gray-600">High</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-600">{priorityBreakdown.medium}</div>
-              <div className="text-sm text-gray-600">Medium</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">{priorityBreakdown.low}</div>
-              <div className="text-sm text-gray-600">Low</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Action Points List */}
       <ActionPointsList

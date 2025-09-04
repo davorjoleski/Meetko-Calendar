@@ -31,8 +31,9 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '../ui/pagination';
-import { Calendar, Clock, TrendingUp, TrendingDown, Minus, Edit, Users, Trash2, CheckCircle, Monitor, AlertTriangle, Award } from 'lucide-react';
+import { Calendar, Clock, TrendingUp, TrendingDown, Minus, Edit, Users, Trash2, CheckCircle, Monitor, AlertTriangle, Award, MapPin, Video } from 'lucide-react';
 import { useMeetings } from '../../hooks/useMeetings';
+import { useMeetingTypes } from '../../hooks/useMeetingTypes';
 import { useAuth } from '../../hooks/useAuth';
 import Register11Modal from './Register11Modal';
 import { useQueryClient } from '@tanstack/react-query';
@@ -59,6 +60,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
 }) => {
   const { user, userRole, getEffectiveUserId } = useAuth();
   const { data: fallbackMeetings = [], isLoading: fallbackIsLoading, error: fallbackError } = useMeetings();
+  const { data: meetingTypes = [] } = useMeetingTypes();
   
   // Use prop data if provided, otherwise fallback to hook data
   const meetings = propMeetings !== undefined ? propMeetings : fallbackMeetings;
@@ -227,58 +229,37 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     setEditMeetingModalOpen(true);
   };
 
-  const getMeetingCategoryIcon = (meetingCategory: string | null) => {
-    switch (meetingCategory?.toLowerCase()) {
-      case 'meeting':
-        return <Users className="w-3 h-3 text-blue-500" />;
-      case 'feedback':
-        return <TrendingUp className="w-3 h-3 text-orange-500" />;
-      case 'performance_evaluation':
-        return <CheckCircle className="w-3 h-3 text-green-500" />;
-      case 'salary_change':
-        return <TrendingUp className="w-3 h-3 text-emerald-500" />;
-      case 'bonus':
-        return <TrendingUp className="w-3 h-3 text-yellow-500" />;
-      case 'training':
-        return <Monitor className="w-3 h-3 text-purple-500" />;
-      case 'promotion':
-        return <TrendingUp className="w-3 h-3 text-indigo-500" />;
-      case 'warning':
-        return <AlertTriangle className="w-3 h-3 text-red-500" />;
-      case 'recognition':
-        return <Award className="w-3 h-3 text-amber-500" />;
-      case 'other':
-        return <Calendar className="w-3 h-3 text-gray-500" />;
-      default:
-        return <Calendar className="w-3 h-3 text-gray-400" />;
+  const getMeetingTypeIcon = (meetingTypeName: string | null) => {
+    const name = meetingTypeName?.toLowerCase();
+    if (name?.includes('1:1') || name?.includes('one-on-one')) {
+      return <Users className="w-3 h-3 text-blue-500" />;
+    } else if (name?.includes('performance')) {
+      return <CheckCircle className="w-3 h-3 text-green-500" />;
+    } else if (name?.includes('training')) {
+      return <Monitor className="w-3 h-3 text-purple-500" />;
+    } else if (name?.includes('evaluation')) {
+      return <CheckCircle className="w-3 h-3 text-green-500" />;
+    } else if (name?.includes('daily') || name?.includes('recurring')) {
+      return <TrendingUp className="w-3 h-3 text-orange-500" />;
+    } else if (name?.includes('alignment')) {
+      return <TrendingUp className="w-3 h-3 text-indigo-500" />;
+    } else if (name?.includes('accident')) {
+      return <AlertTriangle className="w-3 h-3 text-red-500" />;
+    } else if (name?.includes('event') || name?.includes('company')) {
+      return <Award className="w-3 h-3 text-amber-500" />;
+    } else {
+      return <Calendar className="w-3 h-3 text-gray-500" />;
     }
   };
 
-  const getMeetingCategoryLabel = (meetingCategory: string | null) => {
-    switch (meetingCategory?.toLowerCase()) {
-      case 'meeting':
-        return 'Meeting 1:1';
-      case 'feedback':
-        return 'Feedback';
-      case 'performance_evaluation':
-        return 'Performance Evaluation';
-      case 'salary_change':
-        return 'Salary Change';
-      case 'bonus':
-        return 'Bonus';
-      case 'training':
-        return 'Training';
-      case 'promotion':
-        return 'Promotion';
-      case 'warning':
-        return 'Warning';
-      case 'recognition':
-        return 'Recognition';
-      case 'other':
-        return 'Other';
-      default:
-        return 'Meeting';
-    }
+  const getLocationIcon = (location: string | null) => {
+    return location === 'in_person' 
+      ? <MapPin className="w-3 h-3 text-green-500" />
+      : <Video className="w-3 h-3 text-blue-500" />;
+  };
+
+  const getLocationLabel = (location: string | null) => {
+    return location === 'in_person' ? 'In Person' : 'Online';
   };
 
   const handleDeleteMeeting = async (meetingId: string) => {
@@ -358,14 +339,14 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
         hour: '2-digit',
         minute: '2-digit'
       }),
-      event_category: meeting.meeting_category || 'meeting',
-      topics: [{ topic: '', notes: '', priority: 'medium' as const, urgency: 'medium' as const, status: 'pending' as const, status_of_completion: '' }],
+      meeting_type_id: meeting.meeting_type_id,
+      topics: [],
       follow_up: followUp,
       mood_score: meeting.mood_score || 3,
       status: meeting.status || 'healthy',
       status_reason: meeting.status_reason || '',
       action_items: '',
-      meeting_type: meeting.meeting_type || 'online',
+      location: meeting.location || 'online',
       personal_message: isOwner ? (meeting.personal_message || '') : ''
     };
   };
@@ -400,7 +381,8 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
               <TableHead>Employee</TableHead>
               <TableHead>Met with</TableHead>
               <TableHead>Date & Time</TableHead>
-              <TableHead>Event Type</TableHead>
+              <TableHead>Meeting Type</TableHead>
+              <TableHead>Location</TableHead>
               <TableHead>Mood</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Operations</TableHead>
@@ -463,9 +445,17 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center space-x-2">
-                      {getMeetingCategoryIcon(meeting.meeting_category)}
+                      {getMeetingTypeIcon(meeting.meeting_type_name)}
                       <span className="text-sm text-gray-700">
-                        {getMeetingCategoryLabel(meeting.meeting_category)}
+                        {meeting.meeting_type_name || 'Unknown'}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-2">
+                      {getLocationIcon(meeting.location)}
+                      <span className="text-sm text-gray-700">
+                        {getLocationLabel(meeting.location)}
                       </span>
                     </div>
                   </TableCell>

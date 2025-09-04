@@ -7,26 +7,13 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-// Helper function to get environment variables with AWS Amplify Secrets -> ENV fallback
+// Helper function to get environment variables
 const getEnvVar = (key: string): string | undefined => {
-  // First try AWS Amplify secrets (process.env.secrets with SECRET_ prefix)
-  if (typeof process !== 'undefined' && process.env?.secrets) {
-    try {
-      const secrets = JSON.parse(process.env.secrets)
-      const secretKey = `SECRET_${key}`
-      if (secrets[secretKey]) {
-        return secrets[secretKey]
-      }
-    } catch (error) {
-      console.warn('Failed to parse AWS Amplify secrets:', error)
-    }
-  }
-  
-  // Then try regular environment variables
+  // First try regular environment variables
   const envValue = Deno.env.get(key)
   if (envValue) return envValue
   
-  // Finally try secret environment variables (Supabase format: SECRET_*)
+  // Then try secret environment variables (Supabase format: SECRET_*)
   const secretKey = `SECRET_${key}`
   const secretValue = Deno.env.get(secretKey)
   if (secretValue) return secretValue

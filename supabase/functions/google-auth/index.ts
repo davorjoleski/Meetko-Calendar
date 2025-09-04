@@ -13,7 +13,7 @@ const getEnvVar = (key: string): string | undefined => {
   const envValue = Deno.env.get(key)
   if (envValue) return envValue
   
-  // Then try secret environment variables (AWS Amplify Secret Variables)
+  // Then try environment variables
   const secretKey = `SECRET_${key}`
   const secretValue = Deno.env.get(secretKey)
   if (secretValue) return secretValue

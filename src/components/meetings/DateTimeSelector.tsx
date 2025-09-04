@@ -53,7 +53,7 @@ const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
                   selected={field.value}
                   onSelect={field.onChange}
                   disabled={(date) =>
-                    disabled || date > new Date() || date < new Date('1900-01-01')
+                    disabled || date < new Date(new Date().setHours(0, 0, 0, 0))
                   }
                   initialFocus
                 />

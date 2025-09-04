@@ -10,8 +10,12 @@ export interface ScheduledMeeting {
   employee_id: string;
   scheduled_date: string;
   agenda: string | null;
-  meeting_type: string;
-  meeting_category: string | null;
+  meeting_location: string | null; // Location as string (legacy)
+  meeting_type: string; // Legacy field, kept for backward compatibility
+  meeting_type_id: string; // New field for meeting type FK
+  title: string | null;
+  description: string | null;
+  location: Database['public']['Enums']['meeting_location'] | null; // New location field
   status: string;
   reminder_sent: boolean;
   reminder_date: string | null;
@@ -20,6 +24,19 @@ export interface ScheduledMeeting {
   updated_at: string;
   completed_meeting_id: string | null;
   google_calendar_event_id: string | null;
+  // Training-specific fields
+  training_topic: string | null;
+  learning_objectives: string | null;
+  certification_required: boolean | null;
+  // Performance evaluation fields
+  evaluation_period: string | null;
+  // Company event fields
+  event_type: string | null;
+  event_location: string | null;
+  attendance_required: boolean | null;
+  // Generic meeting fields
+  meeting_objectives: string | null;
+  expected_outcomes: string | null;
   manager: {
     id: string;
     email: string;
@@ -53,8 +70,11 @@ export const useScheduledMeetings = (options: { forceMyMeetingsView?: boolean } 
           employee_id,
           scheduled_date,
           agenda,
-          meeting_type,
-          meeting_category,
+          meeting_location,
+          meeting_type_id,
+          title,
+          description,
+          location,
           status,
           reminder_sent,
           reminder_date,
@@ -63,6 +83,15 @@ export const useScheduledMeetings = (options: { forceMyMeetingsView?: boolean } 
           updated_at,
           completed_meeting_id,
           google_calendar_event_id,
+          training_topic,
+          learning_objectives,
+          certification_required,
+          evaluation_period,
+          event_type,
+          event_location,
+          attendance_required,
+          meeting_objectives,
+          expected_outcomes,
           manager:users!scheduled_meetings_manager_id_fkey(
             id,
             email,
@@ -116,7 +145,11 @@ export const useScheduledMeetings = (options: { forceMyMeetingsView?: boolean } 
 
       let filteredData = data || [];
 
-      return filteredData;
+      // Transform data to maintain backward compatibility
+      return filteredData.map(meeting => ({
+        ...meeting,
+        meeting_type: meeting.meeting_location || meeting.location || 'online' // Legacy field for backward compatibility
+      }));
     },
     enabled: !!user && !!userRole,
     staleTime: 2 * 60 * 1000, // 2 minutes
@@ -132,7 +165,7 @@ export const useCreateScheduledMeeting = () => {
       employee_id: string;
       scheduled_date: string;
       agenda?: string;
-      meeting_type?: string;
+      meeting_location?: string;
       google_calendar_event_id?: string | null;
     }) => {
       const { data, error } = await supabase
@@ -168,8 +201,8 @@ export const useCompleteScheduledMeeting = () => {
         status: string;
         status_reason?: string;
         agenda?: string | null;
-        meeting_type?: string;
-        meeting_category?: string;
+        meeting_location?: string;
+
         personal_message?: string | null;
         action_points?: any[];
         followups?: any[];
@@ -275,9 +308,26 @@ export const useUpdateScheduledMeeting = () => {
       meetingId: string;
       meetingData: {
         agenda?: string;
-        meeting_type?: string;
+        meeting_location?: string;
         scheduled_date?: string;
         notes?: string;
+        location?: string;
+        meeting_type_id?: string;
+        title?: string;
+        description?: string;
+        // Training-specific fields
+        training_topic?: string;
+        learning_objectives?: string;
+        certification_required?: boolean;
+        // Performance evaluation fields
+        evaluation_period?: string;
+        // Company event fields
+        event_type?: string;
+        event_location?: string;
+        attendance_required?: boolean;
+        // Generic meeting fields
+        meeting_objectives?: string;
+        expected_outcomes?: string;
       };
     }) => {
       const { data, error } = await supabase

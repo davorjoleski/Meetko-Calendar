@@ -1,13 +1,9 @@
-import { useState } from 'react'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
-
-import { Textarea } from '../ui/textarea'
 import { Calendar, Clock, MessageSquare, User, AlertTriangle, CheckCircle2, Play, Pause, X } from 'lucide-react'
 import { useUpdateActionPoint } from '../../hooks/useActionPoints'
-import { useActionPointComments, useCreateActionPointComment } from '../../hooks/useActionPointComments'
 import type { ActionPointWithRelations, ActionPointStatus, PriorityLevel } from '../../integrations/supabase/types'
 import { formatDistanceToNow } from 'date-fns'
 
@@ -24,15 +20,8 @@ export const ActionPointCard = ({
   showMeetingInfo = false, 
   compact = false,
   onEdit,
-
 }: ActionPointCardProps) => {
-  const [showComments, setShowComments] = useState(false)
-  const [newComment, setNewComment] = useState('')
-  const [isAddingComment, setIsAddingComment] = useState(false)
-  
   const updateActionPoint = useUpdateActionPoint()
-  const createComment = useCreateActionPointComment()
-  const { data: comments = [] } = useActionPointComments(actionPoint.id)
 
   const handleStatusChange = async (newStatus: ActionPointStatus) => {
     await updateActionPoint.mutateAsync({
@@ -44,20 +33,7 @@ export const ActionPointCard = ({
 
 
 
-  const handleAddComment = async () => {
-    if (!newComment.trim()) return
-    
-    setIsAddingComment(true)
-    try {
-      await createComment.mutateAsync({
-        actionPointId: actionPoint.id,
-        comment: newComment.trim(),
-      })
-      setNewComment('')
-    } finally {
-      setIsAddingComment(false)
-    }
-  }
+
 
   const getPriorityColor = (priority: PriorityLevel) => {
     switch (priority) {
@@ -231,61 +207,7 @@ export const ActionPointCard = ({
           </div>
         )}
 
-        {/* Comments Section */}
-        {comments.length > 0 && (
-          <div className="space-y-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowComments(!showComments)}
-              className="h-auto p-0 text-sm text-gray-600"
-            >
-              <MessageSquare className="h-4 w-4 mr-1" />
-              {comments.length} comment{comments.length !== 1 ? 's' : ''}
-            </Button>
-            
-            {showComments && (
-              <div className="space-y-2 max-h-40 overflow-y-auto">
-                {comments.map((comment) => (
-                  <div key={comment.id} className="p-2 bg-gray-50 rounded text-sm">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Avatar className="h-5 w-5">
-                        <AvatarImage src={comment.user?.avatar_url || ''} />
-                        <AvatarFallback className="text-xs">
-                          {comment.user?.full_name?.split(' ').map(n => n[0]).join('') || 'U'}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="font-medium">{comment.user?.full_name}</span>
-                      <span className="text-gray-500">
-                        {formatDistanceToNow(new Date(comment.created_at || ''), { addSuffix: true })}
-                      </span>
-                    </div>
-                    <p className="text-gray-700">{comment.comment}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
-        {/* Add Comment */}
-        {showComments && (
-          <div className="space-y-2">
-            <Textarea
-              placeholder="Add a comment..."
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              className="min-h-[60px]"
-            />
-            <Button
-              size="sm"
-              onClick={handleAddComment}
-              disabled={!newComment.trim() || isAddingComment}
-            >
-              Add Comment
-            </Button>
-          </div>
-        )}
       </CardContent>
 
       <CardFooter className="flex justify-between">
@@ -324,19 +246,11 @@ export const ActionPointCard = ({
         </div>
 
         <div className="flex gap-2">
-
           {onEdit && (
             <Button size="sm" variant="ghost" onClick={onEdit}>
               Edit
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setShowComments(!showComments)}
-          >
-            <MessageSquare className="h-4 w-4" />
-          </Button>
         </div>
       </CardFooter>
     </Card>

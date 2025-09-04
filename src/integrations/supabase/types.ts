@@ -14,58 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      action_point_comments: {
-        Row: {
-          action_point_id: string
-          comment: string
-          created_at: string | null
-          id: string
-          is_internal: boolean | null
-          updated_at: string | null
-          user_id: string
-        }
-        Insert: {
-          action_point_id: string
-          comment: string
-          created_at?: string | null
-          id?: string
-          is_internal?: boolean | null
-          updated_at?: string | null
-          user_id: string
-        }
-        Update: {
-          action_point_id?: string
-          comment?: string
-          created_at?: string | null
-          id?: string
-          is_internal?: boolean | null
-          updated_at?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "action_point_comments_action_point_id_fkey"
-            columns: ["action_point_id"]
-            isOneToOne: false
-            referencedRelation: "action_points"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "action_point_comments_action_point_id_fkey"
-            columns: ["action_point_id"]
-            isOneToOne: false
-            referencedRelation: "action_points_with_details"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "action_point_comments_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       action_point_status_history: {
         Row: {
           action_point_id: string
@@ -107,13 +55,6 @@ export type Database = {
             columns: ["action_point_id"]
             isOneToOne: false
             referencedRelation: "action_points"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "action_point_status_history_action_point_id_fkey"
-            columns: ["action_point_id"]
-            isOneToOne: false
-            referencedRelation: "action_points_with_details"
             referencedColumns: ["id"]
           },
           {
@@ -238,33 +179,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      ai_conversations: {
-        Row: {
-          answer: string
-          created_at: string
-          id: string
-          question: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          answer: string
-          created_at?: string
-          id?: string
-          question: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          answer?: string
-          created_at?: string
-          id?: string
-          question?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
       }
       calendar_events: {
         Row: {
@@ -512,27 +426,69 @@ export type Database = {
           },
         ]
       }
+      meeting_types: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       meetings: {
         Row: {
           agenda: string | null
           archived: boolean | null
           archived_at: string | null
           archived_by: string | null
+          attendance_required: boolean | null
+          certification_required: boolean | null
           created_at: string | null
           date: string
+          description: string | null
           employee_id: string
+          evaluation_period: string | null
+          event_location: string | null
+          event_type: string | null
+          expected_outcomes: string | null
           followups: Json | null
           google_calendar_event_id: string | null
           id: string
+          learning_objectives: string | null
+          location: Database["public"]["Enums"]["meeting_location"] | null
           manager_id: string
-          meeting_category: string | null
-          meeting_type: string | null
+          meeting_location: string | null
+          meeting_objectives: string | null
+          meeting_type_id: string
           mood_score: number | null
           personal_message: string | null
           scheduled_meeting_id: string | null
           status: string | null
           status_reason: string | null
           summary: string | null
+          title: string | null
+          training_topic: string | null
           updated_at: string | null
         }
         Insert: {
@@ -540,21 +496,33 @@ export type Database = {
           archived?: boolean | null
           archived_at?: string | null
           archived_by?: string | null
+          attendance_required?: boolean | null
+          certification_required?: boolean | null
           created_at?: string | null
           date: string
+          description?: string | null
           employee_id: string
+          evaluation_period?: string | null
+          event_location?: string | null
+          event_type?: string | null
+          expected_outcomes?: string | null
           followups?: Json | null
           google_calendar_event_id?: string | null
           id?: string
+          learning_objectives?: string | null
+          location?: Database["public"]["Enums"]["meeting_location"] | null
           manager_id: string
-          meeting_category?: string | null
-          meeting_type?: string | null
+          meeting_location?: string | null
+          meeting_objectives?: string | null
+          meeting_type_id: string
           mood_score?: number | null
           personal_message?: string | null
           scheduled_meeting_id?: string | null
           status?: string | null
           status_reason?: string | null
           summary?: string | null
+          title?: string | null
+          training_topic?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -562,21 +530,33 @@ export type Database = {
           archived?: boolean | null
           archived_at?: string | null
           archived_by?: string | null
+          attendance_required?: boolean | null
+          certification_required?: boolean | null
           created_at?: string | null
           date?: string
+          description?: string | null
           employee_id?: string
+          evaluation_period?: string | null
+          event_location?: string | null
+          event_type?: string | null
+          expected_outcomes?: string | null
           followups?: Json | null
           google_calendar_event_id?: string | null
           id?: string
+          learning_objectives?: string | null
+          location?: Database["public"]["Enums"]["meeting_location"] | null
           manager_id?: string
-          meeting_category?: string | null
-          meeting_type?: string | null
+          meeting_location?: string | null
+          meeting_objectives?: string | null
+          meeting_type_id?: string
           mood_score?: number | null
           personal_message?: string | null
           scheduled_meeting_id?: string | null
           status?: string | null
           status_reason?: string | null
           summary?: string | null
+          title?: string | null
+          training_topic?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -599,6 +579,13 @@ export type Database = {
             columns: ["manager_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meetings_meeting_type_id_fkey"
+            columns: ["meeting_type_id"]
+            isOneToOne: false
+            referencedRelation: "meeting_types"
             referencedColumns: ["id"]
           },
           {
@@ -673,53 +660,89 @@ export type Database = {
       scheduled_meetings: {
         Row: {
           agenda: string | null
+          attendance_required: boolean | null
+          certification_required: boolean | null
           completed_meeting_id: string | null
           created_at: string | null
+          description: string | null
           employee_id: string
+          evaluation_period: string | null
+          event_location: string | null
+          event_type: string | null
+          expected_outcomes: string | null
           google_calendar_event_id: string | null
           id: string
+          learning_objectives: string | null
+          location: Database["public"]["Enums"]["meeting_location"] | null
           manager_id: string
-          meeting_category: string | null
-          meeting_type: string | null
+          meeting_location: string | null
+          meeting_objectives: string | null
+          meeting_type_id: string
           notes: string | null
           reminder_date: string | null
           reminder_sent: boolean | null
           scheduled_date: string
           status: string | null
+          title: string | null
+          training_topic: string | null
           updated_at: string | null
         }
         Insert: {
           agenda?: string | null
+          attendance_required?: boolean | null
+          certification_required?: boolean | null
           completed_meeting_id?: string | null
           created_at?: string | null
+          description?: string | null
           employee_id: string
+          evaluation_period?: string | null
+          event_location?: string | null
+          event_type?: string | null
+          expected_outcomes?: string | null
           google_calendar_event_id?: string | null
           id?: string
+          learning_objectives?: string | null
+          location?: Database["public"]["Enums"]["meeting_location"] | null
           manager_id: string
-          meeting_category?: string | null
-          meeting_type?: string | null
+          meeting_location?: string | null
+          meeting_objectives?: string | null
+          meeting_type_id: string
           notes?: string | null
           reminder_date?: string | null
           reminder_sent?: boolean | null
           scheduled_date: string
           status?: string | null
+          title?: string | null
+          training_topic?: string | null
           updated_at?: string | null
         }
         Update: {
           agenda?: string | null
+          attendance_required?: boolean | null
+          certification_required?: boolean | null
           completed_meeting_id?: string | null
           created_at?: string | null
+          description?: string | null
           employee_id?: string
+          evaluation_period?: string | null
+          event_location?: string | null
+          event_type?: string | null
+          expected_outcomes?: string | null
           google_calendar_event_id?: string | null
           id?: string
+          learning_objectives?: string | null
+          location?: Database["public"]["Enums"]["meeting_location"] | null
           manager_id?: string
-          meeting_category?: string | null
-          meeting_type?: string | null
+          meeting_location?: string | null
+          meeting_objectives?: string | null
+          meeting_type_id?: string
           notes?: string | null
           reminder_date?: string | null
           reminder_sent?: boolean | null
           scheduled_date?: string
           status?: string | null
+          title?: string | null
+          training_topic?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -742,6 +765,13 @@ export type Database = {
             columns: ["manager_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_meetings_meeting_type_id_fkey"
+            columns: ["meeting_type_id"]
+            isOneToOne: false
+            referencedRelation: "meeting_types"
             referencedColumns: ["id"]
           },
         ]
@@ -820,83 +850,7 @@ export type Database = {
       }
     }
     Views: {
-      action_points_with_details: {
-        Row: {
-          assigned_by_email: string | null
-          assigned_by_id: string | null
-          assigned_by_name: string | null
-          blocks_action_ids: string[] | null
-          cancelled_at: string | null
-          comment_count: number | null
-          comments: string | null
-          completed_at: string | null
-          completion_percentage: number | null
-          created_at: string | null
-          created_by_email: string | null
-          created_by_id: string | null
-          created_by_name: string | null
-          days_until_due: number | null
-          depends_on_action_ids: string[] | null
-          description: string | null
-          due_date: string | null
-          employee_department: string | null
-          employee_name: string | null
-          estimated_hours: number | null
-          id: string | null
-          impacted_participants: Json | null
-          is_overdue: boolean | null
-          last_updated_by_id: string | null
-          meeting_date: string | null
-          meeting_id: string | null
-          meeting_summary: string | null
-          owner_email: string | null
-          owner_id: string | null
-          owner_name: string | null
-          priority: Database["public"]["Enums"]["priority_level"] | null
-          status: Database["public"]["Enums"]["action_point_status"] | null
-          tags: Json | null
-          title: string | null
-          updated_at: string | null
-          urgency: Database["public"]["Enums"]["priority_level"] | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "action_points_assigned_by_id_fkey"
-            columns: ["assigned_by_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "action_points_created_by_id_fkey"
-            columns: ["created_by_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "action_points_last_updated_by_id_fkey"
-            columns: ["last_updated_by_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "action_points_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "meetings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "action_points_owner_id_fkey"
-            columns: ["owner_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
       bytea_to_text: {
@@ -982,6 +936,7 @@ export type Database = {
         | "sales"
         | "personal"
         | "informative"
+      meeting_location: "online" | "in_person"
       priority_level: "low" | "medium" | "high" | "critical"
       user_role:
         | "people_developer"
@@ -1145,6 +1100,7 @@ export const Constants = {
         "personal",
         "informative",
       ],
+      meeting_location: ["online", "in_person"],
       priority_level: ["low", "medium", "high", "critical"],
       user_role: [
         "people_developer",
@@ -1156,89 +1112,89 @@ export const Constants = {
   },
 } as const
 
-// Action Points type aliases
-export type ActionPoint = Database['public']['Tables']['action_points']['Row']
-export type ActionPointInsert = Database['public']['Tables']['action_points']['Insert']
-export type ActionPointUpdate = Database['public']['Tables']['action_points']['Update']
-export type ActionPointStatus = Database['public']['Enums']['action_point_status']
-export type PriorityLevel = Database['public']['Enums']['priority_level']
+// Custom type aliases for better developer experience
+export type MeetingType = Tables<'meeting_types'>
+export type MeetingLocation = Enums<'meeting_location'>
 
-// Action Point Comments type aliases
-export type ActionPointComment = Database['public']['Tables']['action_point_comments']['Row']
-export type ActionPointCommentInsert = Database['public']['Tables']['action_point_comments']['Insert']
-export type ActionPointCommentUpdate = Database['public']['Tables']['action_point_comments']['Update']
-
-// Action Point Comment with user relation
-export interface ActionPointCommentWithUser extends ActionPointComment {
-  user?: {
-    id: string
-    email: string
-    full_name?: string
-    avatar_url?: string
-  }
+export type MeetingWithType = Tables<'meetings'> & {
+  meeting_types?: MeetingType
 }
 
-// Action Point with relations - used for queries with joins
-export interface ActionPointWithRelations extends ActionPoint {
+export type ScheduledMeetingWithType = Tables<'scheduled_meetings'> & {
+  meeting_types?: MeetingType
+}
+
+// Action Points types
+export type ActionPoint = Tables<'action_points'>
+export type ActionPointInsert = TablesInsert<'action_points'>
+export type ActionPointUpdate = TablesUpdate<'action_points'>
+export type ActionPointStatus = Enums<'action_point_status'>
+export type PriorityLevel = Enums<'priority_level'>
+
+export type ActionPointWithRelations = ActionPoint & {
   meeting?: {
-    id?: string
-    summary?: string
-    date?: string
-    agenda?: string
-    meeting_type?: string
-    meeting_category?: string
+    id: string
+    summary?: string | null
+    date: string
+    agenda?: string | null
+    meeting_type_id: string
+    meeting_types?: {
+      id: string
+      name: string
+      description?: string | null
+    }
     organizer?: {
-      id?: string
-      email?: string
-      full_name?: string
+      id: string
+      email: string
+      full_name?: string | null
     }
     participant?: {
-      id?: string
-      first_name?: string
-      last_name?: string
-      email?: string
-      department?: string
-    }
-  }
-  owner?: {
-    id: string
-    email: string
-    full_name?: string
-  }
-  assigned_by?: {
-    id: string
-    email: string
-    full_name?: string
-  }
-  created_by?: {
-    id: string
-    email: string
-    full_name?: string
-  }
-  last_updated_by?: {
-    id: string
-    email: string
-    full_name?: string
-  }
-  action_point_comments?: Array<{
-    id: string
-    comment: string
-    created_at: string
-    user: {
       id: string
-      email: string
-      full_name?: string
+      first_name: string
+      last_name?: string | null
+      email?: string | null
+      department?: string | null
     }
-  }>
+  }
+  owner?: Tables<'users'>
+  assigned_by?: Tables<'users'>
+  created_by?: Tables<'users'>
+  last_updated_by?: Tables<'users'>
   action_point_status_history?: Array<{
     id: string
-    from_status: ActionPointStatus | null
+    action_point_id: string
+    from_status?: ActionPointStatus | null
     to_status: ActionPointStatus
-    changed_at: string
-    changed_by: {
-      id: string
-      email: string
-      full_name?: string
-    }
+    changed_by_id: string
+    reason?: string | null
+    completion_percentage_change?: number | null
+    changed_at?: string | null
+    changed_by?: Tables<'users'>
   }>
 }
+
+// Employee types
+export type Employee = Tables<'employees'>
+export type EmployeeInsert = TablesInsert<'employees'>
+export type EmployeeUpdate = TablesUpdate<'employees'>
+
+// User types
+export type User = Tables<'users'>
+export type UserInsert = TablesInsert<'users'>
+export type UserUpdate = TablesUpdate<'users'>
+export type UserRole = Enums<'user_role'>
+
+// Meeting types
+export type Meeting = Tables<'meetings'>
+export type MeetingInsert = TablesInsert<'meetings'>
+export type MeetingUpdate = TablesUpdate<'meetings'>
+
+export type ScheduledMeeting = Tables<'scheduled_meetings'>
+export type ScheduledMeetingInsert = TablesInsert<'scheduled_meetings'>
+export type ScheduledMeetingUpdate = TablesUpdate<'scheduled_meetings'>
+
+// Calendar Event types
+export type CalendarEvent = Tables<'calendar_events'>
+export type CalendarEventInsert = TablesInsert<'calendar_events'>
+export type CalendarEventUpdate = TablesUpdate<'calendar_events'>
+export type ImportanceType = Enums<'importance_type'>

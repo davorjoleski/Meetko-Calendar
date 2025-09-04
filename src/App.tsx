@@ -10,7 +10,7 @@ import { checkEnvironmentSetup } from "./lib/env-checker";
 import Index from "./pages/Index";
 import Home from "./pages/Home";
 import Employees from "./pages/Employees";
-import EmployeeDetails from "./pages/EmployeeDetails";
+
 import Meetings from "./pages/Meetings";
 import Actions from "./pages/Actions";
 import WeeklyReport from "./pages/WeeklyReport";
@@ -43,7 +43,7 @@ const App = () => (
             <Route path="/home" element={<ProtectedRoute><Home /></ProtectedRoute>} />
             <Route path="/login" element={<ProtectedRoute requireAuth={false}><Login /></ProtectedRoute>} />
             <Route path="/employees" element={<ProtectedRoute><Employees /></ProtectedRoute>} />
-            <Route path="/employees/:id" element={<ProtectedRoute><EmployeeDetails /></ProtectedRoute>} />
+
             <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
             <Route path="/meetings/my" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
             <Route path="/actions" element={<ProtectedRoute><Actions /></ProtectedRoute>} />

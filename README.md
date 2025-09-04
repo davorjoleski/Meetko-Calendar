@@ -136,7 +136,7 @@ The application is designed to be deployed on modern hosting platforms that supp
 Popular deployment options:
 - Vercel
 - Netlify
-- AWS Amplify
+
 - Heroku
 
 ## Contributing

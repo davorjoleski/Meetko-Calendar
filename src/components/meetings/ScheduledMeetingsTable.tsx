@@ -21,25 +21,29 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table';
-import { Calendar, Clock, X, CheckCircle, Search, ExternalLink, Edit, Users, Monitor, AlertTriangle, Award, TrendingUp } from 'lucide-react';
-import { useScheduledMeetings, useCancelScheduledMeeting, type ScheduledMeeting } from '../../hooks/useScheduledMeetings';
+import { Calendar, Clock, X, CheckCircle, Search, ExternalLink, Edit, Users, Monitor, AlertTriangle, Award, TrendingUp, MapPin, Video } from 'lucide-react';
+import { useScheduledMeetings, useCancelScheduledMeeting } from '../../hooks/useScheduledMeetings';
+import type { ScheduledMeeting } from '../../hooks/useScheduledMeetings';
 import { useAuth } from '../../hooks/useAuth';
+import { useMeetingTypes } from '../../hooks/useMeetingTypes';
 import RegisterEvent from '../events/RegisterEvent';
 import AddEventModal from '../events/AddEventModal';
 import { useToast } from '@/hooks/use-toast';
+import type { MeetingLocation } from '@/integrations/supabase/types';
 
 interface ScheduledMeetingsTableProps {
   forceMyMeetingsView?: boolean;
 }
 
 // Type guard functions for better type safety
-const isMeetingTypeValid = (type: string): type is 'online' | 'in_person' => {
-  return type === 'online' || type === 'in_person';
+const isLocationValid = (location: string): location is MeetingLocation => {
+  return location === 'online' || location === 'in_person';
 };
 
 const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetingsTableProps) => {
   const { userRole } = useAuth();
   const { data: scheduledMeetings = [], isLoading, error } = useScheduledMeetings({ forceMyMeetingsView });
+  const { data: meetingTypes = [] } = useMeetingTypes();
   const cancelScheduledMeeting = useCancelScheduledMeeting();
   const { toast } = useToast();
   const [completeMeetingModalOpen, setCompleteMeetingModalOpen] = useState(false);
@@ -77,25 +81,21 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
     return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   };
 
-  const getMeetingCategoryIcon = (meetingCategory: string) => {
-    switch (meetingCategory?.toLowerCase()) {
-      case 'meeting':
+  const getMeetingTypeIcon = (meetingTypeName: string) => {
+    switch (meetingTypeName?.toLowerCase()) {
+      case '1:1 meeting':
         return <Users className="w-3 h-3 text-blue-500" />;
-      case 'feedback':
-        return <TrendingUp className="w-3 h-3 text-orange-500" />;
-      case 'performance_evaluation':
+      case 'performance evaluation':
         return <CheckCircle className="w-3 h-3 text-green-500" />;
-      case 'salary_change':
-        return <TrendingUp className="w-3 h-3 text-emerald-500" />;
-      case 'bonus':
-        return <TrendingUp className="w-3 h-3 text-yellow-500" />;
       case 'training':
         return <Monitor className="w-3 h-3 text-purple-500" />;
-      case 'promotion':
+      case 'recurring daily':
+        return <Clock className="w-3 h-3 text-orange-500" />;
+      case 'alignment':
         return <TrendingUp className="w-3 h-3 text-indigo-500" />;
-      case 'warning':
+      case 'accident meeting':
         return <AlertTriangle className="w-3 h-3 text-red-500" />;
-      case 'recognition':
+      case 'company event':
         return <Award className="w-3 h-3 text-amber-500" />;
       case 'other':
         return <Calendar className="w-3 h-3 text-gray-500" />;
@@ -104,30 +104,29 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
     }
   };
 
-  const getMeetingCategoryLabel = (meetingCategory: string) => {
-    switch (meetingCategory?.toLowerCase()) {
-      case 'meeting':
-        return 'Meeting 1:1';
-      case 'feedback':
-        return 'Feedback';
-      case 'performance_evaluation':
-        return 'Performance Evaluation';
-      case 'salary_change':
-        return 'Salary Change';
-      case 'bonus':
-        return 'Bonus';
-      case 'training':
-        return 'Training';
-      case 'promotion':
-        return 'Promotion';
-      case 'warning':
-        return 'Warning';
-      case 'recognition':
-        return 'Recognition';
-      case 'other':
-        return 'Other';
+  const getMeetingTypeById = (meetingTypeId: string) => {
+    return meetingTypes.find(type => type.id === meetingTypeId);
+  };
+
+  const getLocationIcon = (location?: MeetingLocation | null) => {
+    switch (location) {
+      case 'online':
+        return <Video className="w-3 h-3 text-blue-500" />;
+      case 'in_person':
+        return <MapPin className="w-3 h-3 text-green-500" />;
       default:
-        return 'Meeting';
+        return <Video className="w-3 h-3 text-gray-400" />;
+    }
+  };
+
+  const getLocationLabel = (location?: MeetingLocation | null) => {
+    switch (location) {
+      case 'online':
+        return 'Online';
+      case 'in_person':
+        return 'In-Person';
+      default:
+        return 'Online';
     }
   };
 
@@ -283,7 +282,8 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
               <TableHead>Employee</TableHead>
               <TableHead>With</TableHead>
               <TableHead>Date & Time</TableHead>
-              <TableHead>Event Type</TableHead>
+              <TableHead>Meeting Type</TableHead>
+              <TableHead>Location</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -304,6 +304,8 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
                 console.warn('Meeting missing manager data:', meeting.id);
                 return null;
               }
+
+              const meetingType = getMeetingTypeById(meeting.meeting_type_id);
 
               return (
                 <TableRow key={meeting.id}>
@@ -355,9 +357,17 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center space-x-2">
-                      {getMeetingCategoryIcon(meeting.meeting_category)}
+                      {getMeetingTypeIcon(meetingType?.name || 'Other')}
                       <span className="text-sm text-gray-700">
-                        {getMeetingCategoryLabel(meeting.meeting_category)}
+                        {meetingType?.name || 'Other'}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-2">
+                      {getLocationIcon(meeting.location)}
+                      <span className="text-sm text-gray-700">
+                        {getLocationLabel(meeting.location)}
                       </span>
                     </div>
                   </TableCell>
@@ -441,10 +451,25 @@ const ScheduledMeetingsTable = ({ forceMyMeetingsView = false }: ScheduledMeetin
               hour: '2-digit',
               minute: '2-digit'
             }),
-            event_category: selectedMeetingForEdit.meeting_category || 'meeting',
-            meeting_type: isMeetingTypeValid(selectedMeetingForEdit.meeting_type) 
-              ? selectedMeetingForEdit.meeting_type 
-              : 'online'
+            meeting_type_id: selectedMeetingForEdit.meeting_type_id,
+            location: isLocationValid(selectedMeetingForEdit.location) 
+              ? selectedMeetingForEdit.location 
+              : 'online',
+            title: selectedMeetingForEdit.title || '',
+            description: selectedMeetingForEdit.description || '',
+            // Training-specific fields
+            training_topic: selectedMeetingForEdit.training_topic || '',
+            learning_objectives: selectedMeetingForEdit.learning_objectives || '',
+            certification_required: selectedMeetingForEdit.certification_required || false,
+            // Performance evaluation fields
+            evaluation_period: selectedMeetingForEdit.evaluation_period || '',
+            // Company event fields
+            event_type: selectedMeetingForEdit.event_type || '',
+            event_location: selectedMeetingForEdit.event_location || '',
+            attendance_required: selectedMeetingForEdit.attendance_required || false,
+            // Generic meeting fields
+            meeting_objectives: selectedMeetingForEdit.meeting_objectives || '',
+            expected_outcomes: selectedMeetingForEdit.expected_outcomes || '',
           }}
         />
       )}
