@@ -207,11 +207,14 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
               console.log('🔄 Converting action points to topics...');
               const topicsFromActionPoints = convertActionPointsToTopics(actionPoints);
               console.log('✅ Converted topics:', topicsFromActionPoints);
+              console.log('🔄 About to replace field array with topics...');
               replace(topicsFromActionPoints);
+              console.log('✅ Field array replaced. Current fields length:', fields.length);
             } else {
               console.log('ℹ️ No action points found, adding empty topic');
               // If no action points, ensure at least one empty topic
               replace([{ topic: '', notes: '', priority: 'medium', urgency: 'medium', status: 'pending', status_of_completion: '' }]);
+              console.log('✅ Empty topic added. Current fields length:', fields.length);
             }
           }
         } catch (error) {
@@ -692,6 +695,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     )}
                   />
 
+                  {console.log('🎯 Register11Modal rendering TopicManager with fields:', fields?.length || 0, 'fields:', fields)}
                   <TopicManager
                     control={form.control}
                     fields={fields}
@@ -932,6 +936,7 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 )}
               />
 
+              {console.log('🎯 Register11Modal (second instance) rendering TopicManager with fields:', fields?.length || 0, 'fields:', fields)}
               <TopicManager
                 control={form.control}
                 fields={fields}
