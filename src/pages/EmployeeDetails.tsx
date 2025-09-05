@@ -420,8 +420,8 @@ const EmployeeDetails = () => {
                                       </div>
                                     )}
                                     
-                                    {/* Personal Message */}
-                                    {meeting.personal_message && (
+                                    {/* Personal Message - Only visible to the meeting creator */}
+                                    {meeting.personal_message && meeting.manager_id === user?.id && (
                                       <div className="bg-white rounded-lg p-3 border border-gray-200">
                                         <h5 className="text-sm font-medium text-gray-900 mb-2 flex items-center space-x-2">
                                           <span className="w-2 h-2 bg-purple-500 rounded-full"></span>

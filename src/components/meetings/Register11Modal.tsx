@@ -746,24 +746,27 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="personal_message"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Personal message (will not be visible to other than the meeting owner)</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Private notes for the meeting owner only..."
-                            className="min-h-[80px]"
-                            disabled={isReadOnly}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {/* Personal Message - Only show if user is the meeting creator or not in read-only mode */}
+                  {(!isReadOnly || (selectedMeeting && selectedMeeting.manager_id === user?.id)) && (
+                    <FormField
+                      control={form.control}
+                      name="personal_message"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Personal message (will not be visible to other than the meeting owner)</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Private notes for the meeting owner only..."
+                              className="min-h-[80px]"
+                              disabled={isReadOnly}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
 
                   <MoodSelector control={form.control} moodScore={moodScore} disabled={isReadOnly} />
 
@@ -986,24 +989,27 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="personal_message"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Personal message (will not be visible to other than the meeting owner)</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Private notes for the meeting owner only..."
-                        className="min-h-[80px]"
-                        disabled={isReadOnly}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Personal Message - Only show if user is the meeting creator or not in read-only mode */}
+              {(!isReadOnly || (selectedMeeting && selectedMeeting.manager_id === user?.id)) && (
+                <FormField
+                  control={form.control}
+                  name="personal_message"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Personal message (will not be visible to other than the meeting owner)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Private notes for the meeting owner only..."
+                          className="min-h-[80px]"
+                          disabled={isReadOnly}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <MoodSelector control={form.control} moodScore={moodScore} disabled={isReadOnly} />
 
