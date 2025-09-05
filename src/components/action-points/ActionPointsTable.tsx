@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
@@ -29,6 +29,10 @@ interface ActionPointsTableProps {
   ownerId?: string
   assignedById?: string
   title?: string
+  employeeSearchTerm?: string
+  selectedPriority?: string
+  selectedDueDate?: string
+  expandAll?: boolean
 }
 
 interface StatusGroup {
@@ -57,7 +61,11 @@ const priorityLabels: Record<PriorityLevel, string> = {
 export const ActionPointsTable = ({ 
   ownerId, 
   assignedById, 
-  title = 'Action Points' 
+  title = 'Action Points',
+  employeeSearchTerm = '',
+  selectedPriority = 'all',
+  selectedDueDate = 'all',
+  expandAll = false
 }: ActionPointsTableProps) => {
   const [expandedGroups, setExpandedGroups] = useState<Set<ActionPointStatus>>(
     new Set(['pending', 'in_progress'])
@@ -65,6 +73,13 @@ export const ActionPointsTable = ({
   const [reassignModalOpen, setReassignModalOpen] = useState(false)
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [selectedActionPoint, setSelectedActionPoint] = useState<ActionPointWithRelations | null>(null)
+
+  // Handle expandAll prop
+  useEffect(() => {
+    if (expandAll) {
+      setExpandedGroups(new Set(['pending', 'in_progress', 'completed']))
+    }
+  }, [expandAll])
 
   const { data: actionPointsResponse, isLoading } = useActionPoints({
     ownerId,
@@ -80,8 +95,109 @@ export const ActionPointsTable = ({
 
   const actionPoints = actionPointsResponse?.data || []
 
+  // Helper functions (moved up to be available for filtering)
+  const getEmployeeName = (actionPoint: ActionPointWithRelations) => {
+    if (actionPoint.meeting?.participant) {
+      const { first_name, last_name } = actionPoint.meeting.participant
+      return `${first_name} ${last_name || ''}`.trim()
+    }
+    return 'N/A'
+  }
+
+  const getMeetingType = (actionPoint: ActionPointWithRelations) => {
+    return actionPoint.meeting?.meeting_types?.name || 'N/A'
+  }
+
+  const formatDueDate = (dueDate: string | null) => {
+    if (!dueDate) return 'No date'
+    return format(new Date(dueDate), 'MMM d, yyyy')
+  }
+
+  const isOverdue = (dueDate: string | null) => {
+    if (!dueDate) return false
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const due = new Date(dueDate)
+    due.setHours(0, 0, 0, 0)
+    return due < today
+  }
+
+  const getAssigneeName = (actionPoint: ActionPointWithRelations) => {
+    return actionPoint.assigned_by?.full_name || actionPoint.assigned_by?.email || 'N/A'
+  }
+
+  const getAssigneeInitials = (name: string) => {
+    if (name === 'N/A') return 'NA'
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+  }
+
+  // Apply filters to action points
+  const filteredActionPoints = actionPoints.filter((actionPoint) => {
+    // Employee search filter
+    if (employeeSearchTerm) {
+      const employeeName = getEmployeeName(actionPoint).toLowerCase();
+      const searchLower = employeeSearchTerm.toLowerCase();
+      if (!employeeName.includes(searchLower)) return false;
+    }
+
+    // Priority filter
+    if (selectedPriority !== 'all') {
+      const priority = actionPoint.priority || 'medium';
+      if (priority !== selectedPriority) return false;
+    }
+
+    // Due date filter
+    if (selectedDueDate !== 'all') {
+      const dueDate = actionPoint.due_date ? new Date(actionPoint.due_date) : null;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      switch (selectedDueDate) {
+        case 'overdue':
+          if (!dueDate || dueDate >= today) return false;
+          break;
+        case 'this-week':
+          if (!dueDate) return false;
+          const startOfWeek = new Date(today);
+          startOfWeek.setDate(today.getDate() - today.getDay());
+          const endOfWeek = new Date(startOfWeek);
+          endOfWeek.setDate(startOfWeek.getDate() + 6);
+          endOfWeek.setHours(23, 59, 59, 999);
+          if (dueDate < startOfWeek || dueDate > endOfWeek) return false;
+          break;
+        case 'next-week':
+          if (!dueDate) return false;
+          const nextWeekStart = new Date(today);
+          nextWeekStart.setDate(today.getDate() - today.getDay() + 7);
+          const nextWeekEnd = new Date(nextWeekStart);
+          nextWeekEnd.setDate(nextWeekStart.getDate() + 6);
+          nextWeekEnd.setHours(23, 59, 59, 999);
+          if (dueDate < nextWeekStart || dueDate > nextWeekEnd) return false;
+          break;
+        case 'this-month':
+          if (!dueDate) return false;
+          const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+          const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          endOfMonth.setHours(23, 59, 59, 999);
+          if (dueDate < startOfMonth || dueDate > endOfMonth) return false;
+          break;
+        case 'next-month':
+          if (!dueDate) return false;
+          const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+          const nextMonthEnd = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+          nextMonthEnd.setHours(23, 59, 59, 999);
+          if (dueDate < nextMonthStart || dueDate > nextMonthEnd) return false;
+          break;
+        default:
+          break;
+      }
+    }
+
+    return true;
+  });
+
   // Group action points by status
-  const groupedActionPoints = actionPoints.reduce((groups, actionPoint) => {
+  const groupedActionPoints = filteredActionPoints.reduce((groups, actionPoint) => {
     const status = actionPoint.status || 'pending'
     if (!groups[status]) {
       groups[status] = []
@@ -126,32 +242,6 @@ export const ActionPointsTable = ({
       newExpanded.add(status)
     }
     setExpandedGroups(newExpanded)
-  }
-
-  const getEmployeeName = (actionPoint: ActionPointWithRelations) => {
-    if (actionPoint.meeting?.participant) {
-      const { first_name, last_name } = actionPoint.meeting.participant
-      return `${first_name} ${last_name || ''}`.trim()
-    }
-    return 'N/A'
-  }
-
-  const getMeetingType = (actionPoint: ActionPointWithRelations) => {
-    return actionPoint.meeting?.meeting_types?.name || 'N/A'
-  }
-
-  const formatDueDate = (dueDate: string | null) => {
-    if (!dueDate) return 'No date'
-    return format(new Date(dueDate), 'MMM d, yyyy')
-  }
-
-  const getAssigneeName = (actionPoint: ActionPointWithRelations) => {
-    return actionPoint.assigned_by?.full_name || actionPoint.assigned_by?.email || 'N/A'
-  }
-
-  const getAssigneeInitials = (name: string) => {
-    if (name === 'N/A') return 'NA'
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
   }
 
   const handleStatusChange = async (actionPointId: string, newStatus: ActionPointStatus) => {
@@ -352,11 +442,16 @@ export const ActionPointsTable = ({
                           const meetingType = getMeetingType(actionPoint)
                           const assigneeName = getAssigneeName(actionPoint)
                           const priority = actionPoint.priority || 'medium'
+                          const overdueStatus = isOverdue(actionPoint.due_date)
                           
                           return (
                             <tr 
                               key={actionPoint.id} 
-                              className="border-b hover:bg-gray-50/50 transition-colors"
+                              className={`border-b transition-colors ${
+                                overdueStatus 
+                                  ? 'bg-red-50 hover:bg-red-100 border-red-200' 
+                                  : 'hover:bg-gray-50/50'
+                              }`}
                             >
                               <td className="p-3">
                                 <div className="flex items-center space-x-2">
@@ -409,9 +504,18 @@ export const ActionPointsTable = ({
                               </td>
                               <td className="p-3">
                                 <div className="flex items-center space-x-2">
-                                  <Calendar className="h-4 w-4 text-gray-400" />
-                                  <span className="text-sm text-gray-700">
+                                  <Calendar className={`h-4 w-4 ${
+                                    overdueStatus ? 'text-red-500' : 'text-gray-400'
+                                  }`} />
+                                  <span className={`text-sm ${
+                                    overdueStatus ? 'text-red-700 font-medium' : 'text-gray-700'
+                                  }`}>
                                     {formatDueDate(actionPoint.due_date)}
+                                    {overdueStatus && (
+                                      <span className="ml-1 text-xs text-red-600 font-medium">
+                                        (OVERDUE)
+                                      </span>
+                                    )}
                                   </span>
                                 </div>
                               </td>

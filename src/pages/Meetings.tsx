@@ -43,6 +43,7 @@ const Meetings = () => {
   const [selectedManager, setSelectedManager] = useState('all');
   const [selectedActions, setSelectedActions] = useState('all');
   const [selectedDateRange, setSelectedDateRange] = useState('all');
+  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
 
   // Generate manager options from meetings data
   const managerOptions = React.useMemo(() => {
@@ -245,15 +246,18 @@ const Meetings = () => {
                     <MeetingFilters 
                       selectedManager={selectedManager} 
                       selectedActions={selectedActions} 
-                      selectedDateRange={selectedDateRange} 
+                      selectedDateRange={selectedDateRange}
+                      employeeSearchTerm={employeeSearchTerm}
                       onManagerChange={setSelectedManager} 
                       onActionsChange={setSelectedActions} 
-                      onDateRangeChange={setSelectedDateRange} 
+                      onDateRangeChange={setSelectedDateRange}
+                      onEmployeeSearchChange={setEmployeeSearchTerm}
                       managerOptions={managerOptions}
                       showManagerFilter={!isMyMeetingsView}
                       showActionsFilter={!isMyMeetingsView}
+                      showEmployeeFilter={true}
                     />
-                    <MeetingTable searchTerm={searchTerm} selectedManager={selectedManager} selectedActions={selectedActions} selectedDateRange={selectedDateRange} meetings={meetings} isLoading={meetingsLoading} error={meetingsError} />
+                    <MeetingTable searchTerm={searchTerm} selectedManager={selectedManager} selectedActions={selectedActions} selectedDateRange={selectedDateRange} employeeSearchTerm={employeeSearchTerm} meetings={meetings} isLoading={meetingsLoading} error={meetingsError} />
                   </div>
                 </CardContent>
               </Card>

@@ -1,8 +1,10 @@
+import React, { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import { ActionPointsTable } from '../components/action-points/ActionPointsTable'
 import { ReassignedActionPointsTable } from '../components/action-points/ReassignedActionPointsTable'
 import CriticalActionPointsWidget from '../components/action-points/CriticalActionPointsWidget'
+import ActionPointsFilters from '../components/action-points/ActionPointsFilters'
 import { useActionPointStats } from '../hooks/useActionPoints'
 import { useAuth } from '../hooks/useAuth'
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar'
@@ -14,8 +16,22 @@ const Actions = () => {
   const { user, userRole, loading } = useAuth()
   const location = useLocation()
   
+  // Filter states
+  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('')
+  const [selectedPriority, setSelectedPriority] = useState('all')
+  const [selectedDueDate, setSelectedDueDate] = useState('all')
+  const [expandAllTables, setExpandAllTables] = useState(false)
+  
   // Determine if this is "My Actions" view
   const isMyActionsView = location.pathname === '/actions/my'
+
+  // Handler for critical action points widget click
+  const handleCriticalClick = () => {
+    setSelectedPriority('critical')
+    setExpandAllTables(true)
+    // Reset expand state after a short delay to allow tables to expand
+    setTimeout(() => setExpandAllTables(false), 100)
+  }
   
   // For non-General Managers, redirect to My Actions if they try to access All Actions
   if (!loading && userRole !== 'general_manager' && !isMyActionsView) {
@@ -83,6 +99,7 @@ const Actions = () => {
             userId={isMyActionsView ? user?.id : undefined}
             showViewAllButton={false}
             compact={true}
+            onCriticalClick={handleCriticalClick}
           />
         </div>
 
@@ -115,10 +132,24 @@ const Actions = () => {
         </Card>
       </div>
 
+      {/* Filters */}
+      <ActionPointsFilters
+        employeeSearchTerm={employeeSearchTerm}
+        selectedPriority={selectedPriority}
+        selectedDueDate={selectedDueDate}
+        onEmployeeSearchChange={setEmployeeSearchTerm}
+        onPriorityChange={setSelectedPriority}
+        onDueDateChange={setSelectedDueDate}
+      />
+
       {/* Action Points Table */}
       <ActionPointsTable
         {...(isMyActionsView ? { ownerId: user?.id, assignedById: user?.id } : {})}
         title={isMyActionsView ? "My Action Points" : "All Action Points"}
+        employeeSearchTerm={employeeSearchTerm}
+        selectedPriority={selectedPriority}
+        selectedDueDate={selectedDueDate}
+        expandAll={expandAllTables}
       />
 
       {/* Re-assigned Action Points Table - Only show in My Actions view */}

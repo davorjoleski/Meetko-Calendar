@@ -44,6 +44,7 @@ interface MeetingTableProps {
   selectedManager: string;
   selectedActions: string;
   selectedDateRange: string;
+  employeeSearchTerm?: string;
   meetings?: any[];
   isLoading?: boolean;
   error?: any;
@@ -54,6 +55,7 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
   selectedManager,
   selectedActions,
   selectedDateRange,
+  employeeSearchTerm,
   meetings: propMeetings,
   isLoading: propIsLoading,
   error: propError,
@@ -164,6 +166,13 @@ const MeetingTable: React.FC<MeetingTableProps> = ({
     // Manager filter - filter by manager ID
     if (selectedManager !== 'all') {
       if (meeting.manager_id !== selectedManager) return false;
+    }
+
+    // Employee search filter - filter by employee name
+    if (employeeSearchTerm) {
+      const employeeName = meeting.employee_name?.toLowerCase() || '';
+      const searchLower = employeeSearchTerm.toLowerCase();
+      if (!employeeName.includes(searchLower)) return false;
     }
 
     // Actions filter - now matching the status values from MeetingFilters
