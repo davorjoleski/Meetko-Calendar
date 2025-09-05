@@ -10,6 +10,7 @@ import { useAuth } from '../hooks/useAuth'
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar'
 import SharedActionButtons from '../components/layout/SharedActionButtons'
 import UserSwitcher from '../components/UserSwitcher'
+import ErrorBoundary from '../components/ErrorBoundary'
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar'
 
 const Actions = () => {
@@ -39,10 +40,15 @@ const Actions = () => {
   }
   
   // Fetch data for stats
-  const { data: stats } = useActionPointStats({ 
+  const { data: stats, error: statsError } = useActionPointStats({ 
     timeRange: 'month',
     ...(isMyActionsView ? { userId: user?.id } : {})
   })
+
+  // Handle stats error gracefully
+  if (statsError) {
+    console.error('Error fetching action point stats:', statsError)
+  }
 
   if (loading) {
     return (
@@ -60,6 +66,52 @@ const Actions = () => {
   }
 
   const priorityBreakdown = stats?.byPriority || { critical: 0, high: 0, medium: 0, low: 0 }
+
+  // If there's a stats error, show a fallback
+  if (statsError && !stats) {
+    return (
+      <SidebarProvider defaultOpen={false}>
+        <div className="flex h-screen bg-gray-50 w-full">
+          <UserSwitcher />
+          <SharedActionButtons />
+          <RoleBasedSidebar userRole={userRole} />
+
+          <SidebarInset className="flex-1 overflow-auto">
+            <div className="p-8">
+              <div className="max-w-7xl mx-auto space-y-6">
+                <div className="flex items-center mb-6">
+                  <SidebarTrigger className="mr-4" />
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                          {isMyActionsView ? 'My Action Points' : 'All Action Points'}
+                        </h1>
+                        <p className="text-muted-foreground">
+                          {isMyActionsView 
+                            ? 'Manage and track your personal action points from meetings'
+                            : 'Manage and track all action points across the organization'
+                          }
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                  <h3 className="text-red-800 font-semibold mb-2">Connection Issue</h3>
+                  <p className="text-red-700 text-sm">
+                    Unable to load action points data. This might be due to a network connectivity issue.
+                    Please check your internet connection and try refreshing the page.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </SidebarInset>
+        </div>
+      </SidebarProvider>
+    )
+  }
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -95,12 +147,14 @@ const Actions = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Critical Action Points Widget - Smaller */}
         <div>
-          <CriticalActionPointsWidget
-            userId={isMyActionsView ? user?.id : undefined}
-            showViewAllButton={false}
-            compact={true}
-            onCriticalClick={handleCriticalClick}
-          />
+          <ErrorBoundary>
+            <CriticalActionPointsWidget
+              userId={isMyActionsView ? user?.id : undefined}
+              showViewAllButton={false}
+              compact={true}
+              onCriticalClick={handleCriticalClick}
+            />
+          </ErrorBoundary>
         </div>
 
         {/* Priority Breakdown - Smaller */}
@@ -143,21 +197,25 @@ const Actions = () => {
       />
 
       {/* Action Points Table */}
-      <ActionPointsTable
-        {...(isMyActionsView ? { ownerId: user?.id, assignedById: user?.id } : {})}
-        title={isMyActionsView ? "My Action Points" : "All Action Points"}
-        employeeSearchTerm={employeeSearchTerm}
-        selectedPriority={selectedPriority}
-        selectedDueDate={selectedDueDate}
-        expandAll={expandAllTables}
-      />
+      <ErrorBoundary>
+        <ActionPointsTable
+          {...(isMyActionsView ? { ownerId: user?.id, assignedById: user?.id } : {})}
+          title={isMyActionsView ? "My Action Points" : "All Action Points"}
+          employeeSearchTerm={employeeSearchTerm}
+          selectedPriority={selectedPriority}
+          selectedDueDate={selectedDueDate}
+          expandAll={expandAllTables}
+        />
+      </ErrorBoundary>
 
       {/* Re-assigned Action Points Table - Only show in My Actions view */}
       {isMyActionsView && (
-        <ReassignedActionPointsTable
-          userId={user?.id}
-          title="Re-assigned Action Points"
-        />
+        <ErrorBoundary>
+          <ReassignedActionPointsTable
+            userId={user?.id}
+            title="Re-assigned Action Points"
+          />
+        </ErrorBoundary>
       )}
             </div>
           </div>
