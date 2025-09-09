@@ -28,6 +28,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '../ui/sidebar';
+import UserProfileMenu from './UserProfileMenu';
 
 interface RoleBasedSidebarProps {
   userRole: string;
@@ -35,7 +36,6 @@ interface RoleBasedSidebarProps {
 
 const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
   const location = useLocation();
-  const { user } = useAuth();
   const { state } = useSidebar();
   
   const getNavigationItems = () => {
@@ -53,6 +53,7 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
           { name: 'My Actions', icon: Target, href: '/actions/my', current: location.pathname === '/actions/my' },
           { name: 'All Actions', icon: CheckSquare, href: '/actions', current: location.pathname === '/actions' },
           { name: 'Calendar Events', icon: CalendarPlus, href: '/calendar', current: location.pathname === '/calendar' },
+          { name: 'Weekly Report', icon: FileText, href: '/weekly-report', current: location.pathname === '/weekly-report' },
           { name: 'Settings', icon: Settings, href: '/settings', current: location.pathname === '/settings' },
         ];
 
@@ -88,21 +89,6 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
   };
 
   const navigationItems = getNavigationItems();
-
-  // Get user initials for avatar
-  const getUserInitials = () => {
-    if (!user?.full_name) return 'U';
-    const names = user.full_name.split(' ');
-    if (names.length >= 2) {
-      return `${names[0].charAt(0)}${names[1].charAt(0)}`.toUpperCase();
-    }
-    return user.full_name.charAt(0).toUpperCase();
-  };
-
-  // Format role for display
-  const formatRole = (role: string) => {
-    return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-  };
 
   return (
     <Sidebar collapsible="icon" className="border-r">
@@ -146,9 +132,19 @@ const RoleBasedSidebar: React.FC<RoleBasedSidebarProps> = ({ userRole }) => {
       </SidebarContent>
 
       <SidebarFooter>
-        <div className="flex justify-center p-2">
-          <SidebarTrigger />
-        </div>
+        {state === "expanded" ? (
+          <div className="space-y-3">
+            <UserProfileMenu />
+            <div className="flex justify-center">
+              <SidebarTrigger />
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center space-y-2">
+            <UserProfileMenu />
+            <SidebarTrigger />
+          </div>
+        )}
       </SidebarFooter>
     </Sidebar>
   );

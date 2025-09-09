@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, X, AlertTriangle, Clock, CheckCircle } from 'lucide-react';
+import { Plus, X, AlertTriangle, Clock, CheckCircle, Sparkles } from 'lucide-react';
 
 interface TopicManagerProps {
   control: Control<any>;
@@ -26,6 +26,9 @@ interface TopicManagerProps {
   remove: UseFieldArrayReturn['remove'];
   disabled?: boolean;
   userRole?: string;
+  showAIToggle?: boolean;
+  isAIVisible?: boolean;
+  onToggleAI?: () => void;
 }
 
 const TopicManager: React.FC<TopicManagerProps> = ({ 
@@ -34,7 +37,10 @@ const TopicManager: React.FC<TopicManagerProps> = ({
   append, 
   remove, 
   disabled = false,
-  userRole
+  userRole,
+  showAIToggle = false,
+  isAIVisible = false,
+  onToggleAI
 }) => {
   console.log('📋 TopicManager rendered with fields:', fields?.length || 0, 'fields:', fields);
   const handleAddTopic = () => {
@@ -52,16 +58,31 @@ const TopicManager: React.FC<TopicManagerProps> = ({
       <div className="flex items-center justify-between">
         <FormLabel>Action Points</FormLabel>
         {!disabled && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleAddTopic}
-            className="flex items-center gap-1"
-          >
-            <Plus className="h-3 w-3" />
-            Add Action Point
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleAddTopic}
+              className="flex items-center gap-1"
+            >
+              <Plus className="h-3 w-3" />
+              Add Action Point
+            </Button>
+            
+            {showAIToggle && (
+              <Button
+                type="button"
+                variant={isAIVisible ? "default" : "outline"}
+                size="sm"
+                onClick={onToggleAI}
+                className="flex items-center gap-1"
+              >
+                <Sparkles className="h-3 w-3" />
+                AI Assistant
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -276,15 +297,27 @@ const TopicManager: React.FC<TopicManagerProps> = ({
         <div className="text-center py-8 text-gray-500">
           <p>No action points added yet.</p>
           {!disabled && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleAddTopic}
-              className="mt-2"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add Action Point
-            </Button>
+            <div className="flex items-center justify-center gap-2 mt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleAddTopic}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Action Point
+              </Button>
+              
+              {showAIToggle && (
+                <Button
+                  type="button"
+                  variant={isAIVisible ? "default" : "outline"}
+                  onClick={onToggleAI}
+                >
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  AI Assistant
+                </Button>
+              )}
+            </div>
           )}
         </div>
       )}

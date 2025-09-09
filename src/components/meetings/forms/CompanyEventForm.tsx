@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Control, useFormContext } from 'react-hook-form';
+import { Control, useFormContext, UseFieldArrayReturn } from 'react-hook-form';
 import {
     FormControl,
     FormField,
@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Monitor, Users, UserCheck, User } from 'lucide-react';
 import { EmployeeMultiSelect } from '../../employees/EmployeeMultiSelect';
 import DateTimeSelector from '../DateTimeSelector';
+import TopicManager from '../TopicManager';
+import TranscriptUploadSection from '../TranscriptUploadSection';
 import type { Employee } from '@/integrations/supabase/types';
 
 interface CompanyEventFormProps {
@@ -27,6 +29,10 @@ interface CompanyEventFormProps {
         last_name?: string;
     };
     dateMode?: 'past' | 'future' | 'any';
+    fields?: any[];
+    append?: UseFieldArrayReturn['append'];
+    remove?: UseFieldArrayReturn['remove'];
+    userRole?: string;
 }
 
 const CompanyEventForm: React.FC<CompanyEventFormProps> = ({
@@ -36,7 +42,16 @@ const CompanyEventForm: React.FC<CompanyEventFormProps> = ({
     isReadOnly = false,
     currentUser,
     dateMode = 'future',
+    fields = [],
+    append,
+    remove,
+    userRole,
 }) => {
+    const [isAIVisible, setIsAIVisible] = useState(false);
+
+    const handleToggleAI = () => {
+        setIsAIVisible(!isAIVisible);
+    };
     const [isCompanyWide, setIsCompanyWide] = useState(false);
     const { setValue, getValues } = useFormContext();
 
@@ -292,6 +307,29 @@ const CompanyEventForm: React.FC<CompanyEventFormProps> = ({
                     </FormItem>
                 )}
             />
+
+            {/* AI-Powered Transcript Upload Section */}
+            <TranscriptUploadSection
+                control={control}
+                append={append}
+                disabled={isReadOnly}
+                isVisible={isAIVisible && !isReadOnly && append}
+            />
+
+            {/* Action Points Management */}
+            {append && remove && (
+                <TopicManager
+                    control={control}
+                    fields={fields}
+                    append={append}
+                    remove={remove}
+                    disabled={isReadOnly}
+                    userRole={userRole}
+                    showAIToggle={!isReadOnly}
+                    isAIVisible={isAIVisible}
+                    onToggleAI={handleToggleAI}
+                />
+            )}
         </div>
     );
 };

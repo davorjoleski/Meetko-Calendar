@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Control, UseFieldArrayReturn } from 'react-hook-form';
 import {
     FormControl,
@@ -15,6 +15,7 @@ import DateTimeSelector from '../DateTimeSelector';
 import TopicManager from '../TopicManager';
 import MoodSelector from '../MoodSelector';
 import StatusSelector from '../StatusSelector';
+import TranscriptUploadSection from '../TranscriptUploadSection';
 import type { Employee } from '@/integrations/supabase/types';
 
 interface OneOnOneMeetingFormProps {
@@ -44,6 +45,12 @@ const OneOnOneMeetingForm: React.FC<OneOnOneMeetingFormProps> = ({
     watchStatus,
     dateMode = 'future',
 }) => {
+    const [isAIVisible, setIsAIVisible] = useState(false);
+
+    const handleToggleAI = () => {
+        setIsAIVisible(!isAIVisible);
+    };
+
     return (
         <div className="space-y-6">
             {/* Employee Selection */}
@@ -125,6 +132,14 @@ const OneOnOneMeetingForm: React.FC<OneOnOneMeetingFormProps> = ({
                 )}
             />
 
+            {/* AI-Powered Transcript Upload Section */}
+            <TranscriptUploadSection
+                control={control}
+                append={append}
+                disabled={isReadOnly}
+                isVisible={isAIVisible && !isReadOnly}
+            />
+
             <TopicManager
                 control={control}
                 fields={fields}
@@ -132,6 +147,9 @@ const OneOnOneMeetingForm: React.FC<OneOnOneMeetingFormProps> = ({
                 remove={remove}
                 disabled={isReadOnly}
                 userRole={userRole}
+                showAIToggle={!isReadOnly}
+                isAIVisible={isAIVisible}
+                onToggleAI={handleToggleAI}
             />
 
             <MoodSelector control={control} moodScore={watchMoodScore} disabled={isReadOnly} />

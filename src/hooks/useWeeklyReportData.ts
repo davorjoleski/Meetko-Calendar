@@ -13,6 +13,11 @@ export interface EmployeeStatusData {
   actionPoints: any[];
   followups: any[];
   meetingId: string;
+  peopleDeveloper?: {
+    id: string;
+    name: string;
+    email: string;
+  };
 }
 
 export interface WeeklyReportData {
@@ -80,7 +85,7 @@ export const useWeeklyReportData = (weekStart: Date, weekEnd: Date) => {
           date,
           mood_score,
           status,
-
+          manager_id,
           followups,
           employee:employees!meetings_employee_id_fkey(
             id,
@@ -88,6 +93,11 @@ export const useWeeklyReportData = (weekStart: Date, weekEnd: Date) => {
             last_name,
             department,
             position
+          ),
+          manager:users!meetings_manager_id_fkey(
+            id,
+            full_name,
+            email
           )
         `)
         .gte('date', weekStart.toISOString())
@@ -258,6 +268,11 @@ export const useWeeklyReportData = (weekStart: Date, weekEnd: Date) => {
             actionPoints: actionPointsByMeeting[meeting.id] || [],
             followups: Array.isArray(meeting.followups) ? meeting.followups : [],
             meetingId: meeting.id,
+            peopleDeveloper: meeting.manager ? {
+              id: meeting.manager.id,
+              name: meeting.manager.full_name,
+              email: meeting.manager.email,
+            } : undefined,
           };
 
           if (meeting.status === 'critical') {

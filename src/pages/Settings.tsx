@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
-import UserSwitcher from '../components/UserSwitcher';
 import { SidebarProvider, SidebarInset } from '../components/ui/sidebar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -94,18 +93,19 @@ const Settings = () => {
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
-        <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-                <SettingsIcon className="h-8 w-8" />
-                Settings
-              </h1>
-              <p className="text-gray-600 mt-2">Manage your profile, preferences, and system settings</p>
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900 mb-2 flex items-center gap-3">
+                  <SettingsIcon className="h-6 w-6" />
+                  Settings
+                </h1>
+                <p className="text-gray-600">Manage your profile, preferences, and system settings</p>
+              </div>
             </div>
 
             <Tabs defaultValue="profile" className="w-full">

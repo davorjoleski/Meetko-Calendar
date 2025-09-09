@@ -1,5 +1,5 @@
-import React from 'react';
-import { Control } from 'react-hook-form';
+import React, { useState } from 'react';
+import { Control, UseFieldArrayReturn } from 'react-hook-form';
 import {
     FormControl,
     FormField,
@@ -12,6 +12,8 @@ import { Toggle } from '@/components/ui/toggle';
 import { Monitor, Users } from 'lucide-react';
 import { EmployeeAutocomplete } from '../../employees/EmployeeAutocomplete';
 import DateTimeSelector from '../DateTimeSelector';
+import TopicManager from '../TopicManager';
+import TranscriptUploadSection from '../TranscriptUploadSection';
 import type { Employee } from '@/integrations/supabase/types';
 
 interface PerformanceEvaluationFormProps {
@@ -20,6 +22,10 @@ interface PerformanceEvaluationFormProps {
     employeesLoading: boolean;
     isReadOnly?: boolean;
     dateMode?: 'past' | 'future' | 'any';
+    fields?: any[];
+    append?: UseFieldArrayReturn['append'];
+    remove?: UseFieldArrayReturn['remove'];
+    userRole?: string;
 }
 
 const PerformanceEvaluationForm: React.FC<PerformanceEvaluationFormProps> = ({
@@ -28,7 +34,16 @@ const PerformanceEvaluationForm: React.FC<PerformanceEvaluationFormProps> = ({
     employeesLoading,
     isReadOnly = false,
     dateMode = 'future',
+    fields = [],
+    append,
+    remove,
+    userRole,
 }) => {
+    const [isAIVisible, setIsAIVisible] = useState(false);
+
+    const handleToggleAI = () => {
+        setIsAIVisible(!isAIVisible);
+    };
     return (
         <div className="space-y-6">
             {/* Employee Selection */}
@@ -194,6 +209,29 @@ const PerformanceEvaluationForm: React.FC<PerformanceEvaluationFormProps> = ({
                     </FormItem>
                 )}
             />
+
+            {/* AI-Powered Transcript Upload Section */}
+            <TranscriptUploadSection
+                control={control}
+                append={append}
+                disabled={isReadOnly}
+                isVisible={isAIVisible && !isReadOnly && append}
+            />
+
+            {/* Action Points Management */}
+            {append && remove && (
+                <TopicManager
+                    control={control}
+                    fields={fields}
+                    append={append}
+                    remove={remove}
+                    disabled={isReadOnly}
+                    userRole={userRole}
+                    showAIToggle={!isReadOnly}
+                    isAIVisible={isAIVisible}
+                    onToggleAI={handleToggleAI}
+                />
+            )}
         </div>
     );
 };

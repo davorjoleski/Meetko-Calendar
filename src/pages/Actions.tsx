@@ -9,9 +9,8 @@ import { useActionPointStats } from '../hooks/useActionPoints'
 import { useAuth } from '../hooks/useAuth'
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar'
 import SharedActionButtons from '../components/layout/SharedActionButtons'
-import UserSwitcher from '../components/UserSwitcher'
 import ErrorBoundary from '../components/ErrorBoundary'
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar'
+import { SidebarProvider, SidebarInset } from '../components/ui/sidebar'
 
 const Actions = () => {
   const { user, userRole, loading } = useAuth()
@@ -72,29 +71,22 @@ const Actions = () => {
     return (
       <SidebarProvider defaultOpen={false}>
         <div className="flex h-screen bg-gray-50 w-full">
-          <UserSwitcher />
           <SharedActionButtons />
           <RoleBasedSidebar userRole={userRole} />
 
           <SidebarInset className="flex-1 overflow-auto">
-            <div className="p-8">
-              <div className="max-w-7xl mx-auto space-y-6">
-                <div className="flex items-center mb-6">
-                  <SidebarTrigger className="mr-4" />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h1 className="text-3xl font-bold tracking-tight">
-                          {isMyActionsView ? 'My Action Points' : 'All Action Points'}
-                        </h1>
-                        <p className="text-muted-foreground">
-                          {isMyActionsView 
-                            ? 'Manage and track your personal action points from meetings'
-                            : 'Manage and track all action points across the organization'
-                          }
-                        </p>
-                      </div>
-                    </div>
+            <div className="p-8 space-y-8">
+                <div className="flex items-center justify-between mb-8">
+                  <div>
+                    <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                      {isMyActionsView ? 'My Action Points' : 'All Action Points'}
+                    </h1>
+                    <p className="text-gray-600">
+                      {isMyActionsView 
+                        ? 'Manage and track your personal action points from meetings'
+                        : 'Manage and track all action points across the organization'
+                      }
+                    </p>
                   </div>
                 </div>
                 
@@ -105,7 +97,7 @@ const Actions = () => {
                     Please check your internet connection and try refreshing the page.
                   </p>
                 </div>
-              </div>
+                
             </div>
           </SidebarInset>
         </div>
@@ -116,30 +108,23 @@ const Actions = () => {
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
-        <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
 
         <SidebarInset className="flex-1 overflow-auto">
-          <div className="p-8">
-            <div className="max-w-7xl mx-auto space-y-6">
+          <div className="p-8 space-y-8">
               {/* Header */}
-              <div className="flex items-center mb-6">
-                <SidebarTrigger className="mr-4" />
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h1 className="text-3xl font-bold tracking-tight">
-                        {isMyActionsView ? 'My Action Points' : 'All Action Points'}
-                      </h1>
-                      <p className="text-muted-foreground">
-                        {isMyActionsView 
-                          ? 'Manage and track your personal action points from meetings'
-                          : 'Manage and track all action points across the organization'
-                        }
-                      </p>
-                    </div>
-                  </div>
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                    {isMyActionsView ? 'My Action Points' : 'All Action Points'}
+                  </h1>
+                  <p className="text-gray-600">
+                    {isMyActionsView 
+                      ? 'Manage and track your personal action points from meetings'
+                      : 'Manage and track all action points across the organization'
+                    }
+                  </p>
                 </div>
               </div>
 
@@ -218,7 +203,6 @@ const Actions = () => {
         </ErrorBoundary>
       )}
             </div>
-          </div>
         </SidebarInset>
       </div>
     </SidebarProvider>

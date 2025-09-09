@@ -27,6 +27,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useMeetingTypes } from '@/hooks/useMeetingTypes';
 import { useCreateScheduledMeeting } from '@/hooks/useScheduledMeetings';
 import { useCreateGoogleCalendarEvent, useGetUserGoogleCalendar } from '@/hooks/useGoogleCalendar';
+import CalendarConnectionAlert from '../calendar/CalendarConnectionAlert';
 import OneOnOneSchedulingForm from '../meetings/forms/scheduling/OneOnOneSchedulingForm';
 import PerformanceEvaluationSchedulingForm from '../meetings/forms/scheduling/PerformanceEvaluationSchedulingForm';
 import TrainingSchedulingForm from '../meetings/forms/scheduling/TrainingSchedulingForm';
@@ -279,11 +280,6 @@ const ScheduleEventModal: React.FC<ScheduleEventModalProps> = ({
     // Meeting Type Selection Step
     const renderMeetingTypeSelection = () => (
         <div className="space-y-6">
-            <div className="text-center">
-                <h3 className="text-lg font-semibold mb-2">Select Meeting Type</h3>
-                <p className="text-sm text-gray-600 mb-6">Click on the type of meeting you want to schedule</p>
-            </div>
-            
             <Form {...meetingTypeForm}>
                 <div className="space-y-6">
                     <FormField
@@ -470,6 +466,9 @@ const ScheduleEventModal: React.FC<ScheduleEventModalProps> = ({
                         </div>
                     </div>
                 </DialogHeader>
+
+                {/* Calendar Connection Alert */}
+                <CalendarConnectionAlert className="mb-4" />
 
                 {renderCurrentStep()}
             </DialogContent>

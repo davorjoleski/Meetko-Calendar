@@ -11,9 +11,8 @@ import { useMeetings, useAllMeetings } from '../hooks/useMeetings';
 
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
-import UserSwitcher from '../components/UserSwitcher';
 
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '../components/ui/sidebar';
 const Meetings = () => {
   const location = useLocation();
   const {
@@ -104,25 +103,21 @@ const Meetings = () => {
         return 'Track and manage your one-on-one meetings';
     }
   };
-  return <SidebarProvider defaultOpen={false}>
+  return (
+    <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
-        <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
         <SidebarInset className="flex-1 overflow-auto">
-          <div className="p-6">
-            <div className="mx-auto max-w-7xl space-y-6">
+          <div className="p-8 space-y-8">
               {/* Header */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <SidebarTrigger className="mr-4" />
-                  <div>
-                    <h1 className="text-3xl font-bold text-gray-900">{getPageTitle()}</h1>
-                    <p className="text-gray-600 mt-1">
-                      {getPageDescription()}
-                    </p>
-                  </div>
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h1 className="text-2xl font-bold text-gray-900 mb-2">{getPageTitle()}</h1>
+                  <p className="text-gray-600">
+                    {getPageDescription()}
+                  </p>
                 </div>
               </div>
 
@@ -262,9 +257,9 @@ const Meetings = () => {
                 </CardContent>
               </Card>
             </div>
-          </div>
-        </SidebarInset>
-      </div>
-    </SidebarProvider>;
-};
+          </SidebarInset>
+        </div>
+      </SidebarProvider>
+  )
+}
 export default Meetings;

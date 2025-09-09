@@ -134,7 +134,7 @@ const EventsList: React.FC<EventsListProps> = ({ employeeId }) => {
         </CardHeader>
         <CardContent>
           <p className="text-gray-500">No events recorded for this employee yet.</p>
-          <p className="text-sm text-gray-400 mt-2">Use the "Add Event" button to record employee events.</p>
+          <p className="text-sm text-gray-400 mt-2">Use the "Schedule" button to record employee events.</p>
         </CardContent>
       </Card>
     );

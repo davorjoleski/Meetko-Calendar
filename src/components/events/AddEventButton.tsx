@@ -17,7 +17,7 @@ const AddEventButton = React.forwardRef<HTMLDivElement, AddEventButtonProps>(({
   size = 'default',
   className,
   preSelectedEmployeeId,
-  buttonText = 'Add Event',
+  buttonText = 'Schedule',
   showIcon = true,
 }, ref) => {
   const [eventModalOpen, setEventModalOpen] = useState(false);

@@ -3,8 +3,7 @@ import { Navigate } from 'react-router-dom'
 import CalendarManager from '@/components/calendar/CalendarManager'
 import RoleBasedSidebar from '@/components/layout/RoleBasedSidebar'
 import SharedActionButtons from '@/components/layout/SharedActionButtons'
-import UserSwitcher from '@/components/UserSwitcher'
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 
 const Calendar = () => {
   const { user, userRole, loading } = useAuth()
@@ -27,25 +26,21 @@ const Calendar = () => {
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
-        <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
 
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
-            <div className="max-w-6xl mx-auto">
-              <div className="flex items-center mb-6">
-                <SidebarTrigger className="mr-4" />
+              <div className="flex items-center justify-between mb-8">
                 <div>
-                  <h1 className="text-3xl font-bold tracking-tight">Calendar</h1>
-                  <p className="text-muted-foreground">
+                  <h1 className="text-2xl font-bold text-gray-900 mb-2">Calendar</h1>
+                  <p className="text-gray-600">
                     Create and manage your Google Calendar events with attendee management
                   </p>
                 </div>
               </div>
 
-              <CalendarManager defaultTab="list" showSettings={true} />
-            </div>
+            <CalendarManager defaultTab="list" showSettings={true} />
           </div>
         </SidebarInset>
       </div>

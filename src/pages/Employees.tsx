@@ -4,10 +4,9 @@ import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
 import EmployeeTable from '../components/employees/EmployeeTable';
 import EmployeeFilters from '../components/employees/EmployeeFilters';
-import UserSwitcher from '../components/UserSwitcher';
 import { Input } from '../components/ui/input';
 import { Search } from 'lucide-react';
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '../components/ui/sidebar';
 
 const Employees = () => {
   const { user, userRole, loading } = useAuth();
@@ -31,7 +30,6 @@ const Employees = () => {
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
-        <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
@@ -39,12 +37,9 @@ const Employees = () => {
           <div className="p-8">
             {/* Header */}
             <div className="flex items-center justify-between mb-8">
-              <div className="flex items-center space-x-4">
-                <SidebarTrigger className="mr-2" />
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900 mb-2">Employees</h1>
-                  <p className="text-gray-600">Manage your team members and their information</p>
-                </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900 mb-2">Employees</h1>
+                <p className="text-gray-600">Manage your team members and their information</p>
               </div>
             </div>
 

@@ -435,11 +435,6 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
     // Meeting Type Selection Step
     const renderMeetingTypeSelection = () => (
         <div className="space-y-6">
-            <div className="text-center">
-                <h3 className="text-lg font-semibold mb-2">Select Meeting Type</h3>
-                <p className="text-sm text-gray-600 mb-6">Click on the type of meeting you want to schedule</p>
-            </div>
-            
             <Form {...meetingTypeForm}>
                 <div className="space-y-6">
                                     <FormField
@@ -557,6 +552,10 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             employeesLoading={employeesLoading}
                             isReadOnly={isReadOnly}
                             dateMode="past"
+                            fields={fields}
+                            append={append}
+                            remove={remove}
+                            userRole={user?.role}
                         />
                     );
                 case 'Training':
@@ -567,6 +566,10 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             employeesLoading={employeesLoading}
                             isReadOnly={isReadOnly}
                             dateMode="past"
+                            fields={fields}
+                            append={append}
+                            remove={remove}
+                            userRole={user?.role}
                         />
                     );
                 case 'Company Event':
@@ -578,6 +581,10 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             isReadOnly={isReadOnly}
                             currentUser={user}
                             dateMode="past"
+                            fields={fields}
+                            append={append}
+                            remove={remove}
+                            userRole={user?.role}
                         />
                     );
                 case 'Recurring Daily':
@@ -592,6 +599,10 @@ const RegisterEvent: React.FC<RegisterEventProps> = ({
                             employeesLoading={employeesLoading}
                             isReadOnly={isReadOnly}
                             dateMode="past"
+                            fields={fields}
+                            append={append}
+                            remove={remove}
+                            userRole={user?.role}
                         />
                     );
             }

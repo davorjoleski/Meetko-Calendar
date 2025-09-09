@@ -4,8 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useWeeklyReportData, EmployeeStatusData } from '../hooks/useWeeklyReportData';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
-import UserSwitcher from '../components/UserSwitcher';
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '../components/ui/sidebar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -87,6 +86,7 @@ interface EmployeeStatusCardProps {
 }
 
   const EmployeeStatusCard = ({ employee, statusColor }: EmployeeStatusCardProps) => {
+  const { userRole } = useAuth();
   
   const colorClasses = {
     red: {
@@ -128,6 +128,11 @@ interface EmployeeStatusCardProps {
           <div>
             <h3 className={`font-semibold text-lg ${colors.text}`}>{employee.employeeName}</h3>
             <p className="text-sm text-gray-600">{employee.position} • {employee.department}</p>
+            {employee.peopleDeveloper && userRole === 'general_manager' && (
+              <p className="text-sm text-blue-600 font-medium">
+                People Developer: {employee.peopleDeveloper.name}
+              </p>
+            )}
             <div className="flex items-center gap-2 mt-1">
               <Badge className={colors.badge} variant="secondary">
                 {employee.status.replace('_', ' ').toUpperCase()}
@@ -310,20 +315,21 @@ const WeeklyReport = () => {
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
-        <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
         <SidebarInset className="flex-1 overflow-auto">
           <div className="p-8">
             {/* Header */}
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center space-x-4">
-                <SidebarTrigger className="mr-2" />
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900 mb-2">Weekly Report</h1>
-                  <p className="text-gray-600">Weekly insights and analytics for people development</p>
-                </div>
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900 mb-2">Weekly Report</h1>
+                <p className="text-gray-600">
+                  {userRole === 'general_manager' 
+                    ? 'Comprehensive weekly insights across all People Developers and their employees'
+                    : 'Weekly insights and analytics for people development'
+                  }
+                </p>
               </div>
             </div>
 

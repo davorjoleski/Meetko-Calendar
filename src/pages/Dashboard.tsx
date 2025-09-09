@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
-import UserSwitcher from '../components/UserSwitcher';
 import RoleBasedHeader from '../components/dashboard/RoleBasedHeader';
 import RoleBasedMetrics from '../components/dashboard/RoleBasedMetrics';
 import RecentMeetings from '../components/dashboard/RecentMeetings';
@@ -13,7 +12,7 @@ import PeopleMoodChart from '../components/dashboard/PeopleMoodChart';
 import CompanyMoodChart from '../components/dashboard/CompanyMoodChart';
 import MeetingCompliance from '../components/dashboard/MeetingCompliance';
 import UpcomingScheduledMeetings from '../components/dashboard/UpcomingScheduledMeetings';
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '../components/ui/sidebar';
 
 const Dashboard = () => {
   const { user, userRole, loading, isUserSwitched } = useAuth();
@@ -35,7 +34,6 @@ const Dashboard = () => {
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
-        <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         

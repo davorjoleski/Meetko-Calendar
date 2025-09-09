@@ -5,8 +5,7 @@ import { useEmployees } from '../hooks/useEmployees';
 import { useEmployeeMeetings } from '../hooks/useEmployeeMeetings';
 import RoleBasedSidebar from '../components/layout/RoleBasedSidebar';
 import SharedActionButtons from '../components/layout/SharedActionButtons';
-import UserSwitcher from '../components/UserSwitcher';
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '../components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '../components/ui/sidebar';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
@@ -142,15 +141,13 @@ const EmployeeDetails = () => {
     return (
       <SidebarProvider defaultOpen={false}>
         <div className="flex h-screen bg-gray-50 w-full">
-          <UserSwitcher />
           <SharedActionButtons />
           <RoleBasedSidebar userRole={userRole} />
           
           <SidebarInset className="flex-1 overflow-auto">
             <div className="p-8">
               <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center space-x-4">
-                  <SidebarTrigger className="mr-2" />
+                <div className="flex items-center space-x-2">
                   <Button
                     variant="ghost"
                     onClick={() => navigate('/employees')}
@@ -176,7 +173,6 @@ const EmployeeDetails = () => {
   return (
     <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen bg-gray-50 w-full">
-        <UserSwitcher />
         <SharedActionButtons />
         <RoleBasedSidebar userRole={userRole} />
         
@@ -184,8 +180,7 @@ const EmployeeDetails = () => {
           <div className="p-8">
             {/* Header */}
             <div className="flex items-center justify-between mb-8">
-              <div className="flex items-center space-x-4">
-                <SidebarTrigger className="mr-2" />
+              <div className="flex items-center space-x-2">
                 <Button
                   variant="ghost"
                   onClick={() => navigate('/employees')}

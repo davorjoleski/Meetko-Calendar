@@ -36,11 +36,12 @@ const SelectUser = () => {
   useEffect(() => {
     const checkAuthorization = () => {
       try {
-        // Allow access if current user is dimitar.siljanovski@intertec.io
-        const isAuthorizedUser = currentUser?.email === 'dimitar.siljanovski@intertec.io';
+        // Allow access only for general managers
+        const isAuthorizedUser = currentUser?.role === 'general_manager';
         
         console.log('Authorization check:', {
           currentUserEmail: currentUser?.email,
+          currentUserRole: currentUser?.role,
           isAuthorized: isAuthorizedUser
         });
 
@@ -91,7 +92,7 @@ const SelectUser = () => {
             </div>
             <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Restricted</h1>
             <p className="text-gray-600 mb-6">
-              This page is only accessible to authorized administrators. Please log in with the administrator email (dimitar.siljanovski@intertec.io) to access user switching functionality.
+              This page is only accessible to General Managers. User switching functionality is restricted to users with general manager privileges.
             </p>
             <div className="space-y-3">
               <Button

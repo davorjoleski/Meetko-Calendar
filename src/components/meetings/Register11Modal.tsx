@@ -42,6 +42,7 @@ import { useMeetingsByEmployee } from '@/hooks/useMeetings';
 import MoodSelector from './MoodSelector';
 import StatusSelector from './StatusSelector';
 import TopicManager from './TopicManager';
+import TranscriptUploadSection from './TranscriptUploadSection';
 import DateTimeSelector from './DateTimeSelector';
 import { EmployeeAutocomplete } from '../employees/EmployeeAutocomplete';
 
@@ -128,7 +129,12 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
   const connectScheduledMeeting = useConnectScheduledMeeting();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<any>(null);
+  const [isAIVisible, setIsAIVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('register');
+
+  const handleToggleAI = () => {
+    setIsAIVisible(!isAIVisible);
+  };
   const [selectedExistingMeeting, setSelectedExistingMeeting] = useState<string | null>(null);
 
   const isCompletingScheduledMeeting = !!scheduledMeetingId;
@@ -718,6 +724,14 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     )}
                   />
 
+                  {/* AI-Powered Transcript Upload Section */}
+                  <TranscriptUploadSection
+                    control={form.control}
+                    append={append}
+                    disabled={isReadOnly}
+                    isVisible={isAIVisible && !isReadOnly}
+                  />
+
                   <TopicManager
                     control={form.control}
                     fields={fields}
@@ -725,6 +739,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                     remove={remove}
                     disabled={isReadOnly}
                     userRole={user?.role}
+                    showAIToggle={!isReadOnly}
+                    isAIVisible={isAIVisible}
+                    onToggleAI={handleToggleAI}
                   />
 
                   <FormField
@@ -961,6 +978,14 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 )}
               />
 
+              {/* AI-Powered Transcript Upload Section */}
+              <TranscriptUploadSection
+                control={form.control}
+                append={append}
+                disabled={isReadOnly}
+                isVisible={isAIVisible && !isReadOnly}
+              />
+
               <TopicManager
                 control={form.control}
                 fields={fields}
@@ -968,6 +993,9 @@ const Register11Modal: React.FC<Register11ModalProps> = ({
                 remove={remove}
                 disabled={isReadOnly}
                 userRole={user?.role}
+                showAIToggle={!isReadOnly}
+                isAIVisible={isAIVisible}
+                onToggleAI={handleToggleAI}
               />
 
               <FormField
