@@ -73,46 +73,44 @@ export function EmployeeAutocomplete({
                 </Button>
             </PopoverTrigger>
             <PopoverContent 
-                className="w-full p-0 max-h-96" 
+                className="w-full p-0" 
                 style={{ width: 'var(--radix-popover-trigger-width)' }}
                 align="start"
                 sideOffset={4}
             >
                 <Command filter={filterEmployee} shouldFilter={true}>
                     <CommandInput placeholder="Search by name or email..." className="border-b" />
-                    <div className="max-h-72 overflow-y-scroll overflow-x-hidden">
-                        <CommandList>
-                            <CommandEmpty>No employee found.</CommandEmpty>
-                            <CommandGroup>
-                                {employees.map((employee) => (
-                                    <CommandItem
-                                        key={employee.id}
-                                        value={employee.id}
-                                        onSelect={(currentValue) => {
-                                            onValueChange(currentValue === value ? "" : currentValue)
-                                            setOpen(false)
-                                        }}
-                                        className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
-                                    >
-                                        <Check
-                                            className={cn(
-                                                "mr-2 h-4 w-4",
-                                                value === employee.id ? "opacity-100" : "opacity-0"
-                                            )}
-                                        />
-                                        <div className="flex flex-col">
-                                            <span className="font-medium">
-                                                {employee.first_name} {employee.last_name}
-                                            </span>
-                                            <span className="text-sm text-muted-foreground">
-                                                {employee.email}
-                                            </span>
-                                        </div>
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        </CommandList>
-                    </div>
+                    <CommandList className="max-h-72">
+                        <CommandEmpty>No employee found.</CommandEmpty>
+                        <CommandGroup>
+                            {employees.map((employee) => (
+                                <CommandItem
+                                    key={employee.id}
+                                    value={employee.id}
+                                    onSelect={(currentValue) => {
+                                        onValueChange(currentValue === value ? "" : currentValue)
+                                        setOpen(false)
+                                    }}
+                                    className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                                >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            value === employee.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    <div className="flex flex-col">
+                                        <span className="font-medium">
+                                            {employee.first_name} {employee.last_name}
+                                        </span>
+                                        <span className="text-sm text-muted-foreground">
+                                            {employee.email}
+                                        </span>
+                                    </div>
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </CommandList>
                 </Command>
             </PopoverContent>
         </Popover>
