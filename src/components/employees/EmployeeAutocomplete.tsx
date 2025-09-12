@@ -1,9 +1,6 @@
 import React, { useState } from 'react'
 import { Check, ChevronsUpDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 interface Employee {
     id: string
@@ -30,69 +27,71 @@ export function EmployeeAutocomplete({
     className
 }: EmployeeAutocompleteProps) {
     const [open, setOpen] = useState(false)
+    const [searchTerm, setSearchTerm] = useState("")
 
     const selectedEmployee = employees.find(employee => employee.id === value)
 
-    const filterEmployee = (value: string, search: string) => {
-        const employee = employees.find(emp => emp.id === value)
-        if (!employee) return 0
-
-        const searchLower = search.toLowerCase()
+    const filteredEmployees = employees.filter(employee => {
+        if (!searchTerm) return true
+        const searchLower = searchTerm.toLowerCase()
         const fullName = `${employee.first_name} ${employee.last_name}`.toLowerCase()
         const email = employee.email?.toLowerCase() || ''
 
-        const matches = fullName.includes(searchLower) ||
+        return fullName.includes(searchLower) ||
             employee.first_name?.toLowerCase().includes(searchLower) ||
             employee.last_name?.toLowerCase().includes(searchLower) ||
             email.includes(searchLower)
+    })
 
-        return matches ? 1 : 0
-    }
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={open}
-                    className={cn(
-                        "w-full justify-between",
-                        className
-                    )}
-                    disabled={disabled}
-                >
-                    {selectedEmployee ? (
-                        <span className="truncate">
-                            {selectedEmployee.first_name} {selectedEmployee.last_name} ({selectedEmployee.email})
-                        </span>
-                    ) : (
-                        <span className="text-muted-foreground">{placeholder}</span>
-                    )}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent 
-                className="w-full p-0 max-h-96" 
-                style={{ width: 'var(--radix-popover-trigger-width)' }}
-                align="start"
-                sideOffset={4}
+        <div className="relative w-full">
+            <button
+                type="button"
+                onClick={() => setOpen(!open)}
+                disabled={disabled}
+                className={cn(
+                    "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+                    className
+                )}
             >
-                <Command filter={filterEmployee} shouldFilter={true}>
-                    <CommandInput placeholder="Search by name or email..." className="border-b" />
-                    <div className="max-h-72 overflow-y-scroll overflow-x-hidden">
-                        <CommandList>
-                            <CommandEmpty>No employee found.</CommandEmpty>
-                            <CommandGroup>
-                                {employees.map((employee) => (
-                                    <CommandItem
+                {selectedEmployee ? (
+                    <span className="truncate">
+                        {selectedEmployee.first_name} {selectedEmployee.last_name} ({selectedEmployee.email})
+                    </span>
+                ) : (
+                    <span className="text-muted-foreground">{placeholder}</span>
+                )}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </button>
+
+            {open && (
+                <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-80 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md">
+                    <div className="border-b p-2">
+                        <input
+                            type="text"
+                            placeholder="Search by name or email..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full rounded-md bg-transparent py-2 px-3 text-sm outline-none placeholder:text-muted-foreground"
+                        />
+                    </div>
+                    <div className="max-h-64 overflow-y-auto">
+                        {filteredEmployees.length === 0 ? (
+                            <div className="py-6 text-center text-sm text-muted-foreground">
+                                No employee found.
+                            </div>
+                        ) : (
+                            <div className="p-1">
+                                {filteredEmployees.map((employee) => (
+                                    <div
                                         key={employee.id}
-                                        value={employee.id}
-                                        onSelect={(currentValue) => {
-                                            onValueChange(currentValue === value ? "" : currentValue)
+                                        onClick={() => {
+                                            onValueChange(employee.id === value ? "" : employee.id)
                                             setOpen(false)
+                                            setSearchTerm("")
                                         }}
-                                        className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                                        className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
                                     >
                                         <Check
                                             className={cn(
@@ -108,13 +107,13 @@ export function EmployeeAutocomplete({
                                                 {employee.email}
                                             </span>
                                         </div>
-                                    </CommandItem>
+                                    </div>
                                 ))}
-                            </CommandGroup>
-                        </CommandList>
+                            </div>
+                        )}
                     </div>
-                </Command>
-            </PopoverContent>
-        </Popover>
+                </div>
+            )}
+        </div>
     )
 }
