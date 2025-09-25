@@ -56,13 +56,13 @@ const DateTimeSelector: React.FC<DateTimeSelectorProps> = ({
                   onSelect={field.onChange}
                   disabled={(date) => {
                     if (disabled) return true;
-                    
+
                     const today = new Date(new Date().setHours(0, 0, 0, 0));
-                    
+
                     switch (dateMode) {
                       case 'past':
                         // For Register events: only allow past dates (before today)
-                        return date >= today;
+                        return date > today;
                       case 'future':
                         // For Schedule events: only allow future dates (today and after)
                         return date < today;
