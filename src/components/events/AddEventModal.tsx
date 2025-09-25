@@ -50,6 +50,7 @@ const eventSchema = z.object({
     required_error: 'Please select a meeting date',
   }),
   meeting_time: z.string().min(1, 'Please select a meeting time'),
+  duration: z.number().min(15, 'Duration must be at least 15 minutes').max(480, 'Duration cannot exceed 8 hours').optional(),
   title: z.string().min(1, 'Please enter a title'),
   agenda: z.string().optional(),
   description: z.string().optional(),
@@ -125,6 +126,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
       location: 'online',
       meeting_date: new Date(),
       meeting_time: '10:00',
+      duration: 30, // Default to 30 minutes for 1:1 meetings
       title: '',
       agenda: '',
       description: '',
@@ -157,6 +159,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
         location: 'online',
         meeting_date: new Date(),
         meeting_time: '10:00',
+        duration: 30, // Default to 30 minutes for 1:1 meetings
         title: '',
         agenda: '',
         description: '',
@@ -173,7 +176,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
         setSelectedMeetingType(editingScheduledMeeting.meeting_type_id);
         setCurrentStep(1); // Skip to form step in edit mode
       }
-      
+
       const scheduledDate = new Date(editingScheduledMeeting.scheduled_date);
       form.reset({
         employee_id: editingScheduledMeeting.employee_id,
@@ -181,6 +184,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
         location: editingScheduledMeeting.location || 'online',
         meeting_date: scheduledDate,
         meeting_time: format(scheduledDate, 'HH:mm'),
+        duration: 30, // Default to 30 minutes for 1:1 meetings
         title: editingScheduledMeeting.title || `Meeting with ${editingScheduledMeeting.employee?.first_name} ${editingScheduledMeeting.employee?.last_name}`,
         agenda: editingScheduledMeeting.agenda || '',
         description: editingScheduledMeeting.description || '',
@@ -259,9 +263,10 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
         // If there's a Google Calendar event, update it (for any changes, not just date/time)
         if (editingScheduledMeeting.google_calendar_event_id && hasGoogleCalendar) {
           try {
-            // Default to 1 hour meeting
+            // Use duration from form, default to 30 minutes for 1:1 meetings
+            const durationMinutes = data.duration || 30;
             const endDateTime = new Date(scheduledDateTime);
-            endDateTime.setHours(endDateTime.getHours() + 1);
+            endDateTime.setMinutes(endDateTime.getMinutes() + durationMinutes);
 
             // Get the original Google Calendar event to preserve attendees
             let attendeeEmails = [];
@@ -279,7 +284,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
               }
             } catch (error) {
               console.warn('Failed to get original event attendees, using fallback:', error);
-              
+
               // Fallback: at least include the main employee
               const selectedEmployee = availableEmployees.find(emp => emp.id === data.employee_id);
               if (selectedEmployee?.email) {
@@ -339,11 +344,11 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
       } else {
         // Create mode: Create scheduled meeting
         let createdMeeting = null;
-        
+
         // Create the scheduled datetime using the selected date and start time (shared by both meeting creation and calendar event)
         const selectedDate = new Date(data.meeting_date);
         const [startHours, startMinutes] = data.meeting_time.split(':').map(Number);
-        
+
         if (user?.id) {
 
           // Create a new date with the selected date and start time in local timezone
@@ -395,7 +400,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
 
           // Add additional participants
           if (data.additional_participants && data.additional_participants.length > 0) {
-            const additionalEmployees = employees.filter(emp => 
+            const additionalEmployees = employees.filter(emp =>
               data.additional_participants!.includes(emp.id) && emp.email
             );
             additionalEmployees.forEach(emp => {
@@ -407,7 +412,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
 
           if (attendeeEmails.length > 0) {
             try {
-              // Create scheduled datetime and end time (default 1 hour later)
+              // Create scheduled datetime and end time using duration from form
               const scheduledDateTime = new Date(
                 selectedDate.getFullYear(),
                 selectedDate.getMonth(),
@@ -417,8 +422,9 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
                 0,
                 0
               );
+              const durationMinutes = data.duration || 30; // Default to 30 minutes for 1:1 meetings
               const endDateTime = new Date(scheduledDateTime);
-              endDateTime.setHours(endDateTime.getHours() + 1);
+              endDateTime.setMinutes(endDateTime.getMinutes() + durationMinutes);
 
               const calendarEventData = {
                 summary: data.title,
@@ -483,7 +489,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
         <h3 className="text-lg font-semibold mb-2">Select Meeting Type</h3>
         <p className="text-sm text-gray-600 mb-6">Click on the type of meeting you want to schedule</p>
       </div>
-      
+
       <Form {...meetingTypeForm}>
         <div className="space-y-6">
           <FormField
@@ -512,11 +518,10 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
                     {!meetingTypesLoading && !meetingTypesError && meetingTypes.map((type) => (
                       <div
                         key={type.id}
-                        className={`border rounded-lg p-4 cursor-pointer transition-all hover:border-primary hover:shadow-md ${
-                          field.value === type.id 
-                            ? 'border-primary bg-primary/5 shadow-md' 
-                            : 'border-gray-200 hover:border-gray-300'
-                        }`}
+                        className={`border rounded-lg p-4 cursor-pointer transition-all hover:border-primary hover:shadow-md ${field.value === type.id
+                          ? 'border-primary bg-primary/5 shadow-md'
+                          : 'border-gray-200 hover:border-gray-300'
+                          }`}
                         onClick={() => {
                           field.onChange(type.id);
                           const selectedType = meetingTypes.find(mt => mt.id === type.id);
@@ -623,7 +628,7 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {formContent}
-          
+
           <div className="flex justify-between pt-4">
             <Button type="button" variant="outline" onClick={prevStep}>
               <ArrowLeft className="mr-2 h-4 w-4" />
@@ -644,36 +649,33 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode 
+            {isEditMode
               ? `Edit ${selectedMeetingTypeName || 'Scheduled Meeting'}`
-              : currentStep === 0 
-                ? 'Schedule Meeting' 
+              : currentStep === 0
+                ? 'Schedule Meeting'
                 : `Schedule ${selectedMeetingTypeName}`
             }
           </DialogTitle>
           <DialogDescription>
-            {isEditMode 
+            {isEditMode
               ? 'Update the details of this scheduled meeting. Changes to date/time will automatically update the calendar event.'
-              : currentStep === 0 
+              : currentStep === 0
                 ? 'Start by selecting the type of meeting you want to schedule'
                 : `Set up the details for your ${selectedMeetingTypeName.toLowerCase()}`
             }
           </DialogDescription>
-          
+
           {/* Progress indicator - only show in create mode */}
           {!isEditMode && (
             <div className="flex items-center space-x-2 mt-4">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                currentStep >= 0 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'
-              }`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${currentStep >= 0 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'
+                }`}>
                 1
               </div>
-              <div className={`flex-1 h-1 rounded-full ${
-                currentStep >= 1 ? 'bg-primary' : 'bg-gray-200'
-              }`} />
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                currentStep >= 1 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'
-              }`}>
+              <div className={`flex-1 h-1 rounded-full ${currentStep >= 1 ? 'bg-primary' : 'bg-gray-200'
+                }`} />
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${currentStep >= 1 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'
+                }`}>
                 2
               </div>
             </div>

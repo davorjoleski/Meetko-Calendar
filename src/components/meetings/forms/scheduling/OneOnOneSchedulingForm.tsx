@@ -9,7 +9,8 @@ import {
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { Toggle } from '@/components/ui/toggle';
-import { Monitor, Users } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Monitor, Users, Clock } from 'lucide-react';
 import { EmployeeAutocomplete } from '../../../employees/EmployeeAutocomplete';
 import DateTimeSelector from '../../DateTimeSelector';
 import type { Employee } from '@/integrations/supabase/types';
@@ -87,6 +88,37 @@ const OneOnOneSchedulingForm: React.FC<OneOnOneSchedulingFormProps> = ({
             />
 
             <DateTimeSelector control={control} disabled={isReadOnly} />
+
+            {/* Meeting Duration */}
+            <FormField
+                control={control}
+                name="duration"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Meeting Duration *</FormLabel>
+                        <FormControl>
+                            <Select
+                                value={field.value?.toString()}
+                                onValueChange={(value) => field.onChange(parseInt(value))}
+                                disabled={isReadOnly}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select duration" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="15">15 minutes</SelectItem>
+                                    <SelectItem value="30">30 minutes</SelectItem>
+                                    <SelectItem value="45">45 minutes</SelectItem>
+                                    <SelectItem value="60">1 hour</SelectItem>
+                                    <SelectItem value="90">1.5 hours</SelectItem>
+                                    <SelectItem value="120">2 hours</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
 
             {/* Meeting Title */}
             <FormField

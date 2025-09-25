@@ -165,6 +165,21 @@ export const useCreateScheduledMeeting = () => {
       location?: Database['public']['Enums']['meeting_location'];
       meeting_type_id?: string;
       google_calendar_event_id?: string | null;
+      title?: string;
+      description?: string;
+      // Training-specific fields
+      training_topic?: string;
+      learning_objectives?: string;
+      certification_required?: boolean;
+      // Performance evaluation fields
+      evaluation_period?: string;
+      // Company event fields
+      event_type?: string;
+      event_location?: string;
+      attendance_required?: boolean;
+      // Generic meeting fields
+      meeting_objectives?: string;
+      expected_outcomes?: string;
     }) => {
       const { data, error } = await supabase
         .from('scheduled_meetings')

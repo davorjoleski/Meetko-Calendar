@@ -209,7 +209,7 @@ export const useCreateActionPoint = () => {
         meeting_id: data.meetingId,
         title: data.title,
         description: data.description,
-        owner_id: data.ownerId,
+        owner_id: data.ownerId || effectiveUserId,
         assigned_by_id: effectiveUserId,
         created_by_id: effectiveUserId,
         last_updated_by_id: effectiveUserId,

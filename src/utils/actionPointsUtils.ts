@@ -98,7 +98,7 @@ export const createActionPointsFromMeetingData = async ({
         meeting_id: meetingId,
         title: topic.topic.trim(),
         description: topic.notes || undefined,
-        owner_id: resolvedOwnerId,
+        owner_id: resolvedOwnerId || assignedById,
         assigned_by_id: assignedById,
         created_by_id: createdById,
         priority: (topic.priority as PriorityLevel) || 'medium',
@@ -264,7 +264,7 @@ export const updateActionPointsFromTopics = async ({
           meeting_id: meetingId,
           title: topic.topic.trim(),
           description: topic.notes || undefined,
-          owner_id: undefined, // Will be set by calling function
+          owner_id: assignedById, // Fallback to assigned_by_id
           assigned_by_id: assignedById,
           created_by_id: updatedById,
           last_updated_by_id: updatedById,
@@ -305,7 +305,7 @@ export const updateActionPointsFromTopics = async ({
     // Set owner_id for all new action points
     const actionPointsWithOwner = actionPointsToCreate.map(ap => ({
       ...ap,
-      owner_id: ownerUserId,
+      owner_id: ownerUserId || ap.assigned_by_id,
     }));
 
     const { error } = await supabase
