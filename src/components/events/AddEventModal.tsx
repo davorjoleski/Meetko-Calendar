@@ -307,7 +307,8 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
               startDateTime: scheduledDateTime.toISOString(),
               endDateTime: endDateTime.toISOString(),
               attendeeEmails,
-              location: data.event_location || 'Meeting Room'
+              location: data.event_location || 'Meeting Room',
+              visibility: selectedMeetingTypeName === '1:1 Meeting' ? 'private' : 'default'
             };
 
             const result = await updateGoogleEvent.mutateAsync({
@@ -432,7 +433,8 @@ const AddEventModal: React.FC<AddEventModalProps> = ({
                 startDateTime: scheduledDateTime.toISOString(),
                 endDateTime: endDateTime.toISOString(),
                 attendeeEmails,
-                location: ''
+                location: '',
+                visibility: selectedMeetingTypeName === '1:1 Meeting' ? 'private' : 'default'
               };
 
               const calendarResult = await createCalendarEvent.mutateAsync({

@@ -146,7 +146,7 @@ const ScheduleEventModal: React.FC<ScheduleEventModalProps> = ({
     // Handle form submission
     const handleScheduleEvent = async (data: SchedulingFormData) => {
         setIsSubmitting(true);
-        
+
         try {
             const effectiveUserId = getEffectiveUserId();
             if (!effectiveUserId) {
@@ -204,7 +204,7 @@ const ScheduleEventModal: React.FC<ScheduleEventModalProps> = ({
 
                 // Add additional participants
                 if (data.additional_participants && data.additional_participants.length > 0) {
-                    const additionalEmployees = employees.filter(emp => 
+                    const additionalEmployees = employees.filter(emp =>
                         data.additional_participants!.includes(emp.id) && emp.email
                     );
                     additionalEmployees.forEach(emp => {
@@ -226,7 +226,8 @@ const ScheduleEventModal: React.FC<ScheduleEventModalProps> = ({
                             startDateTime: scheduledDateTime.toISOString(),
                             endDateTime: endDateTime.toISOString(),
                             attendeeEmails,
-                            location: data.event_location || ''
+                            location: data.event_location || '',
+                            visibility: selectedMeetingTypeName === '1:1 Meeting' ? 'private' : 'default'
                         };
 
                         const calendarResult = await createGoogleCalendarEvent.mutateAsync({
@@ -308,11 +309,10 @@ const ScheduleEventModal: React.FC<ScheduleEventModalProps> = ({
                                         {!meetingTypesLoading && !meetingTypesError && meetingTypes.map((type) => (
                                             <div
                                                 key={type.id}
-                                                className={`border rounded-lg p-4 cursor-pointer transition-all hover:border-primary hover:shadow-md ${
-                                                    field.value === type.id 
-                                                        ? 'border-primary bg-primary/5 shadow-md' 
-                                                        : 'border-gray-200 hover:border-gray-300'
-                                                }`}
+                                                className={`border rounded-lg p-4 cursor-pointer transition-all hover:border-primary hover:shadow-md ${field.value === type.id
+                                                    ? 'border-primary bg-primary/5 shadow-md'
+                                                    : 'border-gray-200 hover:border-gray-300'
+                                                    }`}
                                                 onClick={() => {
                                                     field.onChange(type.id);
                                                     const selectedType = meetingTypes.find(mt => mt.id === type.id);
@@ -419,7 +419,7 @@ const ScheduleEventModal: React.FC<ScheduleEventModalProps> = ({
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(handleScheduleEvent)} className="space-y-6">
                     {formContent}
-                    
+
                     <div className="flex justify-between pt-4">
                         <Button type="button" variant="outline" onClick={prevStep}>
                             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -443,25 +443,22 @@ const ScheduleEventModal: React.FC<ScheduleEventModalProps> = ({
                         {currentStep === 0 ? 'Schedule Meeting' : `Schedule ${selectedMeetingTypeName}`}
                     </DialogTitle>
                     <DialogDescription>
-                        {currentStep === 0 
+                        {currentStep === 0
                             ? 'Start by selecting the type of meeting you want to schedule'
                             : `Set up the details for your ${selectedMeetingTypeName.toLowerCase()}`
                         }
                     </DialogDescription>
-                    
+
                     {/* Progress indicator */}
                     <div className="flex items-center space-x-2 mt-4">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                            currentStep >= 0 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'
-                        }`}>
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${currentStep >= 0 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'
+                            }`}>
                             1
                         </div>
-                        <div className={`flex-1 h-1 rounded-full ${
-                            currentStep >= 1 ? 'bg-primary' : 'bg-gray-200'
-                        }`} />
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                            currentStep >= 1 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'
-                        }`}>
+                        <div className={`flex-1 h-1 rounded-full ${currentStep >= 1 ? 'bg-primary' : 'bg-gray-200'
+                            }`} />
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${currentStep >= 1 ? 'bg-primary text-primary-foreground' : 'bg-gray-200 text-gray-600'
+                            }`}>
                             2
                         </div>
                     </div>

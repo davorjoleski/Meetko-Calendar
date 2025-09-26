@@ -267,6 +267,7 @@ serve(async (req) => {
           responseStatus: 'needsAction'
         })) || [],
         location: eventData.location || '',
+        visibility: eventData.visibility || 'default',
         reminders: {
           useDefault: false,
           overrides: [
@@ -328,7 +329,8 @@ serve(async (req) => {
             timeZone: 'UTC'
           },
           attendees: eventData.attendeeEmails?.map(email => ({ email })) || [],
-          location: eventData.location || ''
+          location: eventData.location || '',
+          visibility: eventData.visibility || 'default'
         }
       } else {
         // Standard Google Calendar API format - use as-is
